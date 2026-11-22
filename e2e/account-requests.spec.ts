@@ -82,7 +82,7 @@ test.describe("AGAP Account Requests - Page UI & Navigation", () => {
   });
 
   test("displays page header, description, and 'Back to dashboard' link", async ({ page }) => {
-    await expect(page.getByText("Super Admin")).toBeVisible();
+    await expect(page.getByText("Super Admin", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Account requests" })).toBeVisible();
     await expect(
       page.getByText("Review requests from the register page. Oldest requests are shown first.")
