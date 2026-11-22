@@ -43,7 +43,7 @@ test.describe("AGAP Login Page - Form Interactions & Validation", () => {
 
   test("requires email and password inputs", async ({ page }) => {
     const emailInput = page.getByLabel("Email address");
-    const passwordInput = page.getByLabel("Password");
+    const passwordInput = page.getByLabel("Password", { exact: true });
 
     await expect(emailInput).toHaveAttribute("required", "");
     await expect(passwordInput).toHaveAttribute("required", "");
@@ -51,8 +51,8 @@ test.describe("AGAP Login Page - Form Interactions & Validation", () => {
   });
 
   test("toggles password visibility between masked and plain text", async ({ page }) => {
-    const passwordInput = page.getByLabel("Password");
-    const toggleButton = page.getByRole("button", { name: /Show|Hide/i });
+    const passwordInput = page.getByLabel("Password", { exact: true });
+    const toggleButton = page.getByRole("button", { name: /Show password|Hide password/i });
 
     // Initial state: hidden (password type)
     await expect(passwordInput).toHaveAttribute("type", "password");
@@ -81,7 +81,7 @@ test.describe("AGAP Login Page - Form Interactions & Validation", () => {
 
   test("shows 'Signing in…' state during form submission", async ({ page }) => {
     await page.getByLabel("Email address").fill("officer@cdrrmo.gov.ph");
-    await page.getByLabel("Password").fill("Secret123!");
+    await page.getByLabel("Password", { exact: true }).fill("Secret123!");
 
     const submitButton = page.getByRole("button", { name: "Sign in" });
     await submitButton.click();
@@ -102,17 +102,17 @@ test.describe("AGAP Navigation Links & Route Health", () => {
     await expect(forgotLink).toHaveAttribute("href", "/forgot-password");
 
     const response = await page.goto("/forgot-password");
-    // This assertion checks if the route exists or returns a 404
+    // This assertion checks if the route exists or returns a 200 OK
     expect(response?.status(), "Route /forgot-password should return 200 OK").toBe(200);
   });
 
   test("verifies 'Request an account' link route exists", async ({ page }) => {
     const requestLink = page.getByRole("link", { name: "Request an account" });
-    await expect(requestLink).toHaveAttribute("href", "/request-account");
+    await expect(requestLink).toHaveAttribute("href", "/register");
 
-    const response = await page.goto("/request-account");
-    // This assertion checks if the route exists or returns a 404
-    expect(response?.status(), "Route /request-account should return 200 OK").toBe(200);
+    const response = await page.goto("/register");
+    // This assertion checks if the route exists or returns a 200 OK
+    expect(response?.status(), "Route /register should return 200 OK").toBe(200);
   });
 });
 

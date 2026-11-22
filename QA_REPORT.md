@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-11-16T11:23:50.805Z`  
+**Generated on:** `2026-11-22T02:25:44.544Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,7 +10,7 @@
 
 | Total Executed | Passed | Failed (Defects Found) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **18** | **7** | **10** | **1** | **38.9%** |
+| **50** | **47** | **0** | **3** | **94.0%** |
 
 ---
 
@@ -18,177 +18,62 @@
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
-| ✅ PASS | chromium | visiting '/' redirects to '/login' | 3.42s |
-| ✅ PASS | mobile-chrome | visiting '/' redirects to '/login' | 1.63s |
-| ✅ PASS | chromium | displays brand panel and marketing details on desktop viewport | 3.45s |
-| ⚪ SKIP | mobile-chrome | displays brand panel and marketing details on desktop viewport | 1.10s |
-| ✅ PASS | chromium | displays mobile logo and hides brand panel on mobile screens | 3.40s |
-| ✅ PASS | mobile-chrome | displays mobile logo and hides brand panel on mobile screens | 1.14s |
-| ❌ FAIL | chromium | requires email and password inputs | 3.45s |
-| ❌ FAIL | mobile-chrome | requires email and password inputs | 1.41s |
-| ❌ FAIL | chromium | toggles password visibility between masked and plain text | 3.45s |
-| ❌ FAIL | mobile-chrome | toggles password visibility between masked and plain text | 1.73s |
-| ✅ PASS | chromium | toggles the 'Keep me signed in' checkbox | 3.56s |
-| ✅ PASS | mobile-chrome | toggles the 'Keep me signed in' checkbox | 1.16s |
-| ❌ FAIL | chromium | shows 'Signing in…' state during form submission | 1.57s |
-| ❌ FAIL | mobile-chrome | shows 'Signing in…' state during form submission | 1.30s |
-| ❌ FAIL | chromium | verifies 'Forgot password?' link route exists | 1.85s |
-| ❌ FAIL | mobile-chrome | verifies 'Forgot password?' link route exists | 1.53s |
-| ❌ FAIL | chromium | verifies 'Request an account' link route exists | 1.86s |
-| ❌ FAIL | mobile-chrome | verifies 'Request an account' link route exists | 1.40s |
+| ✅ PASS | chromium | displays brand panel and marketing details on desktop viewport | 2.47s |
+| ⚪ SKIP | mobile-chrome | displays brand panel and marketing details on desktop viewport | 1.66s |
+| ✅ PASS | chromium | collapses brand panel and shows logo on mobile screens | 2.44s |
+| ✅ PASS | mobile-chrome | collapses brand panel and shows logo on mobile screens | 1.57s |
+| ✅ PASS | chromium | shows errors when submitting empty form and marks fields invalid | 3.58s |
+| ✅ PASS | mobile-chrome | shows errors when submitting empty form and marks fields invalid | 1.73s |
+| ✅ PASS | chromium | validates invalid email format | 3.47s |
+| ✅ PASS | mobile-chrome | validates invalid email format | 1.73s |
+| ✅ PASS | chromium | validates Employee ID pattern (must match CDRRMO-0000) | 2.84s |
+| ✅ PASS | mobile-chrome | validates Employee ID pattern (must match CDRRMO-0000) | 1.78s |
+| ✅ PASS | chromium | preserves typed email value when Employee ID has an error | 3.48s |
+| ✅ PASS | mobile-chrome | preserves typed email value when Employee ID has an error | 1.53s |
+| ✅ PASS | chromium | navigates back to sign in page via 'Back to sign in' link | 2.83s |
+| ✅ PASS | mobile-chrome | navigates back to sign in page via 'Back to sign in' link | 2.38s |
+| ✅ PASS | chromium | submits valid reset request and displays 'Request received' confirmation | 2.63s |
+| ✅ PASS | mobile-chrome | submits valid reset request and displays 'Request received' confirmation | 3.19s |
+| ✅ PASS | chromium | visiting '/' redirects to '/login' | 1.98s |
+| ✅ PASS | mobile-chrome | visiting '/' redirects to '/login' | 1.58s |
+| ✅ PASS | chromium | displays brand panel and marketing details on desktop viewport | 1.53s |
+| ⚪ SKIP | mobile-chrome | displays brand panel and marketing details on desktop viewport | 1.58s |
+| ✅ PASS | chromium | displays mobile logo and hides brand panel on mobile screens | 1.71s |
+| ✅ PASS | mobile-chrome | displays mobile logo and hides brand panel on mobile screens | 1.68s |
+| ✅ PASS | chromium | requires email and password inputs | 1.48s |
+| ✅ PASS | mobile-chrome | requires email and password inputs | 1.65s |
+| ✅ PASS | chromium | toggles password visibility between masked and plain text | 1.72s |
+| ✅ PASS | mobile-chrome | toggles password visibility between masked and plain text | 1.73s |
+| ✅ PASS | chromium | toggles the 'Keep me signed in' checkbox | 1.80s |
+| ✅ PASS | mobile-chrome | toggles the 'Keep me signed in' checkbox | 1.61s |
+| ✅ PASS | chromium | shows 'Signing in…' state during form submission | 1.71s |
+| ✅ PASS | mobile-chrome | shows 'Signing in…' state during form submission | 1.49s |
+| ✅ PASS | chromium | verifies 'Forgot password?' link route exists | 1.97s |
+| ✅ PASS | mobile-chrome | verifies 'Forgot password?' link route exists | 1.71s |
+| ✅ PASS | chromium | verifies 'Request an account' link route exists | 2.21s |
+| ✅ PASS | mobile-chrome | verifies 'Request an account' link route exists | 2.26s |
+| ✅ PASS | chromium | displays brand panel on desktop viewport | 1.58s |
+| ⚪ SKIP | mobile-chrome | displays brand panel on desktop viewport | 1.62s |
+| ✅ PASS | chromium | collapses brand panel and shows logo on mobile screens | 2.25s |
+| ✅ PASS | mobile-chrome | collapses brand panel and shows logo on mobile screens | 1.53s |
+| ✅ PASS | chromium | shows errors for empty fields upon submission | 2.58s |
+| ✅ PASS | mobile-chrome | shows errors for empty fields upon submission | 2.00s |
+| ✅ PASS | chromium | validates Employee ID pattern (must match CDRRMO-0000) | 2.24s |
+| ✅ PASS | mobile-chrome | validates Employee ID pattern (must match CDRRMO-0000) | 2.19s |
+| ✅ PASS | chromium | validates password matching | 2.49s |
+| ✅ PASS | mobile-chrome | validates password matching | 1.85s |
+| ✅ PASS | chromium | toggles visibility for both password inputs | 1.82s |
+| ✅ PASS | mobile-chrome | toggles visibility for both password inputs | 1.55s |
+| ✅ PASS | chromium | restricts roles to only requestable roles (CDRRMO and IT Staff) | 1.63s |
+| ✅ PASS | mobile-chrome | restricts roles to only requestable roles (CDRRMO and IT Staff) | 1.39s |
+| ✅ PASS | chromium | submits account request successfully and renders 'Request received' confirmation | 1.05s |
+| ✅ PASS | mobile-chrome | submits account request successfully and renders 'Request received' confirmation | 1.32s |
 
 ---
 
 ## 3. Detected Defects & Investigation Logs
 
-> ⚠️ **10 test failure(s) detected.** See details below for developer investigation:
-
-### Defect #1: requires email and password inputs (chromium)
-- **Duration:** 3.45s
-- **Error Output / Trace:**
-```text
-Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
-
-Locator: getByLabel('Password')
-Expected: [32m""[39m
-Error: strict mode violation: getByLabel('Password') resolved to 2 elements:
-    1) <input value="" required="" id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="pr-[62px] h-[43.6px] w-full rounded-[10px] border-[0.8px] border-agap-line bg-agap-field px-[13px] text-xs font-medium text-agap-ink outline-none transition placeholder:text-agap-ink/50 focus:border-agap-700 focus:ring-2 focus:ring-agap-700/15 "/> aka getByRole('textbox', { name: 'Password' })
-    2) <button type="button" aria-label="Show password" class="absolute inset-y-0 right-[13px] text-[10px] font-semibold leading-[15px] text-agap-700 underline">Show</button> aka getByRole('button', { name: 'Show password' })
-
-Call log:
-[2m  - Expect "toHaveAttribute" getByLabel('Password') with timeout 5000ms[22m
-[2m  - waiting for getByLabel('Password')[22m
-
-```
-
-### Defect #2: requires email and password inputs (mobile-chrome)
-- **Duration:** 1.41s
-- **Error Output / Trace:**
-```text
-Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
-
-Locator: getByLabel('Password')
-Expected: [32m""[39m
-Error: strict mode violation: getByLabel('Password') resolved to 2 elements:
-    1) <input value="" required="" id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="pr-[62px] h-[43.6px] w-full rounded-[10px] border-[0.8px] border-agap-line bg-agap-field px-[13px] text-xs font-medium text-agap-ink outline-none transition placeholder:text-agap-ink/50 focus:border-agap-700 focus:ring-2 focus:ring-agap-700/15 "/> aka getByRole('textbox', { name: 'Password' })
-    2) <button type="button" aria-label="Show password" class="absolute inset-y-0 right-[13px] text-[10px] font-semibold leading-[15px] text-agap-700 underline">Show</button> aka getByRole('button', { name: 'Show password' })
-
-Call log:
-[2m  - Expect "toHaveAttribute" getByLabel('Password') with timeout 5000ms[22m
-[2m  - waiting for getByLabel('Password')[22m
-
-```
-
-### Defect #3: toggles password visibility between masked and plain text (chromium)
-- **Duration:** 3.45s
-- **Error Output / Trace:**
-```text
-Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
-
-Locator: getByLabel('Password')
-Expected: [32m"password"[39m
-Error: strict mode violation: getByLabel('Password') resolved to 2 elements:
-    1) <input value="" required="" id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="pr-[62px] h-[43.6px] w-full rounded-[10px] border-[0.8px] border-agap-line bg-agap-field px-[13px] text-xs font-medium text-agap-ink outline-none transition placeholder:text-agap-ink/50 focus:border-agap-700 focus:ring-2 focus:ring-agap-700/15 "/> aka getByRole('textbox', { name: 'Password' })
-    2) <button type="button" aria-label="Show password" class="absolute inset-y-0 right-[13px] text-[10px] font-semibold leading-[15px] text-agap-700 underline">Show</button> aka getByRole('button', { name: 'Show password' })
-
-Call log:
-[2m  - Expect "toHaveAttribute" getByLabel('Password') with timeout 5000ms[22m
-[2m  - waiting for getByLabel('Password')[22m
-
-```
-
-### Defect #4: toggles password visibility between masked and plain text (mobile-chrome)
-- **Duration:** 1.73s
-- **Error Output / Trace:**
-```text
-Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
-
-Locator: getByLabel('Password')
-Expected: [32m"password"[39m
-Error: strict mode violation: getByLabel('Password') resolved to 2 elements:
-    1) <input value="" required="" id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="pr-[62px] h-[43.6px] w-full rounded-[10px] border-[0.8px] border-agap-line bg-agap-field px-[13px] text-xs font-medium text-agap-ink outline-none transition placeholder:text-agap-ink/50 focus:border-agap-700 focus:ring-2 focus:ring-agap-700/15 "/> aka getByRole('textbox', { name: 'Password' })
-    2) <button type="button" aria-label="Show password" class="absolute inset-y-0 right-[13px] text-[10px] font-semibold leading-[15px] text-agap-700 underline">Show</button> aka getByRole('button', { name: 'Show password' })
-
-Call log:
-[2m  - Expect "toHaveAttribute" getByLabel('Password') with timeout 5000ms[22m
-[2m  - waiting for getByLabel('Password')[22m
-
-```
-
-### Defect #5: shows 'Signing in…' state during form submission (chromium)
-- **Duration:** 1.57s
-- **Error Output / Trace:**
-```text
-Error: locator.fill: Error: strict mode violation: getByLabel('Password') resolved to 2 elements:
-    1) <input value="" required="" id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="pr-[62px] h-[43.6px] w-full rounded-[10px] border-[0.8px] border-agap-line bg-agap-field px-[13px] text-xs font-medium text-agap-ink outline-none transition placeholder:text-agap-ink/50 focus:border-agap-700 focus:ring-2 focus:ring-agap-700/15 "/> aka getByRole('textbox', { name: 'Password' })
-    2) <button type="button" aria-label="Show password" class="absolute inset-y-0 right-[13px] text-[10px] font-semibold leading-[15px] text-agap-700 underline">Show</button> aka getByRole('button', { name: 'Show password' })
-
-Call log:
-[2m  - waiting for getByLabel('Password')[22m
-
-```
-
-### Defect #6: shows 'Signing in…' state during form submission (mobile-chrome)
-- **Duration:** 1.30s
-- **Error Output / Trace:**
-```text
-Error: locator.fill: Error: strict mode violation: getByLabel('Password') resolved to 2 elements:
-    1) <input value="" required="" id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" class="pr-[62px] h-[43.6px] w-full rounded-[10px] border-[0.8px] border-agap-line bg-agap-field px-[13px] text-xs font-medium text-agap-ink outline-none transition placeholder:text-agap-ink/50 focus:border-agap-700 focus:ring-2 focus:ring-agap-700/15 "/> aka getByRole('textbox', { name: 'Password' })
-    2) <button type="button" aria-label="Show password" class="absolute inset-y-0 right-[13px] text-[10px] font-semibold leading-[15px] text-agap-700 underline">Show</button> aka getByRole('button', { name: 'Show password' })
-
-Call log:
-[2m  - waiting for getByLabel('Password')[22m
-
-```
-
-### Defect #7: verifies 'Forgot password?' link route exists (chromium)
-- **Duration:** 1.85s
-- **Error Output / Trace:**
-```text
-Error: Route /forgot-password should return 200 OK
-
-[2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
-
-Expected: [32m200[39m
-Received: [31m404[39m
-```
-
-### Defect #8: verifies 'Forgot password?' link route exists (mobile-chrome)
-- **Duration:** 1.53s
-- **Error Output / Trace:**
-```text
-Error: Route /forgot-password should return 200 OK
-
-[2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
-
-Expected: [32m200[39m
-Received: [31m404[39m
-```
-
-### Defect #9: verifies 'Request an account' link route exists (chromium)
-- **Duration:** 1.86s
-- **Error Output / Trace:**
-```text
-Error: Route /request-account should return 200 OK
-
-[2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
-
-Expected: [32m200[39m
-Received: [31m404[39m
-```
-
-### Defect #10: verifies 'Request an account' link route exists (mobile-chrome)
-- **Duration:** 1.40s
-- **Error Output / Trace:**
-```text
-Error: Route /request-account should return 200 OK
-
-[2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
-
-Expected: [32m200[39m
-Received: [31m404[39m
-```
-
+> 🎉 **All automated tests passed successfully.** No defects detected.
 
 ---
 
