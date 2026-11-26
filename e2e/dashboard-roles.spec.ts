@@ -34,8 +34,9 @@ test.describe("AGAP Role-Based Dashboard - CDRRMO Personnel", () => {
     const main = page.locator("main");
     await expect(main.getByText("CDRRMO Personnel", { exact: true })).toBeVisible();
     await expect(main.getByRole("heading", { name: "Welcome, CDRRMO Officer" })).toBeVisible();
-    await expect(main.getByText("Monitor alerts and guidance for your area.")).toBeVisible();
-    await expect(main.getByText("CDRRMO dashboard coming soon.")).toBeVisible();
+    await expect(main.getByText("Monitor weather, manage class suspension advisories, and follow up on notifications.")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Live weather & risk monitoring" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Class suspension advisories awaiting review" })).toBeVisible();
 
     // Sign out
     await signOut(page);
