@@ -25,30 +25,32 @@ test.describe("AGAP Account Requests - Role-Based Access Control", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("non-super-admin user (CDRRMO) is redirected from /dashboard/requests to /dashboard", async ({ page }) => {
+  test("non-super-admin user (CDRRMO) is redirected from /dashboard/requests to /unauthorized", async ({ page }) => {
     // Sign in as CDRRMO Personnel
     await loginAs(page, "cdrrmo@cdrrmo.gov.ph", "Cdrrmo@2026");
 
     // Attempt direct access to account requests page
     await page.goto("/dashboard/requests");
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/unauthorized$/);
 
     // Verify 'Review account requests' link is NOT visible for CDRRMO personnel
+    await page.goto("/dashboard");
     const reviewLink = page.getByRole("link", { name: /review account requests/i });
     await expect(reviewLink).toBeHidden();
 
     await signOut(page);
   });
 
-  test("non-super-admin user (IT Staff) is redirected from /dashboard/requests to /dashboard", async ({ page }) => {
+  test("non-super-admin user (IT Staff) is redirected from /dashboard/requests to /unauthorized", async ({ page }) => {
     // Sign in as IT Staff
     await loginAs(page, "it@cdrrmo.gov.ph", "ItStaff@2026");
 
     // Attempt direct access to account requests page
     await page.goto("/dashboard/requests");
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/unauthorized$/);
 
     // Verify 'Review account requests' link is NOT visible for IT Staff
+    await page.goto("/dashboard");
     const reviewLink = page.getByRole("link", { name: /review account requests/i });
     await expect(reviewLink).toBeHidden();
 
