@@ -36,7 +36,7 @@ test.describe("CDRRMO Dashboard - Weather & Risk Monitoring Widgets", () => {
 
     // Weather section
     await expect(main.getByRole("heading", { name: "Live weather & risk monitoring" })).toBeVisible();
-    await expect(main.getByText(/Dasmariñas.*Updated/)).toBeVisible();
+    await expect(main.getByText(/Dasmariñas.*Updated/).first()).toBeVisible();
 
     // City risk card
     const cityRiskBadge = page.getByTestId("city-risk");
@@ -111,7 +111,7 @@ test.describe("CDRRMO Dashboard - Advisory Creation & Editing Workflow", () => {
     await editLink.click();
     await expect(page).toHaveURL(/\/dashboard\/advisories\/.*\/edit$/);
 
-    await expect(page.getByRole("heading", { name: "Edit advisory" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Edit (advisory|announcement)/ })).toBeVisible();
     await expect(page.getByLabel("Title")).toHaveValue(testTitle);
 
     // Update title

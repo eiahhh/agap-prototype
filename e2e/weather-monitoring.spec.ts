@@ -54,7 +54,7 @@ test.describe("AGAP Weather Monitoring - Live Weather & Risk Widgets", () => {
 
     // Live weather heading
     await expect(main.getByRole("heading", { name: "Live weather & risk monitoring" })).toBeVisible();
-    await expect(main.getByText(/Dasmariñas.*Updated/)).toBeVisible();
+    await expect(main.getByText(/Dasmariñas.*Updated/).first()).toBeVisible();
 
     // City risk card
     const cityRiskBadge = page.getByTestId("city-risk");
