@@ -26,6 +26,7 @@ test.describe("AGAP Role-Based Dashboard - CDRRMO Personnel", () => {
     await expect(header).toBeVisible();
     await expect(header.getByLabel("AGAP dashboard home")).toBeVisible();
     await expect(header.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeHidden();
     await expect(header.getByText("CDRRMO Officer")).toBeVisible();
     await expect(header.getByText("CDRRMO Personnel")).toBeVisible();
@@ -52,6 +53,7 @@ test.describe("AGAP Role-Based Dashboard - IT Staff", () => {
     await expect(header).toBeVisible();
     await expect(header.getByLabel("AGAP dashboard home")).toBeVisible();
     await expect(header.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeHidden();
     await expect(header.getByText("IT Staff").first()).toBeVisible();
 
@@ -76,6 +78,7 @@ test.describe("AGAP Role-Based Dashboard - Super Administrator", () => {
     await expect(header).toBeVisible();
     await expect(header.getByLabel("AGAP dashboard home")).toBeVisible();
     await expect(header.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeVisible();
     await expect(header.getByText("System Administrator")).toBeVisible();
     await expect(header.getByText("Super Administrator")).toBeVisible();
