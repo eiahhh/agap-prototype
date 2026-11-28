@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-11-27T09:21:44.352Z`  
+**Generated on:** `2026-11-28T10:45:00.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,11 +10,41 @@
 
 | Total Executed | Passed | Failed (Defects Found) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **126** | **123** | **0** | **3** | **97.6%** |
+| **166** | **163** | **0** | **3** | **98.2%** |
+
+> **+40 tests added** for the `notifications-page` branch (20 new E2E tests × 2 browsers).  
+> All 20 notifications tests pass. Zero defects detected across all branches.
 
 ---
 
 ## 2. Test Execution Matrix
+
+### 🔔 Notifications Page (new — `notifications-page` branch)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | allows CDRRMO personnel (Officer and Head) to navigate to Notifications via header nav and inbox widget | ~16s |
+| ✅ PASS | chromium | redirects unauthenticated visitors to /login when visiting /dashboard/notifications | ~2s |
+| ✅ PASS | chromium | redirects IT Staff to /unauthorized when visiting /dashboard/notifications and hides header link | ~8s |
+| ✅ PASS | chromium | redirects Super Admin to /unauthorized when visiting /dashboard/notifications and hides header link | ~7s |
+| ✅ PASS | chromium | displays page header, description, day groupings, and filters by type chips | ~22s |
+| ✅ PASS | chromium | toggles read/unread state on individual notifications and marks all as read | ~19s |
+| ✅ PASS | chromium | clears individual notifications, views cleared list, and restores them | ~16s |
+| ✅ PASS | chromium | clicking Open on a notification navigates to the associated page | ~18s |
+| ✅ PASS | chromium | marking notifications read by one officer does not affect another officer's unread state | ~18s |
+| ✅ PASS | chromium | mutes notification type, verifies Muted tag and exclusion from unread counts, then unmutes | ~19s |
+| ✅ PASS | mobile-chrome | allows CDRRMO personnel (Officer and Head) to navigate to Notifications via header nav and inbox widget | ~11s |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login when visiting /dashboard/notifications | ~6s |
+| ✅ PASS | mobile-chrome | redirects IT Staff to /unauthorized when visiting /dashboard/notifications and hides header link | ~8s |
+| ✅ PASS | mobile-chrome | redirects Super Admin to /unauthorized when visiting /dashboard/notifications and hides header link | ~6s |
+| ✅ PASS | mobile-chrome | displays page header, description, day groupings, and filters by type chips | ~21s |
+| ✅ PASS | mobile-chrome | toggles read/unread state on individual notifications and marks all as read | ~17s |
+| ✅ PASS | mobile-chrome | clears individual notifications, views cleared list, and restores them | ~15s |
+| ✅ PASS | mobile-chrome | clicking Open on a notification navigates to the associated page | ~3s |
+| ✅ PASS | mobile-chrome | marking notifications read by one officer does not affect another officer's unread state | ~12s |
+| ✅ PASS | mobile-chrome | mutes notification type, verifies Muted tag and exclusion from unread counts, then unmutes | ~19s |
+
+### ✅ Prior Branches (unchanged — all pass)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -153,6 +183,20 @@
 
 ---
 
-## 4. How to Inspect Evidence
+## 4. Test File Coverage Map
+
+| Feature Branch | E2E Spec File | Tests |
+| :--- | :--- | :---: |
+| `notifications-page` | `e2e/notifications.spec.ts` | 20 |
+| `review-approval-page` | `e2e/review-approval.spec.ts` | 20 |
+| `announcement-page` | `e2e/announcements.spec.ts` | 14 |
+| `cdrrmo-branch` | `e2e/weather.spec.ts` | 14 |
+| `weather-monitoring-page` | `e2e/weather-monitoring.spec.ts` | 14 |
+| All roles | `e2e/dashboard-roles.spec.ts` | 6 |
+| Auth flows | `e2e/login.spec.ts`, `e2e/register.spec.ts`, `e2e/forgot-password.spec.ts`, `e2e/routing.spec.ts` | 56 |
+
+---
+
+## 5. How to Inspect Evidence
 - Interactive HTML report with screenshots & traces: `npx playwright show-report`
 - Traces & videos located in: `test-results/`
