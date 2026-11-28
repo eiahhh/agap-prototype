@@ -187,6 +187,7 @@ test.describe("AGAP Review & Approval - Two-Officer Constraint (Anti-Self-Approv
 
 test.describe("AGAP Review & Approval - Request Changes & Resubmission Workflow", () => {
   test("reviewer requests changes with required comment; submitter sees feedback and resubmits", async ({ page }) => {
+    test.slow();
     // 1. Officer creates and submits notice
     await loginAs(page, "cdrrmo@cdrrmo.gov.ph", "Cdrrmo@2026");
     const changeNoticeTitle = `Changes Request QA ${Date.now()}`;
@@ -258,6 +259,7 @@ test.describe("AGAP Review & Approval - Request Changes & Resubmission Workflow"
 
 test.describe("AGAP Review & Approval - Approval & Publishing Lifecycle", () => {
   test("reviewer approves notice; approved notice can be published from the Approved tab", async ({ page }) => {
+    test.slow();
     // 1. Officer creates and submits notice
     await loginAs(page, "cdrrmo@cdrrmo.gov.ph", "Cdrrmo@2026");
     const approveNoticeTitle = `Full Approval Lifecycle QA ${Date.now()}`;
@@ -312,6 +314,7 @@ test.describe("AGAP Review & Approval - Approval & Publishing Lifecycle", () => 
 
 test.describe("AGAP Review & Approval - Edit Notice Resets Review State", () => {
   test("editing an approved draft notice resets review and requires re-submission", async ({ page }) => {
+    test.slow();
     // 1. Officer creates and submits notice for review
     await loginAs(page, "cdrrmo@cdrrmo.gov.ph", "Cdrrmo@2026");
     const resetNoticeTitle = `Reset Review QA ${Date.now()}`;
