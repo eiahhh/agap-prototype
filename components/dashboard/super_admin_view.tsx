@@ -1,29 +1,25 @@
-import Link from "next/link";
+import { Summary_cards } from "@/components/admin/summary_cards";
+import { count_signed_in_users } from "@/lib/admin/system_activity";
 import { list_pending_account_requests } from "@/lib/auth/account_requests";
-import type { demo_user } from "@/lib/auth/demo_users";
+import { list_users, type demo_user } from "@/lib/auth/demo_users";
+import { list_password_reset_requests } from "@/lib/auth/password_reset_requests";
 import { View_shell } from "./view_shell";
 
 export function Super_admin_view({ user }: { user: demo_user }) {
-    const pending_count = list_pending_account_requests().length;
-
     return (
         <View_shell
             eyebrow="Super Administrator"
             title={`Welcome, ${user.name}`}
-            description="Manage who can access the portal."
+            description="Manage who can access the portal and keep an eye on what happens in it."
         >
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border-[0.8px] border-agap-line bg-agap-field p-6">
-                <div>
-                    <p className="text-[11px] leading-[16.5px] text-agap-muted">Pending account requests</p>
-                    <p className="text-2xl font-medium text-agap-ink">{pending_count}</p>
-                </div>
-                <Link
-                    href="/dashboard/requests"
-                    className="text-[11px] font-semibold leading-[16.5px] text-agap-700 underline"
-                >
-                    Review account requests
-                </Link>
-            </div>
+            <Summary_cards
+                summary={{
+                    total_users: list_users().length,
+                    pending_requests: list_pending_account_requests().length,
+                    signed_in_users: count_signed_in_users(),
+                    password_resets: list_password_reset_requests().length,
+                }}
+            />
         </View_shell>
     );
 }
