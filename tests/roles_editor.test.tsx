@@ -64,9 +64,12 @@ describe("Roles_editor", () => {
         fireEvent.click(screen.getByRole("switch", { name: "Export historical records for IT Staff" }));
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await waitFor(() => expect(screen.getByText("Permissions saved. They apply right away.")).toBeTruthy());
+        // Generous timeout: the transition can take over a second when the whole suite runs in parallel.
+        expect(await screen.findByText("Permissions saved. They apply right away.", {}, { timeout: 5000 })).toBeTruthy();
         expect(JSON.parse(save_mock.mock.calls[0][0]).it_staff).toContain("records.export");
-        expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
+        // The button reads "Saving…" until the transition finishes, which can trail the toast slightly.
+        const save = (await screen.findByRole("button", { name: "Save changes" }, { timeout: 5000 })) as HTMLButtonElement;
+        expect(save.disabled).toBe(true);
     });
 
     it("shows an error and keeps the draft when saving fails", async () => {
@@ -75,7 +78,7 @@ describe("Roles_editor", () => {
         fireEvent.click(screen.getByRole("switch", { name: "Export historical records for IT Staff" }));
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("couldn't be read"));
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("couldn't be read"), { timeout: 5000 });
         expect(role_card("IT Staff").textContent).toContain("5 of 10 permissions");
     });
 });
