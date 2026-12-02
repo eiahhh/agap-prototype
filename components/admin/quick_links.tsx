@@ -20,6 +20,7 @@ export const admin_quick_links: readonly quick_link[] = [
     {
         label: "Roles & permissions",
         description: "Choose what each role can see and do.",
+        href: "/dashboard/roles",
     },
     {
         label: "Records",

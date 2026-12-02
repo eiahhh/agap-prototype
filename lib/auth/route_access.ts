@@ -1,27 +1,37 @@
 import { user_roles, type user_role } from "./demo_users";
+import { roles_with, type permission } from "./permissions";
 
-// Which roles may open each protected route. The longest matching prefix wins,
-// so /dashboard/requests is checked before /dashboard. No Next.js imports, so proxy.ts can use it.
-export const route_roles: Record<string, readonly user_role[]> = {
-    "/dashboard": user_roles,
-    "/dashboard/requests": ["super_admin"],
-    "/dashboard/users": ["super_admin"],
-    "/dashboard/advisories": ["cdrrmo"],
-    "/dashboard/weather": ["cdrrmo"],
-    "/dashboard/announcements": ["cdrrmo"],
-    "/dashboard/reviews": ["cdrrmo"],
-    "/dashboard/notifications": ["cdrrmo"],
-    "/dashboard/records": ["cdrrmo", "super_admin"],
+// The permission each protected route needs. The longest matching prefix wins,
+// so /dashboard/requests is checked before /dashboard. Which roles hold each permission is set
+// on the Roles & Permissions page. No Next.js imports, so proxy.ts can use it.
+export const route_permissions: Record<string, permission | null> = {
+    "/dashboard": null, // every signed-in role has a dashboard
+    "/dashboard/requests": "users.manage",
+    "/dashboard/users": "users.manage",
+    "/dashboard/roles": "roles.manage",
+    "/dashboard/advisories": "announcements.draft",
+    "/dashboard/announcements": "announcements.draft",
+    "/dashboard/notifications": "announcements.draft",
+    "/dashboard/reviews": "announcements.review",
+    "/dashboard/weather": "weather.view",
+    "/dashboard/records": "records.export",
 };
 
 function matches_prefix(pathname: string, prefix: string): boolean {
     return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-// Roles allowed on this path, or null when the path is public.
-export function allowed_roles_for(pathname: string): readonly user_role[] | null {
-    const prefix = Object.keys(route_roles)
+// The permission a path needs: null for a route every role may open, undefined for a public path.
+export function permission_for(pathname: string): permission | null | undefined {
+    const prefix = Object.keys(route_permissions)
         .filter((candidate) => matches_prefix(pathname, candidate))
         .sort((a, b) => b.length - a.length)[0];
-    return prefix ? route_roles[prefix] : null;
+    return prefix ? route_permissions[prefix] : undefined;
+}
+
+// Roles allowed on this path right now, or null when the path is public.
+export function allowed_roles_for(pathname: string): readonly user_role[] | null {
+    const needed = permission_for(pathname);
+    if (needed === undefined) return null;
+    return needed === null ? user_roles : roles_with(needed);
 }

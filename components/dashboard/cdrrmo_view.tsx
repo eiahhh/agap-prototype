@@ -1,4 +1,5 @@
 import { Auto_refresh } from "@/components/cdrrmo/auto_refresh";
+import { has_permission } from "@/lib/auth/permissions";
 import { Inbox_notifications } from "@/components/cdrrmo/inbox_notifications";
 import { Pending_advisories } from "@/components/cdrrmo/pending_advisories";
 import { Recent_announcements } from "@/components/cdrrmo/recent_announcements";
@@ -30,6 +31,7 @@ export function Cdrrmo_view({ user }: { user: demo_user }) {
                     <Pending_advisories
                         advisories={list_pending_advisories()}
                         to_review_count={review_queue(list_advisories(), "to_review", user.id).length}
+                        can_publish={has_permission(user.role, "announcements.publish")}
                     />
                     <Recent_announcements announcements={track_recent_announcements(list_advisories(), now)} />
                 </div>

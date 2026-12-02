@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Review_buttons } from "@/components/requests/review_buttons";
 import { list_pending_account_requests, type account_request } from "@/lib/auth/account_requests";
-import { require_super_admin } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { role_labels } from "@/lib/auth/demo_users";
 
 export const metadata: Metadata = {
@@ -43,7 +43,7 @@ export default function account_requests_page() {
 
 // Reads the session, so it streams in behind the Suspense boundary.
 async function Pending_requests() {
-    await require_super_admin();
+    await require_permission("users.manage");
     const requests = list_pending_account_requests();
 
     if (requests.length === 0) {

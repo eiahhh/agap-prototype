@@ -22,7 +22,7 @@ import {
     users_per_page,
     type user_filter,
 } from "@/lib/admin/user_list";
-import { require_super_admin } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { list_users, user_statuses } from "@/lib/auth/demo_users";
 import { paginate } from "@/lib/cdrrmo/records";
 
@@ -55,7 +55,7 @@ export default function users_page({ searchParams }: PageProps<"/dashboard/users
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Users({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const filter = parse_user_filter(await search_params);
     const users = list_users();
     const counts = count_users(users);

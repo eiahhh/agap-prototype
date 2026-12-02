@@ -6,7 +6,7 @@ import { admin_card_class, eyebrow_class, page_subtitle_class, page_title_class 
 import { User_details_form } from "@/components/admin/user_details_form";
 import { user_role_options } from "@/lib/admin/user_form";
 import { format_last_active, initials, user_status_labels } from "@/lib/admin/user_list";
-import { require_super_admin } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { find_user_by_id, role_labels } from "@/lib/auth/demo_users";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default function edit_user_page({ params }: PageProps<"/dashboard/users/[
 
 // Reads the session, so it streams in behind the Suspense boundary.
 async function User_editor({ params }: { params: Promise<{ id: string }> }) {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const { id } = await params;
     const user = find_user_by_id(id);
 

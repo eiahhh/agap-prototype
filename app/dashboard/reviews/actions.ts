@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { decide_review, find_advisory, submit_for_review } from "@/lib/cdrrmo/advisories";
 import { add_notification } from "@/lib/cdrrmo/notifications";
 
@@ -18,7 +18,7 @@ const decision_errors = {
 
 // Actions can be called directly with a POST, so each one checks the role again.
 export async function submit_for_review_action(form_data: FormData) {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     if (!advisory_id) return;
 
@@ -35,7 +35,7 @@ export async function submit_for_review_action(form_data: FormData) {
 }
 
 export async function decide_review_action(_previous_state: review_form_state, form_data: FormData): Promise<review_form_state> {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.review");
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     const decision = form_data.get("decision") === "approved" ? "approved" : "changes_requested";
     const comment = String(form_data.get("comment") ?? "").trim().replace(/\s+/g, " ");

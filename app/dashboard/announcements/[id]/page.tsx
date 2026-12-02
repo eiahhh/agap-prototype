@@ -7,7 +7,8 @@ import { primary_button_class } from "@/components/auth/form_styles";
 import { Review_badge } from "@/components/reviews/review_badge";
 import { Advisory_action_buttons } from "@/components/cdrrmo/advisory_action_buttons";
 import { Delivery_cell, delivery_status_badge_class } from "@/components/cdrrmo/recent_announcements";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
+import { has_permission } from "@/lib/auth/permissions";
 import {
     advisory_level_labels,
     advisory_status_labels,
@@ -46,7 +47,7 @@ export default function announcement_page({ params }: PageProps<"/dashboard/anno
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Announcement({ params }: { params: Promise<{ id: string }> }) {
-    await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const { id } = await params;
     const item = find_advisory(id);
 
@@ -100,7 +101,11 @@ async function Announcement({ params }: { params: Promise<{ id: string }> }) {
                         </Link>
                         <form className="flex">
                             <input type="hidden" name="advisory_id" value={item.id} />
-                            <Advisory_action_buttons title={item.title} review_state={item.review?.state} />
+                            <Advisory_action_buttons
+                                title={item.title}
+                                review_state={item.review?.state}
+                                can_publish={has_permission(user.role, "announcements.publish")}
+                            />
                         </form>
                     </>
                 )}
