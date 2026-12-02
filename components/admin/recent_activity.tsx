@@ -13,6 +13,11 @@ const kind_dot_class: Record<system_activity_kind, string> = {
     account_approved: "bg-agap-700",
     account_rejected: "bg-red-500",
     password_reset_requested: "bg-orange-500",
+    user_created: "bg-agap-700",
+    user_updated: "bg-agap-500",
+    user_deactivated: "bg-red-500",
+    user_reactivated: "bg-agap-700",
+    password_reset: "bg-orange-500",
 };
 
 // What has happened across the portal lately: sign-ins, account requests and reviews.

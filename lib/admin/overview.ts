@@ -21,7 +21,7 @@ export function get_admin_overview(now = Date.now()): admin_overview {
     return {
         now,
         summary: {
-            total_users: list_users().length,
+            total_users: list_users().filter((user) => user.status === "active").length,
             pending_requests: list_pending_account_requests().length,
             signed_in_users: count_signed_in_users(now),
             password_resets: list_password_reset_requests().length,
