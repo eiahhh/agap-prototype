@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Account_actions } from "@/components/admin/account_actions";
 import { User_form } from "@/components/admin/user_form";
 import { user_role_options } from "@/lib/admin/user_form";
 import { user_status_labels } from "@/lib/admin/user_list";
@@ -72,6 +73,19 @@ async function User_editor({
                     user_id={user.id}
                     initial_values={{ name: user.name, email: user.email, role: user.role, employee_id: user.employee_id }}
                     role_options={user_role_options}
+                />
+            </section>
+
+            <section aria-labelledby="access-heading" className="mt-8">
+                <h2 id="access-heading" className="mb-3 text-base font-medium text-agap-ink">
+                    Access
+                </h2>
+                <Account_actions
+                    key={`${user.id}-${user.status}`}
+                    user_id={user.id}
+                    name={user.name}
+                    status={user.status}
+                    is_self={user.id === admin.id}
                 />
             </section>
         </>
