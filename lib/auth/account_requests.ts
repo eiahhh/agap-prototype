@@ -3,7 +3,8 @@
 
 import { randomBytes, randomUUID, scrypt } from "node:crypto";
 import { promisify } from "node:util";
-import { find_user_by_email, role_labels, type user_role } from "./demo_users";
+import { record_activity } from "@/lib/admin/system_activity";
+import { find_user_by_email, find_user_by_id, role_labels, type user_role } from "./demo_users";
 
 const scrypt_async = promisify(scrypt) as (password: string, salt: Buffer, key_length: number) => Promise<Buffer>;
 
@@ -66,6 +67,7 @@ export async function submit_account_request(input: {
         status: "pending",
         created_at: Date.now(),
     });
+    record_activity({ kind: "account_requested", actor: input.full_name, detail: role_labels[input.role] });
     return true;
 }
 
@@ -89,6 +91,11 @@ export function review_account_request(request_id: string, decision: review_deci
     request.status = decision;
     request.reviewed_at = Date.now();
     request.reviewed_by = reviewer_id;
+    record_activity({
+        kind: decision === "approved" ? "account_approved" : "account_rejected",
+        actor: find_user_by_id(reviewer_id)?.name ?? "Super Admin",
+        detail: request.full_name,
+    });
     return true;
 }
 

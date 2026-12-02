@@ -2,6 +2,7 @@
 // Replace with a real database table (shown in the IT Staff "Access requests" list) before production.
 
 import { randomUUID } from "node:crypto";
+import { record_activity } from "@/lib/admin/system_activity";
 
 export type password_reset_request = {
     id: string;
@@ -27,6 +28,7 @@ export function submit_password_reset_request(input: { email: string; employee_i
         status: "pending",
         created_at: Date.now(),
     });
+    record_activity({ kind: "password_reset_requested", actor: email });
     return true;
 }
 
