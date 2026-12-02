@@ -85,11 +85,16 @@ describe("GET /dashboard/records/export", () => {
         expect((await download()).status).toBe(401);
     });
 
-    it.each([
-        ["u_admin", "super_admin"],
-        ["u_it", "it_staff"],
-    ] as const)("refuses %s", async (user_id, role) => {
-        await sign_in_as(user_id, role);
+    it("lets the Super Admin download records", async () => {
+        await sign_in_as("u_admin", "super_admin");
+
+        const response = await download();
+        expect(response.status).toBe(200);
+        expect(response.headers.get("content-type")).toContain("text/csv");
+    });
+
+    it("refuses IT Staff", async () => {
+        await sign_in_as("u_it", "it_staff");
 
         expect((await download()).status).toBe(403);
     });

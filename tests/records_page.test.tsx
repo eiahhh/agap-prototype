@@ -112,4 +112,12 @@ describe("Records_table", () => {
         expect(screen.getAllByText("Archived").length).toBeGreaterThan(0);
         expect(screen.getByText("Cancelled")).toBeTruthy();
     });
+
+    it("shows plain titles when notice links are off", () => {
+        const records = all_records(list_advisories(), now);
+        render(<Records_table records={records} link_notices={false} />);
+
+        expect(screen.queryAllByRole("link")).toHaveLength(0);
+        expect(screen.getByText(records[0].advisory.title)).toBeTruthy();
+    });
 });

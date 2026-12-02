@@ -59,7 +59,7 @@ async function Account_nav() {
                             </Link>
                         </li>
                     )}
-                    {user.role === "cdrrmo" && (
+                    {(user.role === "cdrrmo" || user.role === "super_admin") && (
                         <li>
                             <Link href="/dashboard/records" className="text-agap-700 hover:underline">
                                 Records

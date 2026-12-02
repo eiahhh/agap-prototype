@@ -56,6 +56,14 @@ describe("Activity_list", () => {
         expect(screen.getByText("Matches the Yellow warning. Approved.")).toBeTruthy();
     });
 
+    it("shows plain titles when notice links are off", () => {
+        const entries = activity_log(list_advisories()).filter((entry) => entry.action === "Approved");
+        render(<Activity_list entries={entries} link_notices={false} />);
+
+        expect(screen.queryAllByRole("link")).toHaveLength(0);
+        expect(screen.getAllByText(entries[0].advisory_title).length).toBeGreaterThan(0);
+    });
+
     it("shows an empty message", () => {
         render(<Activity_list entries={[]} />);
 

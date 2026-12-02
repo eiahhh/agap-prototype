@@ -10,7 +10,7 @@ export const route_roles: Record<string, readonly user_role[]> = {
     "/dashboard/announcements": ["cdrrmo"],
     "/dashboard/reviews": ["cdrrmo"],
     "/dashboard/notifications": ["cdrrmo"],
-    "/dashboard/records": ["cdrrmo"],
+    "/dashboard/records": ["cdrrmo", "super_admin"],
 };
 
 function matches_prefix(pathname: string, prefix: string): boolean {
