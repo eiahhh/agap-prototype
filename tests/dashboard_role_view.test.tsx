@@ -78,6 +78,29 @@ describe("dashboard: each role gets its own view", () => {
         );
     });
 
+    it.each([
+        ["cdrrmo", "u_cdrrmo"],
+        ["it_staff", "u_it"],
+    ] as const)("does not show the admin widgets to %s", async (role, user_id) => {
+        await sign_in_as(user_id, role);
+
+        await render_dashboard();
+
+        for (const heading of ["Portal at a glance", "Quick links", "Recent account requests", "Recent system activity"]) {
+            expect(screen.queryByRole("heading", { name: heading })).toBeNull();
+        }
+    });
+
+    it("shows the admin widgets to the Super Admin", async () => {
+        await sign_in_as("u_admin", "super_admin");
+
+        await render_dashboard();
+
+        for (const heading of ["Portal at a glance", "Quick links", "Recent account requests", "Recent system activity"]) {
+            expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
+        }
+    });
+
     it("does not show the account requests link to other roles", async () => {
         await sign_in_as("u_cdrrmo", "cdrrmo");
 
