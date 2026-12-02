@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { role_labels, type demo_user } from "@/lib/auth/demo_users";
 import { user_status_labels } from "@/lib/admin/user_list";
 
@@ -30,10 +31,13 @@ export function Users_table({ users, current_user_id }: { users: demo_user[]; cu
                     {users.map((user) => (
                         <tr key={user.id} className="border-b-[0.8px] border-agap-line/60 align-top last:border-0">
                             <th scope="row" className="px-1 py-3 font-normal">
-                                <span className="block font-medium text-agap-ink">
+                                <Link
+                                    href={`/dashboard/users/${user.id}/edit`}
+                                    className="block font-medium text-agap-ink hover:text-agap-700 hover:underline"
+                                >
                                     {user.name}
                                     {user.id === current_user_id && <span className="font-normal text-agap-muted"> (you)</span>}
-                                </span>
+                                </Link>
                                 <span className="block break-all text-[10px] text-agap-muted">{user.email}</span>
                             </th>
                             <td className="px-1 py-3 text-agap-ink">{role_labels[user.role]}</td>
