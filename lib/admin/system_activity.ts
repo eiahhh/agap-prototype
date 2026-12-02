@@ -17,6 +17,7 @@ export type system_activity_kind =
     | "password_reset";
 
 export type system_activity_entry = {
+    id: number; // 1, 2, 3… in the order things happened
     at: number;
     kind: system_activity_kind;
     actor: string; // name or email of whoever did it
@@ -40,13 +41,19 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
 };
 
 const activity: system_activity_entry[] = [];
+let next_id = 1;
 
 // Signed-in users and when each session ends. Sessions are signed cookies with no server record,
 // so this is the only place the portal can count who is signed in.
 const open_sessions = new Map<string, number>();
 
-export function record_activity(entry: Omit<system_activity_entry, "at">, at = Date.now()) {
-    activity.push({ ...entry, at });
+export function record_activity(entry: Omit<system_activity_entry, "at" | "id">, at = Date.now()) {
+    activity.push({ ...entry, id: next_id++, at });
+}
+
+// Every entry, oldest first, for the Super Admin's historical records.
+export function list_all_activity(): readonly system_activity_entry[] {
+    return activity;
 }
 
 // Newest first. Entries from the same millisecond keep the order they were recorded in, latest first.
@@ -74,5 +81,6 @@ export function count_signed_in_users(now = Date.now()): number {
 // Test helper.
 export function clear_system_activity() {
     activity.length = 0;
+    next_id = 1;
     open_sessions.clear();
 }
