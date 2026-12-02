@@ -26,10 +26,14 @@ export function Add_user_dialog({ role_options }: { role_options: role_option[] 
     const [is_open, set_is_open] = useState(false);
     const [form_key, set_form_key] = useState(0);
     const [toast, set_toast] = useState<string | null>(null);
+    // Held until the dialog closes: a toast opened now would sit under the dialog's backdrop.
+    const [created_message, set_created_message] = useState<string | null>(null);
 
     function close() {
         set_is_open(false);
         set_form_key((key) => key + 1); // next open starts with an empty form
+        if (created_message) set_toast(created_message);
+        set_created_message(null);
     }
 
     return (
@@ -39,7 +43,7 @@ export function Add_user_dialog({ role_options }: { role_options: role_option[] 
                 Add user
             </button>
             <Modal is_open={is_open} on_close={close} labelled_by="add-user-heading">
-                <Add_user_form key={form_key} role_options={role_options} on_cancel={close} on_created={set_toast} />
+                <Add_user_form key={form_key} role_options={role_options} on_cancel={close} on_created={set_created_message} />
             </Modal>
             {toast && <Toast message={toast} on_dismiss={() => set_toast(null)} />}
         </>

@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import { createPortal } from "react-dom";
 
 // Confirmation shown at the top right after an account action (Figma "Invitation sent…" toast).
+// Rendered into <body>: the cards' drop-shadow filters would otherwise pin a fixed element inside them.
 export function Toast({ message, on_dismiss }: { message: string; on_dismiss: () => void }) {
-    return (
+    return createPortal(
         <div
             role="status"
             className="fixed right-6 top-[88px] z-50 flex max-w-[calc(100%-48px)] items-center gap-2.5 rounded-[10px] bg-agap-900 py-[13px] pl-4 pr-3 drop-shadow-[0_10px_17.5px_rgba(30,72,48,0.2)]"
@@ -18,6 +20,7 @@ export function Toast({ message, on_dismiss }: { message: string; on_dismiss: ()
             >
                 Dismiss
             </button>
-        </div>
+        </div>,
+        document.body,
     );
 }
