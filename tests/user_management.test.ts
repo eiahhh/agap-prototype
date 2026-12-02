@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { clear_system_activity, list_recent_activity } from "@/lib/admin/system_activity";
 import {
+    approve_user,
     create_user_account,
     deactivate_user,
     generate_temporary_password,
@@ -16,13 +17,18 @@ import {
     submit_password_reset_request,
 } from "@/lib/auth/password_reset_requests";
 
-const new_user: user_details & { password: string } = {
+const new_user: user_details = {
     name: "Ana Reyes",
     email: "Ana.Reyes@cdrrmo.gov.ph",
     role: "it_staff",
-    employee_id: "CDRRMO-0100",
-    password: "SafePass123",
+    employee_id: "",
 };
+
+function invite(details: user_details = new_user) {
+    const result = create_user_account(details, "u_admin");
+    if (!result.ok) throw new Error(`invite failed: ${result.error}`);
+    return result.value;
+}
 
 function details_of(user_id: string): user_details {
     const { name, email, role, employee_id } = find_user_by_id(user_id)!;
@@ -36,20 +42,32 @@ beforeEach(() => {
 });
 
 describe("create_user_account", () => {
-    it("adds an active account that can sign in, with a lowercased email", () => {
-        const result = create_user_account(new_user, "u_admin");
+    it("invites a pending account with a lowercased email and a temporary password", () => {
+        const { user, temporary_password } = invite();
 
-        expect(result.ok).toBe(true);
-        expect(find_user_by_credentials("ana.reyes@cdrrmo.gov.ph", "SafePass123")).toMatchObject({
-            name: "Ana Reyes",
-            email: "ana.reyes@cdrrmo.gov.ph",
-            status: "active",
-        });
+        expect(user).toMatchObject({ name: "Ana Reyes", email: "ana.reyes@cdrrmo.gov.ph", status: "pending" });
+        expect(temporary_password).toMatch(/^.{12}$/);
         expect(list_recent_activity(1)[0]).toMatchObject({ kind: "user_created", actor: "System Administrator", detail: "Ana Reyes" });
+    });
+
+    it("can't sign in until approved", () => {
+        const { user, temporary_password } = invite();
+        expect(find_user_by_credentials("ana.reyes@cdrrmo.gov.ph", temporary_password)).toBeNull();
+
+        expect(approve_user(user.id, "u_admin").ok).toBe(true);
+        expect(find_user_by_credentials("ana.reyes@cdrrmo.gov.ph", temporary_password)?.id).toBe(user.id);
+        expect(list_recent_activity(1)[0]).toMatchObject({ kind: "user_approved", detail: "Ana Reyes" });
     });
 
     it("refuses an email that is already in use", () => {
         expect(create_user_account({ ...new_user, email: "IT@cdrrmo.gov.ph" }, "u_admin")).toEqual({ ok: false, error: "email_taken" });
+    });
+});
+
+describe("approve_user", () => {
+    it("only approves pending accounts", () => {
+        expect(approve_user("u_it", "u_admin")).toEqual({ ok: false, error: "no_change" });
+        expect(approve_user("u_missing", "u_admin")).toEqual({ ok: false, error: "not_found" });
     });
 });
 
@@ -80,11 +98,11 @@ describe("update_user_account", () => {
     });
 
     it("keeps at least one active Super Admin", () => {
-        const second = create_user_account({ ...new_user, role: "super_admin" }, "u_admin");
-        if (!second.ok) throw new Error("setup failed");
+        const { user: second } = invite({ ...new_user, role: "super_admin" });
+        approve_user(second.id, "u_admin");
 
-        expect(update_user_account("u_admin", { ...details_of("u_admin"), role: "cdrrmo" }, second.value.id).ok).toBe(true);
-        expect(update_user_account(second.value.id, { ...details_of(second.value.id), role: "cdrrmo" }, "u_it")).toEqual({
+        expect(update_user_account("u_admin", { ...details_of("u_admin"), role: "cdrrmo" }, second.id).ok).toBe(true);
+        expect(update_user_account(second.id, { ...details_of(second.id), role: "cdrrmo" }, "u_it")).toEqual({
             ok: false,
             error: "last_super_admin",
         });

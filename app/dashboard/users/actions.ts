@@ -1,9 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { validate_edit_user_form, validate_new_user_form, type user_form_state } from "@/lib/admin/user_form";
 import {
+    approve_user,
     create_user_account,
     deactivate_user,
     reactivate_user,
@@ -12,9 +12,11 @@ import {
     user_action_messages,
 } from "@/lib/admin/user_management";
 import { require_super_admin } from "@/lib/auth/current_user";
+import { find_user_by_id } from "@/lib/auth/demo_users";
 
 // Actions can be called directly with a POST, not only from the page,
 // so each one checks for a Super Admin again instead of trusting the page.
+
 export async function create_user_action(_previous_state: user_form_state, form_data: FormData): Promise<user_form_state> {
     const admin = await require_super_admin();
     const result = validate_new_user_form(form_data);
@@ -22,10 +24,11 @@ export async function create_user_action(_previous_state: user_form_state, form_
 
     const created = create_user_account(result.input, admin.id);
     if (!created.ok) {
-        const { name, email, role, employee_id } = result.input;
-        return { field_errors: { email: user_action_messages[created.error] }, values: { name, email, role, employee_id } };
+        return { field_errors: { email: user_action_messages[created.error] }, values: result.input };
     }
-    redirect(`/dashboard/users/${created.value.id}/edit?created=1`);
+    refresh();
+    const { user, temporary_password } = created.value;
+    return { created: { name: user.name, email: user.email, temporary_password } };
 }
 
 export async function update_user_action(
@@ -46,6 +49,7 @@ export async function update_user_action(
         }
         return { form_error: message, values: result.input };
     }
+    refresh();
     return { is_saved: true, values: result.input };
 }
 
@@ -55,13 +59,17 @@ export type account_action_state = {
     temporary_password?: string; // shown once, right after a reset
 };
 
+function name_of(user_id: string): string {
+    return find_user_by_id(user_id)?.name ?? "The account";
+}
+
 export async function deactivate_user_action(user_id: string): Promise<account_action_state> {
     const admin = await require_super_admin();
     const result = deactivate_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
     refresh();
-    return { notice: "Account deactivated. They can't sign in until it is reactivated." };
+    return { notice: `${name_of(user_id)} deactivated.` };
 }
 
 export async function reactivate_user_action(user_id: string): Promise<account_action_state> {
@@ -70,7 +78,16 @@ export async function reactivate_user_action(user_id: string): Promise<account_a
     if (!result.ok) return { error: user_action_messages[result.error] };
 
     refresh();
-    return { notice: "Account reactivated. They can sign in again." };
+    return { notice: `${name_of(user_id)} activated.` };
+}
+
+export async function approve_user_action(user_id: string): Promise<account_action_state> {
+    const admin = await require_super_admin();
+    const result = approve_user(user_id, admin.id);
+    if (!result.ok) return { error: user_action_messages[result.error] };
+
+    refresh();
+    return { notice: `${name_of(user_id)} approved and activated.` };
 }
 
 export async function reset_password_action(user_id: string): Promise<account_action_state> {

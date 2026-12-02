@@ -9,7 +9,7 @@ export function is_user_role(value: unknown): value is user_role {
     return typeof value === "string" && (user_roles as readonly string[]).includes(value);
 }
 
-export const user_statuses = ["active", "deactivated"] as const;
+export const user_statuses = ["active", "pending", "deactivated"] as const;
 export type user_status = (typeof user_statuses)[number];
 
 export type demo_user = {
@@ -18,9 +18,10 @@ export type demo_user = {
     password: string;
     name: string;
     role: user_role;
-    employee_id: string;
-    status: user_status; // deactivated accounts can't sign in, and their open sessions stop working
+    employee_id: string; // may be empty for invited accounts
+    status: user_status; // only active accounts can sign in; pending ones wait for a Super Admin's approval
     created_at: number;
+    last_signed_in_at?: number;
 };
 
 export type user_details = Pick<demo_user, "name" | "email" | "role" | "employee_id">;
@@ -71,7 +72,7 @@ export function find_user_by_id(user_id: string): demo_user | null {
 
 // Low-level writes. Permission and safety rules (who may do what) live in lib/admin/user_management.ts.
 
-// Returns null when the email already belongs to an account.
+// New accounts start as pending. Returns null when the email already belongs to an account.
 export function add_user(details: user_details & { password: string }, now = Date.now()): demo_user | null {
     const email = details.email.trim().toLowerCase();
     if (find_user_by_email(email)) return null;
@@ -83,7 +84,7 @@ export function add_user(details: user_details & { password: string }, now = Dat
         name: details.name,
         role: details.role,
         employee_id: details.employee_id,
-        status: "active",
+        status: "pending",
         created_at: now,
     };
     demo_users.push(user);
@@ -106,6 +107,10 @@ export function change_user_status(user: demo_user, status: user_status) {
 
 export function change_user_password(user: demo_user, password: string) {
     user.password = password;
+}
+
+export function record_user_sign_in(user: demo_user, at = Date.now()) {
+    user.last_signed_in_at = at;
 }
 
 // Test helper: back to the four demo accounts.

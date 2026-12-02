@@ -17,6 +17,7 @@ const kind_dot_class: Record<system_activity_kind, string> = {
     user_updated: "bg-agap-500",
     user_deactivated: "bg-red-500",
     user_reactivated: "bg-agap-700",
+    user_approved: "bg-agap-700",
     password_reset: "bg-orange-500",
 };
 

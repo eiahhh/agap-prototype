@@ -12,6 +12,7 @@ export type system_activity_kind =
     | "user_updated"
     | "user_deactivated"
     | "user_reactivated"
+    | "user_approved"
     | "password_reset";
 
 export type system_activity_entry = {
@@ -32,6 +33,7 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     user_updated: "Updated an account",
     user_deactivated: "Deactivated an account",
     user_reactivated: "Reactivated an account",
+    user_approved: "Approved an invited account",
     password_reset: "Reset a password",
 };
 

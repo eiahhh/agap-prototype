@@ -21,6 +21,8 @@ export type user_action_error =
     | "last_super_admin" // the last active Super Admin can't lose that access
     | "no_change"; // already in the requested state
 
+export type created_account = { user: demo_user; temporary_password: string };
+
 export type user_action_result<T = undefined> = { ok: true; value: T } | { ok: false; error: user_action_error };
 
 export const user_action_messages: Record<user_action_error, string> = {
@@ -50,15 +52,25 @@ function is_last_active_super_admin(user: demo_user): boolean {
     return !list_users().some((other) => other.id !== user.id && other.role === "super_admin" && other.status === "active");
 }
 
-export function create_user_account(
-    details: user_details & { password: string },
-    actor_id: string,
-): user_action_result<demo_user> {
-    const user = add_user(details);
+// Invites someone: the account starts as pending with a temporary password the admin passes on.
+// It can sign in once a Super Admin approves it.
+export function create_user_account(details: user_details, actor_id: string): user_action_result<created_account> {
+    const temporary_password = generate_temporary_password();
+    const user = add_user({ ...details, password: temporary_password });
     if (!user) return fail("email_taken");
 
     record_activity({ kind: "user_created", actor: actor_name(actor_id), detail: user.name });
-    return ok(user);
+    return ok({ user, temporary_password });
+}
+
+export function approve_user(user_id: string, actor_id: string): user_action_result {
+    const user = find_user_by_id(user_id);
+    if (!user) return fail("not_found");
+    if (user.status !== "pending") return fail("no_change");
+
+    change_user_status(user, "active");
+    record_activity({ kind: "user_approved", actor: actor_name(actor_id), detail: user.name });
+    return ok(undefined);
 }
 
 export function update_user_account(user_id: string, details: user_details, actor_id: string): user_action_result<demo_user> {
@@ -89,7 +101,7 @@ export function deactivate_user(user_id: string, actor_id: string): user_action_
 export function reactivate_user(user_id: string, actor_id: string): user_action_result {
     const user = find_user_by_id(user_id);
     if (!user) return fail("not_found");
-    if (user.status === "active") return fail("no_change");
+    if (user.status !== "deactivated") return fail("no_change");
 
     change_user_status(user, "active");
     record_activity({ kind: "user_reactivated", actor: actor_name(actor_id), detail: user.name });

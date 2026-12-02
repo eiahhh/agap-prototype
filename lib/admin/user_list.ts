@@ -5,10 +5,40 @@ import { is_user_role, user_statuses, type demo_user, type user_role, type user_
 
 export const users_per_page = 10;
 
+// "Inactive" is the design's word for a deactivated account.
 export const user_status_labels: Record<user_status, string> = {
     active: "Active",
-    deactivated: "Deactivated",
+    pending: "Pending",
+    deactivated: "Inactive",
 };
+
+export type user_counts = { total: number } & Record<user_status, number>;
+
+export function count_users(users: readonly demo_user[]): user_counts {
+    const counts: user_counts = { total: users.length, active: 0, pending: 0, deactivated: 0 };
+    for (const user of users) counts[user.status] += 1;
+    return counts;
+}
+
+const time_format = new Intl.DateTimeFormat("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+const day_format = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
+const manila_day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" });
+
+// "Today · 10:28 AM", "Yesterday · 4:55 PM", "Jul 22 · 1:10 PM", or "Never signed in".
+export function format_last_active(at: number | undefined, now = Date.now()): string {
+    if (at === undefined) return "Never signed in";
+    const day = manila_day.format(at);
+    const label =
+        day === manila_day.format(now) ? "Today" : day === manila_day.format(now - 86_400_000) ? "Yesterday" : day_format.format(at);
+    return `${label} · ${time_format.format(at)}`;
+}
+
+// "Maria Cruz" → "MC"; a single name gives one letter.
+export function initials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
+    return letters.map((part) => part[0]!.toUpperCase()).join("");
+}
 
 export type user_filter = {
     q: string;
