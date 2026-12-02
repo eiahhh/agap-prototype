@@ -82,6 +82,14 @@ export function list_pending_account_requests(): account_request[] {
         .sort((first, second) => first.created_at - second.created_at);
 }
 
+// Newest first, any status, for the dashboard's recent requests list.
+export function list_recent_account_requests(limit: number): account_request[] {
+    return [...account_requests]
+        .reverse()
+        .sort((first, second) => second.created_at - first.created_at)
+        .slice(0, limit);
+}
+
 // Marks a pending request as approved or rejected. Returns false when the id is unknown
 // or the request was already reviewed, so a decision can't be changed after the fact.
 export function review_account_request(request_id: string, decision: review_decision, reviewer_id: string): boolean {

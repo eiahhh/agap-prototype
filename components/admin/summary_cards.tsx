@@ -1,11 +1,7 @@
 import Link from "next/link";
+import type { admin_overview } from "@/lib/admin/overview";
 
-export type admin_summary = {
-    total_users: number;
-    pending_requests: number;
-    signed_in_users: number;
-    password_resets: number;
-};
+type admin_summary = admin_overview["summary"];
 
 // Headline numbers for the Super Admin: who has access, who is waiting, and who is online.
 export function Summary_cards({ summary }: { summary: admin_summary }) {
