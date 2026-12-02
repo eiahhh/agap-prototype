@@ -122,3 +122,16 @@ describe("admin dashboard: recent requests and activity", () => {
         expect(screen.getByText("No activity yet.")).toBeTruthy();
     });
 });
+
+describe("admin dashboard: quick links", () => {
+    it("links to account requests and marks unbuilt pages as coming soon", () => {
+        render(<Super_admin_view user={admin} />);
+
+        const links = screen.getByRole("region", { name: "Quick links" });
+        expect(within(links).getByRole("link", { name: /Account requests/ }).getAttribute("href")).toBe("/dashboard/requests");
+        for (const label of ["User management", "Roles & permissions"]) {
+            expect(within(links).queryByRole("link", { name: new RegExp(label) })).toBeNull();
+            expect(within(links).getByText(label).closest("li")!.textContent).toContain("Coming soon");
+        }
+    });
+});
