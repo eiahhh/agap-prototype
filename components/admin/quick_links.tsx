@@ -20,6 +20,11 @@ export const admin_quick_links: readonly quick_link[] = [
         label: "Roles & permissions",
         description: "Choose what each role can see and do.",
     },
+    {
+        label: "Records",
+        description: "Browse past notices, the activity log and CSV downloads.",
+        href: "/dashboard/records",
+    },
 ];
 
 // Shortcuts to the Super Admin's tools. Pages that aren't ready show as "Coming soon" instead of a broken link.
@@ -29,7 +34,7 @@ export function Quick_links({ links = admin_quick_links }: { links?: readonly qu
             <h2 id="quick-links-heading" className="text-base font-medium text-agap-ink">
                 Quick links
             </h2>
-            <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {links.map((link) => (
                     <li key={link.label}>
                         {link.href ? (
