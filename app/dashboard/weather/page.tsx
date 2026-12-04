@@ -6,7 +6,8 @@ import { Advisory_correlation } from "@/components/weather/advisory_correlation"
 import { Hourly_outlook } from "@/components/weather/hourly_outlook";
 import { Weather_history_analysis } from "@/components/weather/weather_history_analysis";
 import { Station_readings } from "@/components/weather/station_readings";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
+import { has_permission } from "@/lib/auth/permissions";
 import { list_advisories } from "@/lib/cdrrmo/advisories";
 import { correlate_advisories, missed_days, recommend_advisory } from "@/lib/cdrrmo/advisory_correlation";
 import { get_hourly_outlook, get_station_readings, get_weather_snapshot, snapshot_risk } from "@/lib/cdrrmo/weather";
@@ -45,7 +46,7 @@ async function Weather_monitoring({
 }: {
     search_params: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    await require_cdrrmo();
+    const user = await require_permission("weather.view");
     const range = parse_history_range((await search_params).range);
     const snapshot = get_weather_snapshot();
     // One clock for the whole render, so every section agrees on what "now" is.
@@ -77,6 +78,7 @@ async function Weather_monitoring({
                 active_titles={active.map((item) => item.title)}
                 correlated={correlate_advisories(advisories, now)}
                 missed={missed_days(history, advisories, now)}
+                can_draft={has_permission(user.role, "announcements.draft")}
             />
 
             <Weather_history_analysis range={range} days={range_days} summary={summarize_history(range_days)} />

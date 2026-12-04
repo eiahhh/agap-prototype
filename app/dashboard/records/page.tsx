@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { input_field_class, label_class, primary_button_class } from "@/components/auth/form_styles";
+import { Archive_view } from "@/components/admin/archive_view";
 import { Activity_list } from "@/components/records/activity_list";
 import { Records_summary } from "@/components/records/records_summary";
 import { Records_table } from "@/components/records/records_table";
-import { require_records_viewer } from "@/lib/auth/current_user";
+import { archive_href, archive_per_page, filter_archive, parse_archive_filter, rows_for_tab } from "@/lib/admin/archive";
+import { require_permission } from "@/lib/auth/current_user";
+import { has_permission } from "@/lib/auth/permissions";
 import { activity_actions, activity_log, parse_activity_action } from "@/lib/cdrrmo/activity_log";
 import { advisory_level_labels, advisory_levels, list_advisories } from "@/lib/cdrrmo/advisories";
 import {
@@ -30,12 +33,6 @@ export default function records_page({ searchParams }: PageProps<"/dashboard/rec
     return (
         <main className="flex-1 px-6 py-10">
             <div className="mx-auto w-full max-w-[1120px]">
-                <p className="text-[10px] font-semibold uppercase leading-[15px] tracking-[1px] text-agap-500">Historical records</p>
-                <h1 className="pt-1.5 text-4xl font-normal leading-[43.2px] tracking-[-1.08px] text-agap-ink">Class suspension records</h1>
-                <p className="pt-2 text-xs leading-[18px] text-agap-muted">
-                    Every published and cancelled notice, with the weather on the day it went out.
-                </p>
-
                 <Suspense fallback={<p className="mt-8 text-xs text-agap-muted">Loading records…</p>}>
                     <Records search_params={searchParams} />
                 </Suspense>
@@ -46,13 +43,16 @@ export default function records_page({ searchParams }: PageProps<"/dashboard/rec
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Records({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    const user = await require_records_viewer();
-    // Notice pages are CDRRMO-only, so other viewers see titles without links.
-    const link_notices = user.role === "cdrrmo";
+    const user = await require_permission("records.export");
+    // The Super Admin gets the read-only archive from the Figma "SA - HISTORICAL RECORDS" frames.
+    if (user.role === "super_admin") return <Admin_archive params={await search_params} />;
+    // Notice pages need the drafting permission, so other viewers see titles without links.
+    const link_notices = has_permission(user.role, "announcements.draft");
     const params = await search_params;
     if (params.view === "activity") {
         return (
             <>
+                <Records_head />
                 <View_tabs view="activity" />
                 <Activity params={params} link_notices={link_notices} />
             </>
@@ -69,6 +69,7 @@ async function Records({ search_params }: { search_params: Promise<Record<string
 
     return (
         <>
+            <Records_head />
             <View_tabs view="records" />
             <Record_filters filter={filter} />
 
@@ -312,4 +313,32 @@ function Activity({
 function export_href(filter: record_filter): string {
     const search = record_search_params({ ...filter, page: 1 }).toString();
     return search ? `/dashboard/records/export?${search}` : "/dashboard/records/export";
+}
+
+function Records_head() {
+    return (
+        <>
+            <p className="text-[10px] font-semibold uppercase leading-[15px] tracking-[1px] text-agap-500">Historical records</p>
+            <h1 className="pt-1.5 text-4xl font-normal leading-[43.2px] tracking-[-1.08px] text-agap-ink">Class suspension records</h1>
+            <p className="pt-2 text-xs leading-[18px] text-agap-muted">
+                Every published and cancelled notice, with the weather on the day it went out.
+            </p>
+        </>
+    );
+}
+
+function Admin_archive({ params }: { params: Record<string, string | string[] | undefined> }) {
+    const filter = parse_archive_filter(params);
+    const matching = filter_archive(rows_for_tab(filter.tab, list_advisories()), filter);
+    const { rows, page, pages } = paginate(matching, filter.page, archive_per_page);
+    return (
+        <Archive_view
+            filter={filter}
+            rows={rows}
+            total={matching.length}
+            page={page}
+            pages={pages}
+            export_href={archive_href({ ...filter, page: 1 }, "/dashboard/records/archive")}
+        />
+    );
 }

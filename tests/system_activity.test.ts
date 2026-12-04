@@ -46,11 +46,13 @@ describe("system activity: sign-ins", () => {
         expect(list_recent_activity(5).map((entry) => entry.kind)).toEqual(["signed_out", "signed_in"]);
     });
 
-    it("does not record a failed login", async () => {
-        await login({}, make_form_data({ email: "admin@cdrrmo.gov.ph", password: "wrong" }));
+    it("records a failed login as a failed sign-in, without a session", async () => {
+        await login({}, make_form_data({ email: "Admin@cdrrmo.gov.ph", password: "wrong" }));
 
         expect(count_signed_in_users()).toBe(0);
-        expect(list_recent_activity(5)).toEqual([]);
+        expect(list_recent_activity(5)).toEqual([
+            expect.objectContaining({ kind: "sign_in_failed", actor: "admin@cdrrmo.gov.ph" }),
+        ]);
     });
 
     it("stops counting a session once it expires", () => {
