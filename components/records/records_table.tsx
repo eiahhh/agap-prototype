@@ -7,7 +7,8 @@ import { rainfall_warning_labels, risk_labels } from "@/lib/cdrrmo/weather";
 
 const date_time_format = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
-export function Records_table({ records }: { records: history_record[] }) {
+// link_notices is off for viewers who can't open the CDRRMO notice pages.
+export function Records_table({ records, link_notices = true }: { records: history_record[]; link_notices?: boolean }) {
     return (
         <div className="-mx-1 overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-xs">
@@ -32,12 +33,16 @@ export function Records_table({ records }: { records: history_record[] }) {
                         <tr key={record.advisory.id} className="border-b-[0.8px] border-agap-line/60 align-top last:border-0">
                             <td className="whitespace-nowrap px-1 py-3 text-agap-ink">{date_time_format.format(record.at)}</td>
                             <th scope="row" className="px-1 py-3 font-normal">
-                                <Link
-                                    href={`/dashboard/announcements/${record.advisory.id}`}
-                                    className="block font-medium text-agap-ink hover:text-agap-700 hover:underline"
-                                >
-                                    {record.advisory.title}
-                                </Link>
+                                {link_notices ? (
+                                    <Link
+                                        href={`/dashboard/announcements/${record.advisory.id}`}
+                                        className="block font-medium text-agap-ink hover:text-agap-700 hover:underline"
+                                    >
+                                        {record.advisory.title}
+                                    </Link>
+                                ) : (
+                                    <span className="block font-medium text-agap-ink">{record.advisory.title}</span>
+                                )}
                                 <span className="block text-[10px] text-agap-muted">
                                     {advisory_level_labels[record.advisory.level]} · {record.advisory.coverage}
                                 </span>
