@@ -10,18 +10,18 @@ afterEach(() => {
 });
 
 describe("IT Staff dashboard: quick links", () => {
-    it("links Logs to the system activity log", () => {
+    it("links Security Logs to the system activity log", () => {
         render(<It_staff_view user={it_staff} />);
 
         const links = screen.getByRole("region", { name: "Quick links" });
-        expect(within(links).getByRole("link", { name: /Logs/ }).getAttribute("href")).toBe("/dashboard/activity");
+        expect(within(links).getByRole("link", { name: "Security Logs" }).getAttribute("href")).toBe("/dashboard/activity");
     });
 
     it("shows Monitoring and Maintenance as coming soon instead of broken links", () => {
         render(<It_staff_view user={it_staff} />);
 
         const links = screen.getByRole("region", { name: "Quick links" });
-        for (const label of ["Monitoring", "Maintenance"]) {
+        for (const label of ["System Monitoring", "Maintenance"]) {
             expect(within(links).getByText(label)).toBeTruthy();
             expect(within(links).queryByRole("link", { name: new RegExp(label) })).toBeNull();
         }

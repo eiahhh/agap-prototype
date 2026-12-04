@@ -1,7 +1,6 @@
-import { Quick_links } from "@/components/admin/quick_links";
 import { eyebrow_class, page_subtitle_class, page_title_class } from "@/components/admin/admin_styles";
 import { Health_cards } from "@/components/it/health_cards";
-import { it_quick_links } from "@/components/it/it_quick_links";
+import { It_quick_links } from "@/components/it/it_quick_links";
 import { Security_widgets } from "@/components/it/security_widgets";
 import type { demo_user } from "@/lib/auth/demo_users";
 import { get_it_overview, type it_overview } from "@/lib/it/overview";
@@ -23,7 +22,7 @@ export function It_staff_view({ user }: { user: demo_user }) {
 
             <Health_cards overview={overview} />
             <Security_widgets overview={overview.security} />
-            <Quick_links links={it_quick_links} />
+            <It_quick_links />
         </section>
     );
 }

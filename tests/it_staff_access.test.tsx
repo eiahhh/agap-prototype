@@ -63,7 +63,7 @@ describe("IT Staff dashboard: only IT Staff can open it", () => {
         for (const heading of it_staff_headings) {
             expect(screen.queryByRole("heading", { name: heading })).toBeNull();
         }
-        expect(screen.queryByText("Monitoring")).toBeNull();
+        expect(screen.queryByText("System Monitoring")).toBeNull();
         expect(screen.queryByText("Maintenance")).toBeNull();
     });
 
