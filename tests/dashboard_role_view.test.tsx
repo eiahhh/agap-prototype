@@ -86,8 +86,12 @@ describe("dashboard: each role gets its own view", () => {
 
         await render_dashboard();
 
-        for (const heading of ["Portal at a glance", "Quick links", "Recent account requests", "Recent system activity"]) {
+        for (const heading of ["Portal at a glance", "Recent account requests", "Recent system activity"]) {
             expect(screen.queryByRole("heading", { name: heading })).toBeNull();
+        }
+        // IT Staff have quick links of their own, but never the admin tools.
+        for (const link of [/User management/, /Roles & permissions/, /Account requests/]) {
+            expect(screen.queryByRole("link", { name: link })).toBeNull();
         }
     });
 
