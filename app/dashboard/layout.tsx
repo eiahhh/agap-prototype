@@ -78,6 +78,13 @@ async function Account_nav() {
                             </Link>
                         </li>
                     )}
+                    {user.role === "super_admin" && (
+                        <li>
+                            <Link href="/dashboard/users" className="text-agap-700 hover:underline">
+                                Users
+                            </Link>
+                        </li>
+                    )}
                 </ul>
             </nav>
 
