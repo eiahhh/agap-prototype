@@ -33,6 +33,7 @@ test.describe("AGAP Role-Based Dashboard - CDRRMO Personnel", () => {
     await expect(header.getByRole("link", { name: /Notifications/ })).toBeVisible();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Users" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Roles" })).toBeHidden();
     await expect(header.getByText("CDRRMO Officer")).toBeVisible();
     await expect(header.getByText("CDRRMO Personnel")).toBeVisible();
 
@@ -58,13 +59,14 @@ test.describe("AGAP Role-Based Dashboard - IT Staff", () => {
     await expect(header).toBeVisible();
     await expect(header.getByLabel("AGAP dashboard home")).toBeVisible();
     await expect(header.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Announcements" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Reviews" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Records" })).toBeHidden();
     await expect(header.getByRole("link", { name: /Notifications/ })).toBeHidden();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Users" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Roles" })).toBeHidden();
     await expect(header.getByText("IT Staff").first()).toBeVisible();
 
     // Body content assertions
@@ -88,13 +90,14 @@ test.describe("AGAP Role-Based Dashboard - Super Administrator", () => {
     await expect(header).toBeVisible();
     await expect(header.getByLabel("AGAP dashboard home")).toBeVisible();
     await expect(header.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Announcements" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Reviews" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Records" })).toBeVisible();
     await expect(header.getByRole("link", { name: /Notifications/ })).toBeHidden();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Users" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Roles" })).toBeVisible();
     await expect(header.getByText("System Administrator")).toBeVisible();
     await expect(header.getByText("Super Administrator")).toBeVisible();
 

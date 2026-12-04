@@ -212,38 +212,30 @@ test.describe("AGAP Weather Monitoring - Route Guard & Role-Based Access Control
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("redirects IT Staff to /unauthorized when navigating to /dashboard/weather", async ({ page }) => {
+  test("allows IT Staff with weather.view permission to access /dashboard/weather", async ({ page }) => {
     await loginAs(page, "it@cdrrmo.gov.ph", "ItStaff@2026");
 
-    // Verify Weather link is not present in IT Staff header nav
+    // Weather link is visible for IT Staff under default permissions
     const header = page.locator("header");
-    await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeVisible();
 
-    // Direct navigation is blocked
-    await page.goto("/dashboard/weather");
-    await expect(page).toHaveURL(/\/unauthorized$/);
-
-    // Verify Back to dashboard link works
-    await page.getByRole("link", { name: "Back to dashboard" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await header.getByRole("link", { name: "Weather" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/weather$/);
+    await expect(page.locator("main").getByRole("heading", { name: "Dasmariñas City weather" })).toBeVisible();
 
     await signOut(page);
   });
 
-  test("redirects Super Admin to /unauthorized when navigating to /dashboard/weather", async ({ page }) => {
+  test("allows Super Admin with weather.view permission to access /dashboard/weather", async ({ page }) => {
     await loginAs(page, "admin@cdrrmo.gov.ph", "Admin@2026");
 
-    // Verify Weather link is not present in Super Admin header nav
+    // Weather link is visible for Super Admin under default permissions
     const header = page.locator("header");
-    await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Weather" })).toBeVisible();
 
-    // Direct navigation is blocked
-    await page.goto("/dashboard/weather");
-    await expect(page).toHaveURL(/\/unauthorized$/);
-
-    // Verify Back to dashboard link works
-    await page.getByRole("link", { name: "Back to dashboard" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await header.getByRole("link", { name: "Weather" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/weather$/);
+    await expect(page.locator("main").getByRole("heading", { name: "Dasmariñas City weather" })).toBeVisible();
 
     await signOut(page);
   });
