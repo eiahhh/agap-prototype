@@ -21,7 +21,15 @@ const status_badge_class = {
 } as const;
 
 // Drafted or scheduled class suspension advisories awaiting final review, with quick actions.
-export function Pending_advisories({ advisories, to_review_count = 0 }: { advisories: advisory[]; to_review_count?: number }) {
+export function Pending_advisories({
+    advisories,
+    to_review_count = 0,
+    can_publish = true,
+}: {
+    advisories: advisory[];
+    to_review_count?: number;
+    can_publish?: boolean;
+}) {
     return (
         <section aria-labelledby="advisories-heading" className="mt-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,7 +71,7 @@ export function Pending_advisories({ advisories, to_review_count = 0 }: { adviso
             ) : (
                 <ul className="mt-3 flex flex-col gap-3">
                     {advisories.map((item) => (
-                        <Advisory_card key={item.id} item={item} />
+                        <Advisory_card key={item.id} item={item} can_publish={can_publish} />
                     ))}
                 </ul>
             )}
@@ -71,7 +79,7 @@ export function Pending_advisories({ advisories, to_review_count = 0 }: { adviso
     );
 }
 
-function Advisory_card({ item }: { item: advisory }) {
+function Advisory_card({ item, can_publish }: { item: advisory; can_publish: boolean }) {
     const status = item.status as keyof typeof status_badge_class;
 
     return (
@@ -115,7 +123,7 @@ function Advisory_card({ item }: { item: advisory }) {
                 </Link>
                 <form className="flex">
                     <input type="hidden" name="advisory_id" value={item.id} />
-                    <Advisory_action_buttons title={item.title} review_state={item.review?.state} />
+                    <Advisory_action_buttons title={item.title} review_state={item.review?.state} can_publish={can_publish} />
                 </form>
             </div>
         </li>

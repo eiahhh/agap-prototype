@@ -34,7 +34,15 @@ export function timeline_label(item: advisory): string {
     return `Last edited ${date_time_format.format(item.updated_at)}`;
 }
 
-export function Announcement_list({ items, empty_label }: { items: advisory[]; empty_label: string }) {
+export function Announcement_list({
+    items,
+    empty_label,
+    can_publish = true,
+}: {
+    items: advisory[];
+    empty_label: string;
+    can_publish?: boolean;
+}) {
     if (items.length === 0) {
         return (
             <p className="mt-4 rounded-[10px] border-[0.8px] border-agap-line bg-agap-field p-6 text-center text-xs text-agap-muted">
@@ -90,7 +98,7 @@ export function Announcement_list({ items, empty_label }: { items: advisory[]; e
                             </Link>
                             <form className="flex">
                                 <input type="hidden" name="advisory_id" value={item.id} />
-                                <Advisory_action_buttons title={item.title} review_state={item.review?.state} />
+                                <Advisory_action_buttons title={item.title} review_state={item.review?.state} can_publish={can_publish} />
                             </form>
                         </div>
                     )}

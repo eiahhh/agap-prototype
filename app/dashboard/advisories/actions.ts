@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import {
     archive_advisory,
     cancel_advisory,
@@ -28,7 +28,7 @@ export async function save_advisory(
     _previous_state: advisory_form_state,
     form_data: FormData,
 ): Promise<advisory_form_state> {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const result = validate_advisory_form(form_data);
     if ("field_errors" in result) return result;
 
@@ -42,7 +42,7 @@ export async function create_advisory_action(
     _previous_state: advisory_form_state,
     form_data: FormData,
 ): Promise<advisory_form_state> {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const result = validate_advisory_form(form_data);
     if ("field_errors" in result) return result;
 
@@ -56,7 +56,7 @@ export async function revise_advisory_action(
     _previous_state: advisory_form_state,
     form_data: FormData,
 ): Promise<advisory_form_state> {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const result = validate_revision_form(form_data);
     if ("field_errors" in result) return result;
 
@@ -74,7 +74,7 @@ export async function revise_advisory_action(
 }
 
 export async function publish_advisory_action(form_data: FormData) {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.publish");
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     if (!advisory_id) return;
 
@@ -91,7 +91,7 @@ export async function publish_advisory_action(form_data: FormData) {
 }
 
 export async function cancel_advisory_action(form_data: FormData) {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     if (!advisory_id) return;
 
@@ -108,7 +108,7 @@ export async function cancel_advisory_action(form_data: FormData) {
 }
 
 export async function archive_advisory_action(form_data: FormData) {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     if (!advisory_id) return;
 
@@ -117,7 +117,7 @@ export async function archive_advisory_action(form_data: FormData) {
 }
 
 export async function restore_advisory_action(form_data: FormData) {
-    await require_cdrrmo();
+    await require_permission("announcements.draft");
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     if (!advisory_id) return;
 

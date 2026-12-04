@@ -124,15 +124,14 @@ describe("admin dashboard: recent requests and activity", () => {
 });
 
 describe("admin dashboard: quick links", () => {
-    it("links to account requests and records, and marks unbuilt pages as coming soon", () => {
+    it("links to every Super Admin page", () => {
         render(<Super_admin_view user={admin} />);
 
         const links = screen.getByRole("region", { name: "Quick links" });
         expect(within(links).getByRole("link", { name: /Account requests/ }).getAttribute("href")).toBe("/dashboard/requests");
+        expect(within(links).getByRole("link", { name: /User management/ }).getAttribute("href")).toBe("/dashboard/users");
+        expect(within(links).getByRole("link", { name: /Roles & permissions/ }).getAttribute("href")).toBe("/dashboard/roles");
         expect(within(links).getByRole("link", { name: /^Records/ }).getAttribute("href")).toBe("/dashboard/records");
-        for (const label of ["User management", "Roles & permissions"]) {
-            expect(within(links).queryByRole("link", { name: new RegExp(label) })).toBeNull();
-            expect(within(links).getByText(label).closest("li")!.textContent).toContain("Coming soon");
-        }
+        expect(within(links).queryByText("Coming soon")).toBeNull();
     });
 });
