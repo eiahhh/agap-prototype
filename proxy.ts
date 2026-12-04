@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { allowed_roles_for } from "@/lib/auth/route_access";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
 import { find_session_user } from "@/lib/auth/session_user";
+import { request_start_header } from "@/lib/it/system_health";
 
 const guest_only_paths = ["/login", "/register", "/forgot-password"];
 
@@ -24,13 +25,20 @@ export async function proxy(request: NextRequest) {
     } else if (user && guest_only_paths.includes(pathname)) {
         response = NextResponse.redirect(new URL("/dashboard", request.nextUrl));
     } else {
-        response = NextResponse.next();
+        response = NextResponse.next({ request: { headers: with_request_start(request.headers) } });
     }
 
     // Clear a cookie that no longer maps to a valid user, so /login and /dashboard can't bounce between each other.
     if (session_cookie && !user) response.cookies.delete(session_cookie_name);
 
     return response;
+}
+
+// Stamps when the request reached the server, so the page can time its response (see Response_timer).
+function with_request_start(headers: Headers): Headers {
+    const stamped = new Headers(headers);
+    stamped.set(request_start_header, String(Date.now()));
+    return stamped;
 }
 
 // Must stay a static list (Next.js reads it at build time). Keep it in sync with route_roles and guest_only_paths.

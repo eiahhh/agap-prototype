@@ -4,7 +4,22 @@ import { Agap_logo } from "@/components/login/agap_logo";
 import { logout } from "@/app/login/actions";
 import { require_user } from "@/lib/auth/current_user";
 import { role_labels } from "@/lib/auth/demo_users";
+import { has_permission, type permission } from "@/lib/auth/permissions";
 import { count_inbox_unread } from "@/lib/cdrrmo/notification_preferences";
+
+// Each link shows only to roles holding the permission its page needs (see lib/auth/route_access.ts).
+const nav_links: { href: string; label: string; permission: permission }[] = [
+    { href: "/dashboard/weather", label: "Weather", permission: "weather.view" },
+    { href: "/dashboard/announcements", label: "Announcements", permission: "announcements.draft" },
+    { href: "/dashboard/reviews", label: "Reviews", permission: "announcements.review" },
+    { href: "/dashboard/records", label: "Records", permission: "records.export" },
+    { href: "/dashboard/notifications", label: "Notifications", permission: "announcements.draft" },
+    { href: "/dashboard/requests", label: "Account requests", permission: "users.manage" },
+    { href: "/dashboard/users", label: "Users", permission: "users.manage" },
+    { href: "/dashboard/roles", label: "Roles", permission: "roles.manage" },
+    { href: "/dashboard/monitoring", label: "Monitoring", permission: "system.health" },
+    { href: "/dashboard/activity", label: "Activity", permission: "system.logs" },
+];
 
 // Shared shell for every /dashboard page: logo, nav, signed-in user and sign out.
 export default function dashboard_layout({ children }: { children: React.ReactNode }) {
@@ -38,46 +53,19 @@ async function Account_nav() {
                             Dashboard
                         </Link>
                     </li>
-                    {user.role === "cdrrmo" && (
-                        <li>
-                            <Link href="/dashboard/weather" className="text-agap-700 hover:underline">
-                                Weather
-                            </Link>
-                        </li>
-                    )}
-                    {user.role === "cdrrmo" && (
-                        <li>
-                            <Link href="/dashboard/announcements" className="text-agap-700 hover:underline">
-                                Announcements
-                            </Link>
-                        </li>
-                    )}
-                    {user.role === "cdrrmo" && (
-                        <li>
-                            <Link href="/dashboard/reviews" className="text-agap-700 hover:underline">
-                                Reviews
-                            </Link>
-                        </li>
-                    )}
-                    {(user.role === "cdrrmo" || user.role === "super_admin") && (
-                        <li>
-                            <Link href="/dashboard/records" className="text-agap-700 hover:underline">
-                                Records
-                            </Link>
-                        </li>
-                    )}
-                    {user.role === "cdrrmo" && (
-                        <li>
-                            <Notifications_link user_id={user.id} />
-                        </li>
-                    )}
-                    {user.role === "super_admin" && (
-                        <li>
-                            <Link href="/dashboard/requests" className="text-agap-700 hover:underline">
-                                Account requests
-                            </Link>
-                        </li>
-                    )}
+                    {nav_links
+                        .filter((link) => has_permission(user.role, link.permission))
+                        .map((link) => (
+                            <li key={link.href}>
+                                {link.href === "/dashboard/notifications" ? (
+                                    <Notifications_link user_id={user.id} />
+                                ) : (
+                                    <Link href={link.href} className="text-agap-700 hover:underline">
+                                        {link.label}
+                                    </Link>
+                                )}
+                            </li>
+                        ))}
                 </ul>
             </nav>
 

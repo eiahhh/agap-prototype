@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { clear_read_notifications_action, mark_all_notifications_read_action } from "@/app/dashboard/notifications/actions";
 import { Notification_list } from "@/components/notifications/notification_list";
 import { Notification_settings } from "@/components/notifications/notification_settings";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { count_unread_notifications, list_notifications, notification_kind_labels, notification_kinds } from "@/lib/cdrrmo/notifications";
 import { muted_kinds } from "@/lib/cdrrmo/notification_preferences";
 import { group_by_day, notification_page_href, parse_notification_filter } from "@/lib/cdrrmo/notification_page";
@@ -46,7 +46,7 @@ export default function notifications_page({ searchParams }: PageProps<"/dashboa
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Notifications({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const filter = parse_notification_filter(await search_params);
     const unread_count = count_unread_notifications(user.id);
     const muted = muted_kinds(user.id);

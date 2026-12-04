@@ -102,6 +102,7 @@ export function review_account_request(request_id: string, decision: review_deci
     record_activity({
         kind: decision === "approved" ? "account_approved" : "account_rejected",
         actor: find_user_by_id(reviewer_id)?.name ?? "Super Admin",
+        actor_id: reviewer_id,
         detail: request.full_name,
     });
     return true;
