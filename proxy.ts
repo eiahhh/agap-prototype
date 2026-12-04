@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { allowed_roles_for } from "@/lib/auth/route_access";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
 import { find_session_user } from "@/lib/auth/session_user";
+import { is_page_visit, record_page_view } from "@/lib/it/page_views";
 import { request_start_header } from "@/lib/it/system_health";
 
 const guest_only_paths = ["/login", "/register", "/forgot-password"];
@@ -26,6 +27,8 @@ export async function proxy(request: NextRequest) {
         response = NextResponse.redirect(new URL("/dashboard", request.nextUrl));
     } else {
         response = NextResponse.next({ request: { headers: with_request_start(request.headers) } });
+        // Signed-in visits to protected pages feed the IT Staff user logs.
+        if (user && allowed_roles && is_page_visit(request.method, request.headers)) record_page_view(user.id, pathname);
     }
 
     // Clear a cookie that no longer maps to a valid user, so /login and /dashboard can't bounce between each other.
