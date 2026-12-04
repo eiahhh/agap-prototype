@@ -17,15 +17,20 @@ describe("IT Staff dashboard: quick links", () => {
         expect(within(links).getByRole("link", { name: "Security Logs" }).getAttribute("href")).toBe("/dashboard/activity");
     });
 
-    it("shows Monitoring and Maintenance as coming soon instead of broken links", () => {
+    it("links System Monitoring to the monitoring page", () => {
         render(<It_staff_view user={it_staff} />);
 
         const links = screen.getByRole("region", { name: "Quick links" });
-        for (const label of ["System Monitoring", "Maintenance"]) {
-            expect(within(links).getByText(label)).toBeTruthy();
-            expect(within(links).queryByRole("link", { name: new RegExp(label) })).toBeNull();
-        }
-        expect(within(links).getAllByText("Coming soon")).toHaveLength(2);
+        expect(within(links).getByRole("link", { name: "System Monitoring" }).getAttribute("href")).toBe("/dashboard/monitoring");
+    });
+
+    it("shows Maintenance as coming soon instead of a broken link", () => {
+        render(<It_staff_view user={it_staff} />);
+
+        const links = screen.getByRole("region", { name: "Quick links" });
+        expect(within(links).getByText("Maintenance")).toBeTruthy();
+        expect(within(links).queryByRole("link", { name: /Maintenance/ })).toBeNull();
+        expect(within(links).getAllByText("Coming soon")).toHaveLength(1);
     });
 
     it("shows every IT Staff widget", () => {
