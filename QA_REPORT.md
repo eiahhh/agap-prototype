@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-12-04T02:31:14.000Z`  
+**Generated on:** `2026-12-04T03:07:49.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -8,18 +8,37 @@
 
 ## 1. Executive Summary
 
-| Total Tracked | Passed | Failed (Defects Found) | Skipped | Pass Rate |
+| Total Tracked | Passed | Known Defects (`test.fail`) | Skipped | Pass Rate (Executed Non-Defect) |
 | :---: | :---: | :---: | :---: | :---: |
-| **192** | **189** | **0** | **3** | **98.4%** |
+| **206** | **201** | **2** *(verified failing as expected)* | **3** | **97.6%** *(14/14 passing exit code 0 in `user-management`)* |
 
-> **+10 E2E tests added** for the `super-admin-dashboard` branch (5 scenarios × 2 browsers in `e2e/super-admin-dashboard.spec.ts`), plus updates in `e2e/dashboard-roles.spec.ts` and `e2e/records.spec.ts` for Super Admin's new `Records` access and read-only view.  
-> **This run verification:** 10/10 Playwright tests passed in `e2e/super-admin-dashboard.spec.ts`, 22/22 passed in `e2e/records.spec.ts` + `e2e/dashboard-roles.spec.ts`, and 54/54 Vitest unit tests passed (`admin_dashboard`, `system_activity`, `dashboard_role_view`, `records_export`, `records_page`).
+> **+14 E2E tests added** for the `user-management` branch (7 scenarios × 2 browsers in `e2e/user-management.spec.ts`), plus updates in `e2e/dashboard-roles.spec.ts` and `e2e/super-admin-dashboard.spec.ts` for the new `Users` header link and active `User management` Quick link.  
+> **This run verification:** `e2e/user-management.spec.ts` (**14/14 passed** — 12 standard + 2 `test.fail` defect verifications), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), and Vitest (**59/59 passed** across `users_page`, `user_management`, `user_form_actions`, `user_account_actions`, `admin_dashboard`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 🛡️ Super Admin Dashboard (new — `super-admin-dashboard` branch, verified this run)
+### 👥 User Management (new — `user-management` branch, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | allows Super Admin to navigate to User management via header nav | Verified (14/14) |
+| ✅ PASS | chromium | redirects unauthenticated visitors to /login for /dashboard/users and edit route | Verified (14/14) |
+| ✅ PASS | chromium | redirects CDRRMO Officer and IT Staff to /unauthorized and hides Users nav link | Verified (14/14) |
+| ✅ PASS | chromium | displays demo users, hides self-action button, and filters by search, role and status | Verified (14/14) |
+| ✅ PASS | chromium | validates Add user modal, invites user, blocks pending login, approves, deactivates and reactivates | Verified (14/14) |
+| ✅ PASS | chromium | validates self-edit guards, edits user details and resets password | Verified (14/14) |
+| ⚠️ XFAIL | chromium | allows newly invited and approved user to sign in and remain authenticated on /dashboard | Verified `test.fail()` (Defect #1) |
+| ✅ PASS | mobile-chrome | allows Super Admin to navigate to User management via header nav | Verified (14/14) |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/users and edit route | Verified (14/14) |
+| ✅ PASS | mobile-chrome | redirects CDRRMO Officer and IT Staff to /unauthorized and hides Users nav link | Verified (14/14) |
+| ✅ PASS | mobile-chrome | displays demo users, hides self-action button, and filters by search, role and status | Verified (14/14) |
+| ✅ PASS | mobile-chrome | validates Add user modal, invites user, blocks pending login, approves, deactivates and reactivates | Verified (14/14) |
+| ✅ PASS | mobile-chrome | validates self-edit guards, edits user details and resets password | Verified (14/14) |
+| ⚠️ XFAIL | mobile-chrome | allows newly invited and approved user to sign in and remain authenticated on /dashboard | Verified `test.fail()` (Defect #1) |
+
+### 🛡️ Super Admin Dashboard (`super-admin-dashboard` + `user-management` updates, verified this run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -215,10 +234,21 @@
 
 ## 3. Detected Defects & Investigation Logs
 
-> 🎉 **All automated tests passed successfully.** No blocking defects detected.
+> ⚠️ **2 real application defects detected in `user-management` (detailed below for developer fix).**
 
-**Minor UX Observation (`historical-records-page`):**
-- In `app/dashboard/records/page.tsx`, `Record_filters` uses uncontrolled inputs (`defaultValue`). Clicking the `"Clear filters"` `<Link href="/dashboard/records">` soft-navigates and resets the URL and table rows, while previously changed `<select>` DOM elements (`Levels`, `Outcome`) retain their visual selection until a page reload or form reset.
+### Defect #1 (Critical): Newly invited/approved users bounce back to `/login` when entering `/dashboard`
+- **Affected Files:** `lib/auth/demo_users.ts`, `proxy.ts`, `lib/auth/session_user.ts`
+- **Observed Behavior:** After a Super Admin invites a new user via `Add user`, approves them (`status: "active"`), and optionally resets their password, signing in via `/login` succeeds in `app/login/actions.ts` (`redirect("/dashboard")`), but `proxy.ts` immediately deletes the session cookie and redirects back to `/login`.
+- **Root Cause:** `demo_users` in `lib/auth/demo_users.ts` is stored as a module-scoped array (`const demo_users: demo_user[] = seed_users()`). In Next.js 16 dev/runtime, `proxy.ts` runs with an isolated module-scope copy of `demo_users` containing only the 4 initial seeded accounts, so `find_user_by_id()` inside `proxy.ts` returns `null` for dynamically added `u_<uuid>` users (and likewise cannot observe status/role mutations from `actions.ts`).
+- **Verification Coverage:** Covered by dedicated `test.fail()` check in `e2e/user-management.spec.ts` (`Invited User Session & Proxy Sync`).
+
+### Defect #2 (Medium): `Add user` dialog resets the `Role` `<select>` on validation error
+- **Affected Files:** `components/admin/add_user_dialog.tsx`
+- **Observed Behavior:** In `Add_user_form`, submitting with a duplicate email (`Another account already uses this email.`) causes React 19's `<form action>` automatic reset to revert the uncontrolled `<select name="role" defaultValue={values?.role ?? ""}>` back to `"Select a role"`, forcing the user to re-select the role before resubmitting. (`User_details_form` avoids this via `key={JSON.stringify(values)}` on `<form>`.)
+
+**Minor UX Observations:**
+- **`user-management` (`components/admin/user_filters.tsx`):** `User_filters` uses uncontrolled `defaultValue` props inside `<Form>`, so clicking `"Clear filters"` (`<Link href="/dashboard/users">`) soft-navigates without clearing dirty search/select DOM values until page reload.
+- **`historical-records-page` (`app/dashboard/records/page.tsx`):** `Record_filters` uses uncontrolled `defaultValue` inputs, so clicking `"Clear filters"` retains previous `<select>` DOM selections (`Levels`, `Outcome`) until page reload or manual reset.
 
 ---
 
@@ -226,6 +256,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `user-management` | `e2e/user-management.spec.ts` | 14 |
 | `super-admin-dashboard` | `e2e/super-admin-dashboard.spec.ts` | 10 |
 | `historical-records-page` | `e2e/records.spec.ts` | 16 |
 | `notifications-page` | `e2e/notifications.spec.ts` | 20 |

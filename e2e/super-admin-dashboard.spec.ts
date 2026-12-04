@@ -36,6 +36,7 @@ test.describe("AGAP Super Admin Dashboard - Overview, Summary Cards & Role Scope
     await expect(header.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
     await expect(header.getByRole("link", { name: "Records" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Users" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Announcements" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Reviews" })).toBeHidden();
@@ -123,18 +124,24 @@ test.describe("AGAP Super Admin Dashboard - Quick Links & Coming Soon Placeholde
     const quickLinks = main.getByRole("region", { name: "Quick links" });
     await expect(quickLinks).toBeVisible({ timeout: 15000 });
 
-    // Coming soon unbuilt items
-    const userMgmtItem = quickLinks.locator("li").filter({ hasText: "User management" });
-    await expect(userMgmtItem).toBeVisible();
-    await expect(userMgmtItem.getByText("Coming soon")).toBeVisible();
-    await expect(userMgmtItem.locator("[aria-disabled='true']")).toBeVisible();
-    await expect(userMgmtItem.getByRole("link")).toHaveCount(0);
+    // User management quick link now opens /dashboard/users
+    const userMgmtQuickLink = quickLinks.getByRole("link", { name: /User management/ });
+    await expect(userMgmtQuickLink).toHaveAttribute("href", "/dashboard/users");
 
+    // Roles & permissions remains Coming soon
     const rolesItem = quickLinks.locator("li").filter({ hasText: "Roles & permissions" });
     await expect(rolesItem).toBeVisible();
     await expect(rolesItem.getByText("Coming soon")).toBeVisible();
     await expect(rolesItem.locator("[aria-disabled='true']")).toBeVisible();
     await expect(rolesItem.getByRole("link")).toHaveCount(0);
+
+    // Click User management quick link
+    await userMgmtQuickLink.click();
+    await expect(page).toHaveURL(/\/dashboard\/users$/, { timeout: 15000 });
+    await expect(page.getByRole("heading", { name: "User management" })).toBeVisible();
+
+    await page.locator("header").getByRole("link", { name: "Dashboard", exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
 
     // Account requests quick link navigates to /dashboard/requests
     const requestsQuickLink = quickLinks.getByRole("link", { name: /Account requests/ });
