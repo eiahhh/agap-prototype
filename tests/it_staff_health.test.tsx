@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Health_cards } from "@/components/it/health_cards";
+import { clear_system_activity, record_activity } from "@/lib/admin/system_activity";
+import { get_it_overview } from "@/lib/it/overview";
 import {
     format_duration,
     get_system_health,
@@ -20,6 +22,7 @@ function card_value(label: string): string {
 
 beforeEach(() => {
     reset_system_health(now - (2 * hour + 15 * minute));
+    clear_system_activity();
 });
 
 afterEach(() => {
@@ -88,7 +91,7 @@ describe("system health: cards", () => {
         record_response(120, now - minute);
         record_response(180, now - minute);
 
-        render(<Health_cards health={get_system_health(now)} />);
+        render(<Health_cards overview={get_it_overview(now)} />);
 
         expect(card_value("Uptime")).toBe("2h 15m");
         expect(card_value("Server errors")).toBe("1");
@@ -97,13 +100,23 @@ describe("system health: cards", () => {
         expect(screen.getByText("1 in the last hour")).toBeTruthy();
     });
 
+    it("counts failed sign-ins from the last 24 hours", () => {
+        record_activity({ kind: "sign_in_failed", actor: "it@cdrrmo.gov.ph" }, now - hour);
+        record_activity({ kind: "sign_in_failed", actor: "it@cdrrmo.gov.ph" }, now - 25 * hour);
+
+        render(<Health_cards overview={get_it_overview(now)} />);
+
+        expect(card_value("Failed sign-ins")).toBe("1");
+    });
+
     it("shows a quiet server as healthy", () => {
-        render(<Health_cards health={get_system_health(now)} />);
+        render(<Health_cards overview={get_it_overview(now)} />);
 
         expect(card_value("Server errors")).toBe("0");
         expect(card_value("Response time")).toBe("—");
         expect(screen.getByText("None in the last 24 hours")).toBeTruthy();
         expect(screen.getByText("No page loads in the last hour")).toBeTruthy();
-        expect(screen.queryByText("Needs attention")).toBeNull();
+        expect(card_value("Failed sign-ins")).toBe("0");
+        expect(screen.queryByText(/^\d+ in the last hour$/)).toBeNull();
     });
 });

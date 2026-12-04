@@ -53,7 +53,9 @@ describe("dashboard: each role gets its own view", () => {
 
         await render_dashboard();
 
-        expect(screen.getByRole("heading", { level: 1, name: `Welcome, ${name}` })).toBeTruthy();
+        // IT Staff land on "System health", as in the Figma "IT - DASHBOARD" frame.
+        const title = role === "it_staff" ? "System health" : `Welcome, ${name}`;
+        expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
         expect(screen.getByText(view_markers[role])).toBeTruthy();
         for (const [other_role, marker] of Object.entries(view_markers)) {
             if (other_role !== role) expect(screen.queryByText(marker)).toBeNull();

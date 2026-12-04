@@ -45,7 +45,7 @@ describe("IT Staff dashboard: only IT Staff can open it", () => {
 
         await render_dashboard();
 
-        expect(screen.getByText("IT Staff", { selector: "p" })).toBeTruthy();
+        expect(screen.getByText("Technical operations")).toBeTruthy();
         for (const heading of it_staff_headings) {
             expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
         }
