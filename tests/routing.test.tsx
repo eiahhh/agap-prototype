@@ -70,8 +70,13 @@ describe("routing: wrong role", () => {
         expect(await visit("/dashboard/advisories/new", role)).toBe("/unauthorized");
     });
 
-    it.each(["super_admin", "it_staff"] as const)("sends %s from records to /unauthorized", async (role) => {
-        expect(await visit("/dashboard/records", role)).toBe("/unauthorized");
+    it("sends IT Staff from records to /unauthorized", async () => {
+        expect(await visit("/dashboard/records", "it_staff")).toBe("/unauthorized");
+    });
+
+    it("lets the Super Admin open records and its export", async () => {
+        expect(await visit("/dashboard/records", "super_admin")).toBeNull();
+        expect(await visit("/dashboard/records/export", "super_admin")).toBeNull();
     });
 
     it.each(["super_admin", "it_staff"] as const)("sends %s from notifications to /unauthorized", async (role) => {

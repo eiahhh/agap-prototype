@@ -3,7 +3,8 @@ import type { activity_entry } from "@/lib/cdrrmo/activity_log";
 
 const date_time_format = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
-export function Activity_list({ entries }: { entries: activity_entry[] }) {
+// link_notices is off for viewers who can't open the CDRRMO notice pages.
+export function Activity_list({ entries, link_notices = true }: { entries: activity_entry[]; link_notices?: boolean }) {
     if (entries.length === 0) return <p className="py-6 text-center text-xs text-agap-muted">No activity matches these filters.</p>;
 
     return (
@@ -19,12 +20,16 @@ export function Activity_list({ entries }: { entries: activity_entry[] }) {
                             <span className="font-semibold">{entry.action}</span>
                             {entry.by && <span className="text-agap-muted"> by {entry.by}</span>}
                             {" · "}
-                            <Link
-                                href={`/dashboard/announcements/${entry.advisory_id}`}
-                                className="text-agap-700 underline hover:text-agap-900"
-                            >
-                                {entry.advisory_title}
-                            </Link>
+                            {link_notices ? (
+                                <Link
+                                    href={`/dashboard/announcements/${entry.advisory_id}`}
+                                    className="text-agap-700 underline hover:text-agap-900"
+                                >
+                                    {entry.advisory_title}
+                                </Link>
+                            ) : (
+                                <span className="font-medium">{entry.advisory_title}</span>
+                            )}
                         </p>
                         {entry.detail && <p className="mt-0.5 text-[11px] leading-[16.5px] text-agap-muted">{entry.detail}</p>}
                     </div>

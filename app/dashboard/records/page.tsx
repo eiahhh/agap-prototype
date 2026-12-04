@@ -5,7 +5,7 @@ import { input_field_class, label_class, primary_button_class } from "@/componen
 import { Activity_list } from "@/components/records/activity_list";
 import { Records_summary } from "@/components/records/records_summary";
 import { Records_table } from "@/components/records/records_table";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_records_viewer } from "@/lib/auth/current_user";
 import { activity_actions, activity_log, parse_activity_action } from "@/lib/cdrrmo/activity_log";
 import { advisory_level_labels, advisory_levels, list_advisories } from "@/lib/cdrrmo/advisories";
 import {
@@ -46,13 +46,15 @@ export default function records_page({ searchParams }: PageProps<"/dashboard/rec
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Records({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    await require_cdrrmo();
+    const user = await require_records_viewer();
+    // Notice pages are CDRRMO-only, so other viewers see titles without links.
+    const link_notices = user.role === "cdrrmo";
     const params = await search_params;
     if (params.view === "activity") {
         return (
             <>
                 <View_tabs view="activity" />
-                <Activity params={params} />
+                <Activity params={params} link_notices={link_notices} />
             </>
         );
     }
@@ -99,7 +101,7 @@ async function Records({ search_params }: { search_params: Promise<Record<string
                 {rows.length === 0 ? (
                     <p className="py-6 text-center text-xs text-agap-muted">No records match these filters.</p>
                 ) : (
-                    <Records_table records={rows} />
+                    <Records_table records={rows} link_notices={link_notices} />
                 )}
             </section>
 
@@ -234,7 +236,13 @@ function activity_href(action: string | null, page: number): string {
     return `/dashboard/records?${params}`;
 }
 
-function Activity({ params }: { params: Record<string, string | string[] | undefined> }) {
+function Activity({
+    params,
+    link_notices,
+}: {
+    params: Record<string, string | string[] | undefined>;
+    link_notices: boolean;
+}) {
     const action = parse_activity_action(params.action);
     const all = activity_log(list_advisories());
     const matching = action ? all.filter((entry) => entry.action === action) : all;
@@ -272,7 +280,7 @@ function Activity({ params }: { params: Record<string, string | string[] | undef
                 <h2 id="activity-heading" className="mb-3 text-sm font-medium text-agap-ink">
                     {matching.length} {matching.length === 1 ? "entry" : "entries"}
                 </h2>
-                <Activity_list entries={rows} />
+                <Activity_list entries={rows} link_notices={link_notices} />
             </section>
 
             {pages > 1 && (

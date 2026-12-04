@@ -31,6 +31,10 @@ const demo_users: demo_user[] = [
     { id: "u_it", email: "it@cdrrmo.gov.ph", password: "ItStaff@2026", name: "IT Staff", role: "it_staff" },
 ];
 
+export function list_users(): readonly demo_user[] {
+    return demo_users;
+}
+
 export function find_user_by_email(email: string): demo_user | null {
     const normalized_email = email.trim().toLowerCase();
     return demo_users.find((candidate) => candidate.email === normalized_email) ?? null;

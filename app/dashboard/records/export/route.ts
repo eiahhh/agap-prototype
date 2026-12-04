@@ -11,7 +11,9 @@ import { manila_date } from "@/lib/cdrrmo/weather_history";
 export async function GET(request: NextRequest) {
     const user = find_session_user(await get_session());
     if (!user) return new Response("Sign in to download records.", { status: 401 });
-    if (user.role !== "cdrrmo") return new Response("Only CDRRMO personnel can download records.", { status: 403 });
+    if (user.role !== "cdrrmo" && user.role !== "super_admin") {
+        return new Response("Only CDRRMO personnel and the Super Admin can download records.", { status: 403 });
+    }
 
     const filter = parse_record_filter(Object.fromEntries(request.nextUrl.searchParams));
     const records = filter_records(all_records(list_advisories()), filter);

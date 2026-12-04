@@ -1,28 +1,30 @@
-import Link from "next/link";
-import { list_pending_account_requests } from "@/lib/auth/account_requests";
+import { Quick_links } from "@/components/admin/quick_links";
+import { Recent_activity } from "@/components/admin/recent_activity";
+import { Recent_requests } from "@/components/admin/recent_requests";
+import { Summary_cards } from "@/components/admin/summary_cards";
+import { get_admin_overview } from "@/lib/admin/overview";
 import type { demo_user } from "@/lib/auth/demo_users";
 import { View_shell } from "./view_shell";
 
 export function Super_admin_view({ user }: { user: demo_user }) {
-    const pending_count = list_pending_account_requests().length;
+    const overview = get_admin_overview();
 
     return (
         <View_shell
             eyebrow="Super Administrator"
             title={`Welcome, ${user.name}`}
-            description="Manage who can access the portal."
+            description="Manage who can access the portal and keep an eye on what happens in it."
         >
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border-[0.8px] border-agap-line bg-agap-field p-6">
-                <div>
-                    <p className="text-[11px] leading-[16.5px] text-agap-muted">Pending account requests</p>
-                    <p className="text-2xl font-medium text-agap-ink">{pending_count}</p>
+            <Summary_cards summary={overview.summary} />
+            <Quick_links />
+
+            <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
+                <div className="min-w-0">
+                    <Recent_requests requests={overview.recent_requests} now={overview.now} />
                 </div>
-                <Link
-                    href="/dashboard/requests"
-                    className="text-[11px] font-semibold leading-[16.5px] text-agap-700 underline"
-                >
-                    Review account requests
-                </Link>
+                <div className="min-w-0">
+                    <Recent_activity entries={overview.recent_activity} now={overview.now} />
+                </div>
             </div>
         </View_shell>
     );
