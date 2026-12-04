@@ -4,12 +4,13 @@ import Form from "next/form";
 import Link from "next/link";
 import { useRef } from "react";
 import { admin_input_class, admin_label_class, admin_select_class } from "@/components/admin/admin_styles";
-import { role_labels, user_roles } from "@/lib/auth/demo_users";
-import { user_log_action_labels, user_log_actions, user_logs_href, type user_log_filter } from "@/lib/it/user_logs";
+import { user_log_action_labels, user_log_actions, user_logs_href, type user_log_filter } from "@/lib/it/user_log_filter";
 
 // User, role and date range filters for the user logs. Each applies as soon as it changes and is kept in the URL.
 // The action chips sit below and keep these values.
-export function User_log_filters({ filter, people }: { filter: user_log_filter; people: { key: string; label: string }[] }) {
+type option = { key: string; label: string };
+
+export function User_log_filters({ filter, people, roles }: { filter: user_log_filter; people: option[]; roles: option[] }) {
     const form = useRef<HTMLFormElement>(null);
     const submit = () => form.current?.requestSubmit();
 
@@ -41,9 +42,9 @@ export function User_log_filters({ filter, people }: { filter: user_log_filter; 
                 </label>
                 <select id="log-role" name="role" defaultValue={filter.role ?? ""} onChange={submit} className={admin_select_class}>
                     <option value="">All roles</option>
-                    {user_roles.map((role) => (
-                        <option key={role} value={role}>
-                            {role_labels[role]}
+                    {roles.map((role) => (
+                        <option key={role.key} value={role.key}>
+                            {role.label}
                         </option>
                     ))}
                 </select>

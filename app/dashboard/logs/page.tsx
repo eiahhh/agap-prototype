@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { admin_card_class, eyebrow_class, page_subtitle_class, page_title_class } from "@/components/admin/admin_styles";
+import {
+    admin_card_class,
+    admin_outline_button_class,
+    eyebrow_class,
+    page_subtitle_class,
+    page_title_class,
+    row_button_padding,
+} from "@/components/admin/admin_styles";
 import { Action_chips, User_log_filters } from "@/components/it/user_log_filters";
 import { User_log_table } from "@/components/it/user_log_table";
 import { require_permission } from "@/lib/auth/current_user";
-import { get_user_logs_view, is_filtered, parse_user_log_filter } from "@/lib/it/user_logs";
+import { role_labels, user_roles } from "@/lib/auth/demo_users";
+import { paginate } from "@/lib/cdrrmo/records";
+import { get_user_logs_view, is_filtered, parse_user_log_filter, user_logs_href, user_logs_per_page, user_logs_query } from "@/lib/it/user_logs";
 
 export const metadata: Metadata = {
     title: "AGAP | User Logs",
@@ -33,6 +42,8 @@ async function User_logs({ search_params }: { search_params: Promise<Record<stri
     await require_permission("system.logs");
     const filter = parse_user_log_filter(await search_params);
     const { now, stats, people, matching } = get_user_logs_view(filter);
+    const { rows, page, pages } = paginate(matching, filter.page, user_logs_per_page);
+    const query = user_logs_query({ ...filter, page: 1 });
 
     return (
         <>
@@ -45,8 +56,18 @@ async function User_logs({ search_params }: { search_params: Promise<Record<stri
 
             <section aria-label="User logs" className={`mt-5 p-[23px] ${admin_card_class}`}>
                 <div className="flex flex-col gap-3">
-                    <User_log_filters filter={filter} people={people} />
-                    <Action_chips filter={filter} />
+                    <User_log_filters filter={filter} people={people} roles={user_roles.map((role) => ({ key: role, label: role_labels[role] }))} />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Action_chips filter={filter} />
+                        {/* A plain link so the browser downloads the file; it carries the same filters, without the page. */}
+                        <a
+                            href={query ? `/dashboard/logs/export?${query}` : "/dashboard/logs/export"}
+                            download
+                            className={`${admin_outline_button_class} ${row_button_padding}`}
+                        >
+                            Export CSV ({matching.length})
+                        </a>
+                    </div>
                 </div>
 
                 <div className="pt-[15px]">
@@ -60,9 +81,29 @@ async function User_logs({ search_params }: { search_params: Promise<Record<stri
                             )}
                         </div>
                     ) : (
-                        <User_log_table entries={matching} now={now} />
+                        <User_log_table entries={rows} now={now} />
                     )}
                 </div>
+
+                {pages > 1 && (
+                    <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 border-t-[0.8px] border-agap-line pt-4">
+                        <p className="text-[11px] leading-[16.5px] text-agap-muted">
+                            Showing {(page - 1) * user_logs_per_page + 1}–{Math.min(page * user_logs_per_page, matching.length)} of {matching.length}
+                        </p>
+                        <div className="flex gap-2">
+                            {page > 1 && (
+                                <Link href={user_logs_href({ ...filter, page: page - 1 })} className={`${admin_outline_button_class} ${row_button_padding}`}>
+                                    Previous
+                                </Link>
+                            )}
+                            {page < pages && (
+                                <Link href={user_logs_href({ ...filter, page: page + 1 })} className={`${admin_outline_button_class} ${row_button_padding}`}>
+                                    Next
+                                </Link>
+                            )}
+                        </div>
+                    </nav>
+                )}
             </section>
         </>
     );

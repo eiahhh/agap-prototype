@@ -2,20 +2,21 @@
 // one row per event, with filters for user, role, action and date range.
 
 import { list_all_activity, system_activity_labels, type system_activity_entry } from "@/lib/admin/system_activity";
-import { find_user_by_email, find_user_by_id, is_user_role, type user_role } from "@/lib/auth/demo_users";
+import { find_user_by_email, find_user_by_id, is_user_role, role_labels, type user_role } from "@/lib/auth/demo_users";
+import { csv_cell } from "@/lib/cdrrmo/records_csv";
 import { manila_date } from "@/lib/cdrrmo/weather_history";
 import { list_page_views, type page_view } from "./page_views";
+import { user_log_action_labels, user_log_actions, type user_log_action, type user_log_filter } from "./user_log_filter";
 
-export const user_log_actions = ["sign_in", "sign_out", "sign_in_failed", "page_view", "action"] as const;
-export type user_log_action = (typeof user_log_actions)[number];
-
-export const user_log_action_labels: Record<user_log_action, string> = {
-    sign_in: "Sign-in",
-    sign_out: "Sign-out",
-    sign_in_failed: "Failed sign-in",
-    page_view: "Page visit",
-    action: "Action",
-};
+export {
+    is_filtered,
+    user_log_action_labels,
+    user_log_actions,
+    user_logs_href,
+    user_logs_query,
+    type user_log_action,
+    type user_log_filter,
+} from "./user_log_filter";
 
 export type user_log_entry = {
     key: string; // unique across both sources
@@ -44,6 +45,9 @@ const page_names: Record<string, string> = {
     "/dashboard/activity": "System activity",
     "/dashboard/monitoring": "System monitoring",
     "/dashboard/logs": "User logs",
+    "/dashboard/logs/export": "User logs CSV download",
+    "/dashboard/records/export": "Records CSV download",
+    "/dashboard/records/archive": "Records archive download",
 };
 
 export function page_name(path: string): string {
@@ -99,15 +103,6 @@ export function list_user_logs(): user_log_entry[] {
     return [...list_all_activity().map(from_activity), ...list_page_views().map(from_page_view)].sort((a, b) => b.at - a.at);
 }
 
-export type user_log_filter = {
-    user: string | null; // user_key
-    role: user_role | null;
-    action: user_log_action | null;
-    from: string | null; // YYYY-MM-DD, Manila, inclusive
-    to: string | null; // YYYY-MM-DD, Manila, inclusive
-    page: number;
-};
-
 export const user_logs_per_page = 25;
 
 const date_pattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -137,26 +132,6 @@ export function parse_user_log_filter(params: Record<string, string | string[] |
         to,
         page: Number.isInteger(page) && page > 0 ? page : 1,
     };
-}
-
-export function user_logs_query(filter: Omit<user_log_filter, "page"> & { page?: number }): string {
-    const params = new URLSearchParams();
-    if (filter.user) params.set("user", filter.user);
-    if (filter.role) params.set("role", filter.role);
-    if (filter.action) params.set("action", filter.action);
-    if (filter.from) params.set("from", filter.from);
-    if (filter.to) params.set("to", filter.to);
-    if (filter.page && filter.page > 1) params.set("page", String(filter.page));
-    return params.toString();
-}
-
-export function user_logs_href(filter: Omit<user_log_filter, "page"> & { page?: number }): string {
-    const query = user_logs_query(filter);
-    return query ? `/dashboard/logs?${query}` : "/dashboard/logs";
-}
-
-export function is_filtered(filter: user_log_filter): boolean {
-    return Boolean(filter.user || filter.role || filter.action || filter.from || filter.to);
 }
 
 export function filter_user_logs(entries: user_log_entry[], filter: user_log_filter): user_log_entry[] {
@@ -204,4 +179,27 @@ export type user_logs_view = {
 export function get_user_logs_view(filter: user_log_filter, now = Date.now()): user_logs_view {
     const entries = list_user_logs();
     return { now, stats: user_log_stats(entries, now), people: user_log_people(entries), matching: filter_user_logs(entries, filter) };
+}
+
+const manila_offset_ms = 8 * 3_600_000;
+
+// "2026-12-04 10:00:05" in Manila time.
+function manila_timestamp(at: number): string {
+    return new Date(at + manila_offset_ms).toISOString().slice(0, 19).replace("T", " ");
+}
+
+// Every matching entry (all pages), for the CSV download.
+export function user_logs_to_csv(entries: user_log_entry[]): string {
+    const header = ["Time (Manila)", "Event", "User", "Email", "Role", "Details", "Link"];
+    const rows = entries.map((entry) => [
+        manila_timestamp(entry.at),
+        user_log_action_labels[entry.action],
+        entry.user,
+        entry.email ?? "",
+        entry.role ? role_labels[entry.role] : "No account",
+        entry.detail,
+        entry.href ?? "",
+    ]);
+    // CRLF line endings and a byte order mark so Excel opens it as UTF-8.
+    return "\uFEFF" + [header, ...rows].map((row) => row.map(csv_cell).join(",")).join("\r\n") + "\r\n";
 }
