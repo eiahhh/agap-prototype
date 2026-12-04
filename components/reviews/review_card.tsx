@@ -26,7 +26,7 @@ function user_name(user_id: string): string {
 
 // One notice in the review queue: the full text the public will see, its review thread,
 // and what the signed-in officer can do with it.
-export function Review_card({ item, viewer_id }: { item: advisory; viewer_id: string }) {
+export function Review_card({ item, viewer_id, can_publish = true }: { item: advisory; viewer_id: string; can_publish?: boolean }) {
     const review = item.review!;
     const is_own = review.submitted_by === viewer_id;
 
@@ -88,7 +88,7 @@ export function Review_card({ item, viewer_id }: { item: advisory; viewer_id: st
                     </Link>
                     <form className="flex">
                         <input type="hidden" name="advisory_id" value={item.id} />
-                        <Advisory_action_buttons title={item.title} review_state={review.state} />
+                        <Advisory_action_buttons title={item.title} review_state={review.state} can_publish={can_publish} />
                     </form>
                 </div>
             )}

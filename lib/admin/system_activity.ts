@@ -7,9 +7,17 @@ export type system_activity_kind =
     | "account_requested"
     | "account_approved"
     | "account_rejected"
-    | "password_reset_requested";
+    | "password_reset_requested"
+    | "user_created"
+    | "user_updated"
+    | "user_deactivated"
+    | "user_reactivated"
+    | "user_approved"
+    | "permissions_updated"
+    | "password_reset";
 
 export type system_activity_entry = {
+    id: number; // 1, 2, 3… in the order things happened
     at: number;
     kind: system_activity_kind;
     actor: string; // name or email of whoever did it
@@ -23,16 +31,29 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     account_approved: "Approved an account",
     account_rejected: "Rejected an account",
     password_reset_requested: "Requested a password reset",
+    user_created: "Created an account",
+    user_updated: "Updated an account",
+    user_deactivated: "Deactivated an account",
+    user_reactivated: "Reactivated an account",
+    user_approved: "Approved an invited account",
+    permissions_updated: "Updated role permissions",
+    password_reset: "Reset a password",
 };
 
 const activity: system_activity_entry[] = [];
+let next_id = 1;
 
 // Signed-in users and when each session ends. Sessions are signed cookies with no server record,
 // so this is the only place the portal can count who is signed in.
 const open_sessions = new Map<string, number>();
 
-export function record_activity(entry: Omit<system_activity_entry, "at">, at = Date.now()) {
-    activity.push({ ...entry, at });
+export function record_activity(entry: Omit<system_activity_entry, "at" | "id">, at = Date.now()) {
+    activity.push({ ...entry, id: next_id++, at });
+}
+
+// Every entry, oldest first, for the Super Admin's historical records.
+export function list_all_activity(): readonly system_activity_entry[] {
+    return activity;
 }
 
 // Newest first. Entries from the same millisecond keep the order they were recorded in, latest first.
@@ -60,5 +81,6 @@ export function count_signed_in_users(now = Date.now()): number {
 // Test helper.
 export function clear_system_activity() {
     activity.length = 0;
+    next_id = 1;
     open_sessions.clear();
 }

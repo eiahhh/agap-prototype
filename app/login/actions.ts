@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { find_user_by_credentials } from "@/lib/auth/demo_users";
+import { find_user_by_credentials, record_user_sign_in } from "@/lib/auth/demo_users";
 import { record_activity, record_sign_in, record_sign_out } from "@/lib/admin/system_activity";
 import { find_session_user } from "@/lib/auth/session_user";
 import { create_session, delete_session, get_session } from "@/lib/auth/session";
@@ -39,6 +39,7 @@ export async function login(_previous_state: login_form_state, form_data: FormDa
 
     const expires_at = await create_session(user.id, user.role, is_remembered);
     record_sign_in(user.id, expires_at);
+    record_user_sign_in(user);
     record_activity({ kind: "signed_in", actor: user.name });
     redirect("/dashboard");
 }

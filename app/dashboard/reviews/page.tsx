@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { risk_badge_class } from "@/components/cdrrmo/weather_widgets";
 import { Review_card } from "@/components/reviews/review_card";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
+import { has_permission } from "@/lib/auth/permissions";
 import { list_advisories } from "@/lib/cdrrmo/advisories";
 import { count_review_tabs, parse_review_tab, review_queue, review_tab_labels, review_tabs } from "@/lib/cdrrmo/review_queue";
 import { get_weather_snapshot, risk_labels, snapshot_risk } from "@/lib/cdrrmo/weather";
@@ -39,7 +40,7 @@ export default function reviews_page({ searchParams }: PageProps<"/dashboard/rev
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Reviews({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    const user = await require_cdrrmo();
+    const user = await require_permission("announcements.review");
     const tab = parse_review_tab((await search_params).tab);
     const all = list_advisories();
     const counts = count_review_tabs(all, user.id);
@@ -79,7 +80,7 @@ async function Reviews({ search_params }: { search_params: Promise<Record<string
             ) : (
                 <ul className="mt-4 flex flex-col gap-3">
                     {items.map((item) => (
-                        <Review_card key={item.id} item={item} viewer_id={user.id} />
+                        <Review_card key={item.id} item={item} viewer_id={user.id} can_publish={has_permission(user.role, "announcements.publish")} />
                     ))}
                 </ul>
             )}
