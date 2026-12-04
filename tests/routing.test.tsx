@@ -91,12 +91,21 @@ describe("routing: wrong role", () => {
         expect(await visit("/dashboard/announcements", role)).toBe("/unauthorized");
     });
 
-    it.each(["super_admin", "it_staff"] as const)("sends %s from the weather page to /unauthorized", async (role) => {
-        expect(await visit("/dashboard/weather", role)).toBe("/unauthorized");
+    it.each(["super_admin", "it_staff"] as const)("lets %s open the weather page (on for every role by default)", async (role) => {
+        expect(await visit("/dashboard/weather", role)).toBeNull();
     });
 
     it.each(["/dashboard/advisories/new", "/dashboard/advisories/some-id/edit", "/dashboard/weather", "/dashboard/announcements", "/dashboard/reviews", "/dashboard/notifications", "/dashboard/records"])("lets CDRRMO personnel open %s", async (pathname) => {
         expect(await visit(pathname, "cdrrmo")).toBeNull();
+    });
+
+    it.each(["cdrrmo", "it_staff"] as const)("sends %s from user management to /unauthorized", async (role) => {
+        expect(await visit("/dashboard/users", role)).toBe("/unauthorized");
+        expect(await visit("/dashboard/users/u_it/edit", role)).toBe("/unauthorized");
+    });
+
+    it("lets the Super Admin open user management", async () => {
+        expect(await visit("/dashboard/users", "super_admin")).toBeNull();
     });
 
     it("also blocks pages nested under a restricted route", async () => {

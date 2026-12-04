@@ -7,7 +7,14 @@ export type system_activity_kind =
     | "account_requested"
     | "account_approved"
     | "account_rejected"
-    | "password_reset_requested";
+    | "password_reset_requested"
+    | "user_created"
+    | "user_updated"
+    | "user_deactivated"
+    | "user_reactivated"
+    | "user_approved"
+    | "permissions_updated"
+    | "password_reset";
 
 export type system_activity_entry = {
     at: number;
@@ -23,6 +30,13 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     account_approved: "Approved an account",
     account_rejected: "Rejected an account",
     password_reset_requested: "Requested a password reset",
+    user_created: "Created an account",
+    user_updated: "Updated an account",
+    user_deactivated: "Deactivated an account",
+    user_reactivated: "Reactivated an account",
+    user_approved: "Approved an invited account",
+    permissions_updated: "Updated role permissions",
+    password_reset: "Reset a password",
 };
 
 const activity: system_activity_entry[] = [];

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Announcement_list } from "@/components/announcements/announcement_list";
 import { input_field_class, primary_button_class } from "@/components/auth/form_styles";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
+import { has_permission } from "@/lib/auth/permissions";
 import { list_advisories } from "@/lib/cdrrmo/advisories";
 import {
     announcement_tab_labels,
@@ -53,7 +54,7 @@ export default function announcements_page({ searchParams }: PageProps<"/dashboa
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Announcements({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    await require_cdrrmo();
+    const user = await require_permission("announcements.draft");
     const params = await search_params;
     const tab = parse_announcement_tab(params.tab);
     const query = parse_search_query(params.q);
@@ -113,6 +114,7 @@ async function Announcements({ search_params }: { search_params: Promise<Record<
 
             <Announcement_list
                 items={items}
+                can_publish={has_permission(user.role, "announcements.publish")}
                 empty_label={query ? "No announcements match your search." : `No ${announcement_tab_labels[tab].toLowerCase()} announcements.`}
             />
         </>
