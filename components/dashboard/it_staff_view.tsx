@@ -1,10 +1,11 @@
 import { Health_cards } from "@/components/it/health_cards";
+import { Security_widgets } from "@/components/it/security_widgets";
 import type { demo_user } from "@/lib/auth/demo_users";
-import { get_system_health } from "@/lib/it/system_health";
+import { get_it_overview } from "@/lib/it/overview";
 import { View_shell } from "./view_shell";
 
 export function It_staff_view({ user }: { user: demo_user }) {
-    const health = get_system_health();
+    const overview = get_it_overview();
 
     return (
         <View_shell
@@ -12,7 +13,8 @@ export function It_staff_view({ user }: { user: demo_user }) {
             title={`Welcome, ${user.name}`}
             description="Keep the portal and its accounts running smoothly."
         >
-            <Health_cards health={health} />
+            <Health_cards health={overview.health} />
+            <Security_widgets overview={overview.security} />
         </View_shell>
     );
 }
