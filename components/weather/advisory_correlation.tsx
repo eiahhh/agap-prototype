@@ -60,7 +60,9 @@ export function Advisory_correlation({
     active_titles,
     correlated,
     missed,
+    can_draft = true,
 }: {
+    can_draft?: boolean;
     risk: risk_level;
     recommendation: advisory_recommendation;
     active_titles: string[];
@@ -93,7 +95,7 @@ export function Advisory_correlation({
                         </ul>
                     )}
                 </div>
-                {recommendation === "issue" ? (
+                {!can_draft ? null : recommendation === "issue" ? (
                     <Link href="/dashboard/advisories/new" className={`h-9 text-[11px] ${primary_button_class}`}>
                         New advisory
                     </Link>

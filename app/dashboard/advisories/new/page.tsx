@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Back_link } from "@/components/cdrrmo/back_link";
 import { Advisory_edit_form } from "@/components/cdrrmo/advisory_edit_form";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { safe_return_path } from "@/lib/cdrrmo/advisory_form";
 import { advisory_level_labels, advisory_levels } from "@/lib/cdrrmo/advisories";
 
@@ -40,7 +40,7 @@ export default function new_advisory_page({ searchParams }: PageProps<"/dashboar
 
 // Reads the session, so it streams in behind the Suspense boundary.
 async function New_advisory_form({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    await require_cdrrmo();
+    await require_permission("announcements.draft");
     const return_to = safe_return_path((await search_params).return_to);
     return <Advisory_edit_form level_options={level_options} return_to={return_to} />;
 }

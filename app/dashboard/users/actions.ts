@@ -11,14 +11,14 @@ import {
     update_user_account,
     user_action_messages,
 } from "@/lib/admin/user_management";
-import { require_super_admin } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { find_user_by_id } from "@/lib/auth/demo_users";
 
 // Actions can be called directly with a POST, not only from the page,
 // so each one checks for a Super Admin again instead of trusting the page.
 
 export async function create_user_action(_previous_state: user_form_state, form_data: FormData): Promise<user_form_state> {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const result = validate_new_user_form(form_data);
     if ("field_errors" in result) return result;
 
@@ -36,7 +36,7 @@ export async function update_user_action(
     _previous_state: user_form_state,
     form_data: FormData,
 ): Promise<user_form_state> {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const result = validate_edit_user_form(form_data);
     if ("field_errors" in result) return result;
 
@@ -64,7 +64,7 @@ function name_of(user_id: string): string {
 }
 
 export async function deactivate_user_action(user_id: string): Promise<account_action_state> {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const result = deactivate_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
@@ -73,7 +73,7 @@ export async function deactivate_user_action(user_id: string): Promise<account_a
 }
 
 export async function reactivate_user_action(user_id: string): Promise<account_action_state> {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const result = reactivate_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
@@ -82,7 +82,7 @@ export async function reactivate_user_action(user_id: string): Promise<account_a
 }
 
 export async function approve_user_action(user_id: string): Promise<account_action_state> {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const result = approve_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
@@ -91,7 +91,7 @@ export async function approve_user_action(user_id: string): Promise<account_acti
 }
 
 export async function reset_password_action(user_id: string): Promise<account_action_state> {
-    const admin = await require_super_admin();
+    const admin = await require_permission("users.manage");
     const result = reset_user_password(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 

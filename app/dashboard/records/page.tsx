@@ -5,7 +5,8 @@ import { input_field_class, label_class, primary_button_class } from "@/componen
 import { Activity_list } from "@/components/records/activity_list";
 import { Records_summary } from "@/components/records/records_summary";
 import { Records_table } from "@/components/records/records_table";
-import { require_records_viewer } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
+import { has_permission } from "@/lib/auth/permissions";
 import { activity_actions, activity_log, parse_activity_action } from "@/lib/cdrrmo/activity_log";
 import { advisory_level_labels, advisory_levels, list_advisories } from "@/lib/cdrrmo/advisories";
 import {
@@ -46,9 +47,9 @@ export default function records_page({ searchParams }: PageProps<"/dashboard/rec
 
 // Reads the session and the URL, so it streams in behind the Suspense boundary.
 async function Records({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
-    const user = await require_records_viewer();
-    // Notice pages are CDRRMO-only, so other viewers see titles without links.
-    const link_notices = user.role === "cdrrmo";
+    const user = await require_permission("records.export");
+    // Notice pages need the drafting permission, so other viewers see titles without links.
+    const link_notices = has_permission(user.role, "announcements.draft");
     const params = await search_params;
     if (params.view === "activity") {
         return (
