@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { Monitoring_charts } from "@/components/it/monitoring_charts";
 import { Monitoring_stats } from "@/components/it/monitoring_stats";
 import { Service_table } from "@/components/it/service_table";
 import { list_advisories, reset_advisories, type advisory } from "@/lib/cdrrmo/advisories";
 import { get_monitoring_overview, reset_service_checks } from "@/lib/it/service_checks";
-import { record_server_error, reset_system_health } from "@/lib/it/system_health";
+import { get_hourly_trend, record_response, record_server_error, reset_system_health } from "@/lib/it/system_health";
 
 const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
@@ -74,5 +75,47 @@ describe("system monitoring: core services", () => {
         expect(within(row).getByText("Down")).toBeTruthy();
         expect(within(row).getByText(/The latest advisory's SMS blast failed/)).toBeTruthy();
         expect(screen.getByText("1 down")).toBeTruthy();
+    });
+});
+
+describe("system monitoring: charts", () => {
+    it("buckets page loads and errors by hour for the last 24 hours", () => {
+        const hour = 60 * minute;
+        record_response(100, now - 30 * minute);
+        record_response(300, now - 20 * minute);
+        record_response(2_000, now - 3 * hour - minute);
+        record_server_error({ path: "/x", message: "boom" }, now - 10 * minute);
+        record_response(50, now - 25 * hour);
+
+        const trend = get_hourly_trend(now);
+
+        expect(trend).toHaveLength(24);
+        expect(trend.at(-1)).toMatchObject({ requests: 0 }); // 02:00 just started
+        expect(trend.at(-2)).toMatchObject({ requests: 2, average_ms: 200, errors: 1, error_rate_pct: 50 });
+        expect(trend.at(-5)).toMatchObject({ requests: 1, average_ms: 2_000, errors: 0, error_rate_pct: 0 });
+        expect(trend[0].average_ms).toBeNull();
+    });
+
+    it("draws response time and error rate, with slow hours and error hours flagged", () => {
+        record_response(100, now - 30 * minute);
+        record_response(300, now - 20 * minute);
+        record_server_error({ path: "/x", message: "boom" }, now - 10 * minute);
+
+        render(<Monitoring_charts trend={get_hourly_trend(now)} />);
+
+        const response = screen.getByRole("region", { name: "Response time" });
+        expect(within(response).getByText("Avg 200 ms")).toBeTruthy();
+        expect(within(response).getByRole("cell", { name: "200 ms" })).toBeTruthy();
+
+        const errors = screen.getByRole("region", { name: "Error rate" });
+        expect(within(errors).getByText("50.0% of 2 page loads")).toBeTruthy();
+        expect(within(errors).getByRole("cell", { name: "50.0%" })).toBeTruthy();
+    });
+
+    it("says when there is no data yet", () => {
+        render(<Monitoring_charts trend={get_hourly_trend(now)} />);
+
+        expect(screen.getAllByText("No data", { selector: "p" })).toHaveLength(2);
+        expect(screen.getAllByText("No page loads yet")).toHaveLength(2);
     });
 });
