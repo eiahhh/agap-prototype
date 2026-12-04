@@ -24,65 +24,25 @@ Accounts live in server memory, so restarting the server resets them.
 
 ## IT Staff Dashboard
 
-The first page IT Staff see after signing in (`/dashboard`). It shows the health of the portal, recent security events and shortcuts to their tools.
+Replaces the "coming soon" placeholder with a working dashboard for IT Staff, the first page they see after signing in.
 
-### System health
+**System health**
+- **Uptime:** how long the server has been running and when it started.
+- **Server errors:** errors in the last 24 hours and where the most recent one happened. The card turns red if any happened in the last hour.
+- **Response time:** average page load time over the last hour, plus the slowest 5%. It turns red if the slowest 5% take over 1 second.
 
-| Card | What it shows | Needs attention when |
-|---|---|---|
-| Uptime | How long the server has been running and when it started | — |
-| Server errors | Errors in the last 24 hours and where the latest one happened | Any error in the last hour |
-| Response time | Average page load time over the last hour, plus the slowest 5% | The slowest 5% take over 1 second |
+**Security**
+- **Recent security alerts:** 3 failed sign-ins for one email within 15 minutes raises a high alert, and it says if no account uses that email. Permission changes, deactivated accounts and admin password resets are listed to review. Each alert opens its entry in the activity log.
+- **Failed sign-ins:** the last 24 hours, grouped by email, with the number of attempts and the time of the last one. It links to the full sign-in log.
 
-How it's measured:
+**Quick links**
+- **Logs:** opens the system activity page.
+- **Monitoring and Maintenance:** shown as "Coming soon" until those pages are built.
 
-- **Uptime:** recorded when the server starts (`instrumentation.ts`).
-- **Server errors:** captured by Next.js `onRequestError` (`instrumentation.ts`).
-- **Response time:** `proxy.ts` stamps each request, and `Response_timer` in the root layout records the time once the page has finished streaming.
+**Access**
+- Only IT Staff see these widgets. CDRRMO and Super Admin accounts each get their own dashboard.
+- Tests cover every role, signed-out visitors, and a sign-in that claims the IT Staff role for someone else's account.
 
-### Security
-
-- **Recent security alerts:**
-  - **High:** 3 or more failed sign-ins for one email within 15 minutes. The alert says when no account uses that email.
-  - **Review:** permission changes, deactivated accounts and password resets done by an administrator.
-  - Each alert opens its entry in the activity log.
-- **Failed sign-ins:** the last 24 hours, grouped by email, with the number of attempts and when the last one was. **View all** opens the sign-in log.
-
-### Quick links
-
-| Link | Goes to |
-|---|---|
-| Logs | System activity (`/dashboard/activity`) |
-| Monitoring | Coming soon |
-| Maintenance | Coming soon |
-
-### Access
-
-Every role opens `/dashboard`, but each sees only its own view. CDRRMO and Super Admin accounts never see the IT Staff widgets. A session that claims the IT Staff role for another account is sent back to login.
-
-### Files
-
-| Path | Purpose |
-|---|---|
-| `components/dashboard/it_staff_view.tsx` | The dashboard view |
-| `components/it/` | Health cards, security widgets, quick links, response timer |
-| `lib/it/system_health.ts` | Uptime, error and response time store |
-| `lib/it/security.ts` | Alerts and failed sign-in grouping |
-| `lib/it/overview.ts` | Reads everything at one moment for the view |
-| `instrumentation.ts` | Server start time and error capture |
-
-### Tests
-
-```bash
-npx vitest run tests/it_staff_health.test.tsx tests/it_staff_security.test.tsx tests/it_staff_dashboard.test.tsx tests/it_staff_access.test.tsx
-```
-
-### Try it
-
-1. Sign in as `it@cdrrmo.gov.ph` / `ItStaff@2026`.
-2. To trigger a high alert, sign out and enter a wrong password three times for any email, then sign back in as IT Staff.
-
-### Limits
-
-- Health data is kept in memory and resets when the server restarts. Replace it with a monitoring service before production.
-- In `npm run dev`, the first load of each page includes build time, so response time can show "Needs attention" until pages are warm.
+**Notes**
+- Health data is kept in memory and resets when the server restarts.
+- Branch: `it-staff-dashboard`.
