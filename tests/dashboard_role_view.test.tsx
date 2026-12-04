@@ -30,7 +30,7 @@ async function render_dashboard() {
 const view_markers = {
     cdrrmo: "Live weather & risk monitoring",
     super_admin: "Pending account requests",
-    it_staff: "IT Staff dashboard coming soon.",
+    it_staff: "System health",
 } as const;
 
 beforeEach(() => {
