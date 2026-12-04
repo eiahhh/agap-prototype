@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { Security_widgets } from "@/components/it/security_widgets";
+import { format_event_time, Security_widgets } from "@/components/it/security_widgets";
 import { clear_system_activity, record_activity } from "@/lib/admin/system_activity";
 import { get_security_overview } from "@/lib/it/security";
 
@@ -84,29 +84,49 @@ describe("security overview", () => {
 });
 
 describe("security widgets", () => {
-    it("lists alerts and failed sign-ins with links to the activity log", () => {
+    it("lists security events and failed sign-ins with links to the activity log", () => {
         for (const offset of [3, 2, 1]) fail("admin@cdrrmo.gov.ph", now - offset * minute);
 
         render(<Security_widgets overview={get_security_overview(now)} />);
 
-        const alerts = screen.getByRole("region", { name: "Recent security alerts" });
-        expect(within(alerts).getByRole("link", { name: "3 failed sign-ins in 15 minutes" }).getAttribute("href")).toBe(
+        const events = screen.getByRole("region", { name: "Security events" });
+        expect(within(events).getByRole("link", { name: /3 failed sign-ins in 15 minutes/ }).getAttribute("href")).toBe(
             "/dashboard/activity/3",
         );
+        expect(within(events).getByRole("link", { name: "View details" }).getAttribute("href")).toBe("/dashboard/activity");
 
         const failures = screen.getByRole("region", { name: "Failed sign-ins" });
         expect(within(failures).getByText("3 in the last 24 hours")).toBeTruthy();
-        const row = within(failures).getByRole("link", { name: "admin@cdrrmo.gov.ph" }).closest("tr")!;
-        expect(within(row).getByText("3")).toBeTruthy();
+        const row = within(failures).getByRole("link", { name: /admin@cdrrmo.gov.ph/ });
+        expect(within(row).getByText("3 attempts")).toBeTruthy();
+        expect(row.getAttribute("href")).toBe("/dashboard/activity/3");
         expect(within(failures).getByRole("link", { name: "View all" }).getAttribute("href")).toBe(
             "/dashboard/activity?category=sign_ins",
         );
     });
 
+    it("marks failed sign-ins for emails with no account", () => {
+        fail("ghost@example.com", now - minute);
+
+        render(<Security_widgets overview={get_security_overview(now)} />);
+
+        const row = screen.getByRole("link", { name: /ghost@example.com/ });
+        expect(within(row).getByText(/No account/)).toBeTruthy();
+        expect(within(row).getByText("1 attempt")).toBeTruthy();
+    });
+
     it("shows empty states on a quiet portal", () => {
         render(<Security_widgets overview={get_security_overview(now)} />);
 
-        expect(screen.getByText("No security alerts.")).toBeTruthy();
-        expect(screen.getByText("No failed sign-ins.")).toBeTruthy();
+        expect(screen.getByText("No security events in the last 24 hours.")).toBeTruthy();
+        expect(screen.getByText("No failed sign-ins in the last 24 hours.")).toBeTruthy();
+    });
+});
+
+describe("event times", () => {
+    it("shows the clock time today and the date on other days, in Manila time", () => {
+        // 10:00 AM Manila
+        expect(format_event_time(now - 30 * minute, now)).toMatch(/^9:30\sAM$/);
+        expect(format_event_time(now - 13 * hour, now)).toMatch(/^Dec 3, 9:00\sPM$/);
     });
 });

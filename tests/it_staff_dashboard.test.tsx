@@ -31,7 +31,7 @@ describe("IT Staff dashboard: quick links", () => {
     it("shows every IT Staff widget", () => {
         render(<It_staff_view user={it_staff} />);
 
-        for (const heading of ["System health", "Quick links", "Recent security alerts", "Failed sign-ins"]) {
+        for (const heading of ["System health", "Quick links", "Security events", "Failed sign-ins"]) {
             expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
         }
     });

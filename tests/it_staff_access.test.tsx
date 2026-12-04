@@ -17,7 +17,7 @@ import { reset_permissions } from "@/lib/auth/permissions";
 import { allowed_roles_for } from "@/lib/auth/route_access";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 
-const it_staff_headings = ["System health", "Recent security alerts", "Failed sign-ins"];
+const it_staff_headings = ["System health", "Security events", "Failed sign-ins"];
 
 async function sign_in_as(user_id: string, role: user_role) {
     const token = await sign_session({ user_id, role, expires_at: Date.now() + 60_000 });
