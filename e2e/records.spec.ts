@@ -83,17 +83,37 @@ test.describe("AGAP Historical Records - Header Navigation & Route Access (RBAC)
     await signOut(page);
   });
 
-  test("redirects Super Admin to /unauthorized when visiting /dashboard/records and hides header link", async ({ page }) => {
+  test("allows Super Admin to view /dashboard/records without notice links and download CSV", async ({ page }) => {
     await loginAs(page, "admin@cdrrmo.gov.ph", "Admin@2026");
 
-    await expect(page.locator("header").getByRole("link", { name: "Records" })).toBeHidden();
+    const recordsLink = page.locator("header").getByRole("link", { name: "Records" });
+    await expect(recordsLink).toBeVisible();
+    await recordsLink.click();
 
-    await page.goto("/dashboard/records");
-    await expect(page).toHaveURL(/\/unauthorized$/);
-    await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/records$/);
+    const main = page.locator("main");
+    await expect(main.getByRole("heading", { name: "Class suspension records" })).toBeVisible();
 
-    await page.goto("/dashboard/records/export");
-    await expect(page).toHaveURL(/\/unauthorized$/);
+    // Notice titles render as plain text (no CDRRMO announcement deep links)
+    const table = main.locator("section[aria-labelledby='records-heading'] table");
+    await expect(table).toBeVisible({ timeout: 15000 });
+    await expect(table.getByText("Suspension of classes in Barangay Sampaloc IV")).toBeVisible();
+    await expect(table.locator("a[href^='/dashboard/announcements/']")).toHaveCount(0);
+
+    // Super Admin can download CSV
+    const downloadLink = main.getByRole("link", { name: "Download CSV" });
+    await expect(downloadLink).toBeVisible();
+    const downloadPromise = page.waitForEvent("download");
+    await downloadLink.click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^agap-suspension-records-\d{4}-\d{2}-\d{2}\.csv$/);
+
+    // Activity log also renders titles without notice links for Super Admin
+    await main.getByRole("navigation", { name: "Records view" }).getByRole("link", { name: "Activity log" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/records\?view=activity$/);
+    const activitySection = main.locator("section[aria-labelledby='activity-heading']");
+    await expect(activitySection).toBeVisible({ timeout: 15000 });
+    await expect(activitySection.locator("a[href^='/dashboard/announcements/']")).toHaveCount(0);
 
     await signOut(page);
   });

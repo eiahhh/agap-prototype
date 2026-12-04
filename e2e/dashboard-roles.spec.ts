@@ -89,7 +89,7 @@ test.describe("AGAP Role-Based Dashboard - Super Administrator", () => {
     await expect(header.getByRole("link", { name: "Weather" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Announcements" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Reviews" })).toBeHidden();
-    await expect(header.getByRole("link", { name: "Records" })).toBeHidden();
+    await expect(header.getByRole("link", { name: "Records" })).toBeVisible();
     await expect(header.getByRole("link", { name: /Notifications/ })).toBeHidden();
     await expect(header.getByRole("link", { name: "Account requests" })).toBeVisible();
     await expect(header.getByText("System Administrator")).toBeVisible();
@@ -99,7 +99,7 @@ test.describe("AGAP Role-Based Dashboard - Super Administrator", () => {
     const main = page.locator("main");
     await expect(main.getByText("Super Administrator")).toBeVisible();
     await expect(main.getByRole("heading", { name: "Welcome, System Administrator" })).toBeVisible();
-    await expect(main.getByText("Manage who can access the portal.")).toBeVisible();
+    await expect(main.getByText("Manage who can access the portal and keep an eye on what happens in it.")).toBeVisible();
     await expect(main.getByText("Pending account requests")).toBeVisible();
 
     // Test navigation to Account requests via card link

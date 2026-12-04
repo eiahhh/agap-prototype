@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-12-04T02:12:00.000Z`  
+**Generated on:** `2026-12-04T02:31:14.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,23 +10,38 @@
 
 | Total Tracked | Passed | Failed (Defects Found) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **182** | **179** | **0** | **3** | **98.4%** |
+| **192** | **189** | **0** | **3** | **98.4%** |
 
-> **+16 E2E tests added** for the `historical-records-page` branch (8 scenarios × 2 browsers in `e2e/records.spec.ts`), plus updated header navigation checks in `e2e/dashboard-roles.spec.ts`.  
-> **This run verification:** 22/22 Playwright tests passed (`e2e/records.spec.ts` + `e2e/dashboard-roles.spec.ts`) and 35/35 Vitest unit tests passed (`npx vitest run records`).
+> **+10 E2E tests added** for the `super-admin-dashboard` branch (5 scenarios × 2 browsers in `e2e/super-admin-dashboard.spec.ts`), plus updates in `e2e/dashboard-roles.spec.ts` and `e2e/records.spec.ts` for Super Admin's new `Records` access and read-only view.  
+> **This run verification:** 10/10 Playwright tests passed in `e2e/super-admin-dashboard.spec.ts`, 22/22 passed in `e2e/records.spec.ts` + `e2e/dashboard-roles.spec.ts`, and 54/54 Vitest unit tests passed (`admin_dashboard`, `system_activity`, `dashboard_role_view`, `records_export`, `records_page`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 📚 Historical Records Page (new — `historical-records-page` branch, verified this run)
+### 🛡️ Super Admin Dashboard (new — `super-admin-dashboard` branch, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | displays Portal at a glance summary cards, Quick links, Recent requests and Recent activity for Super Admin | Verified (10/10) |
+| ✅ PASS | chromium | does not render Super Admin widgets for CDRRMO Officer or IT Staff | Verified (10/10) |
+| ✅ PASS | chromium | renders working Account requests and Records links plus disabled Coming soon placeholders | Verified (10/10) |
+| ✅ PASS | chromium | reflects newly submitted account request as Pending and updates to Approved with activity log entry | Verified (10/10) |
+| ✅ PASS | chromium | tracks password reset requests and sign-in/sign-out events in summary and activity feed | Verified (10/10) |
+| ✅ PASS | mobile-chrome | displays Portal at a glance summary cards, Quick links, Recent requests and Recent activity for Super Admin | Verified (10/10) |
+| ✅ PASS | mobile-chrome | does not render Super Admin widgets for CDRRMO Officer or IT Staff | Verified (10/10) |
+| ✅ PASS | mobile-chrome | renders working Account requests and Records links plus disabled Coming soon placeholders | Verified (10/10) |
+| ✅ PASS | mobile-chrome | reflects newly submitted account request as Pending and updates to Approved with activity log entry | Verified (10/10) |
+| ✅ PASS | mobile-chrome | tracks password reset requests and sign-in/sign-out events in summary and activity feed | Verified (10/10) |
+
+### 📚 Historical Records Page (`historical-records-page` + `super-admin-dashboard` updates, verified this run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
 | ✅ PASS | chromium | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (22/22) |
 | ✅ PASS | chromium | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (22/22) |
 | ✅ PASS | chromium | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
-| ✅ PASS | chromium | redirects Super Admin to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
+| ✅ PASS | chromium | allows Super Admin to view /dashboard/records without notice links and download CSV | Verified (22/22) |
 | ✅ PASS | chromium | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (22/22) |
 | ✅ PASS | chromium | filters records by search query, level, outcome, date range, and clears filters | Verified (22/22) |
 | ✅ PASS | chromium | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (22/22) |
@@ -34,7 +49,7 @@
 | ✅ PASS | mobile-chrome | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (22/22) |
 | ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (22/22) |
 | ✅ PASS | mobile-chrome | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
-| ✅ PASS | mobile-chrome | redirects Super Admin to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
+| ✅ PASS | mobile-chrome | allows Super Admin to view /dashboard/records without notice links and download CSV | Verified (22/22) |
 | ✅ PASS | mobile-chrome | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (22/22) |
 | ✅ PASS | mobile-chrome | filters records by search query, level, outcome, date range, and clears filters | Verified (22/22) |
 | ✅ PASS | mobile-chrome | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (22/22) |
@@ -211,6 +226,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `super-admin-dashboard` | `e2e/super-admin-dashboard.spec.ts` | 10 |
 | `historical-records-page` | `e2e/records.spec.ts` | 16 |
 | `notifications-page` | `e2e/notifications.spec.ts` | 20 |
 | `review-approval-page` | `e2e/review-approval.spec.ts` | 20 |
