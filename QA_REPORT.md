@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-11-28T10:45:00.000Z`  
+**Generated on:** `2026-12-04T02:12:00.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -8,18 +8,39 @@
 
 ## 1. Executive Summary
 
-| Total Executed | Passed | Failed (Defects Found) | Skipped | Pass Rate |
+| Total Tracked | Passed | Failed (Defects Found) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **166** | **163** | **0** | **3** | **98.2%** |
+| **182** | **179** | **0** | **3** | **98.4%** |
 
-> **+40 tests added** for the `notifications-page` branch (20 new E2E tests × 2 browsers).  
-> All 20 notifications tests pass. Zero defects detected across all branches.
+> **+16 E2E tests added** for the `historical-records-page` branch (8 scenarios × 2 browsers in `e2e/records.spec.ts`), plus updated header navigation checks in `e2e/dashboard-roles.spec.ts`.  
+> **This run verification:** 22/22 Playwright tests passed (`e2e/records.spec.ts` + `e2e/dashboard-roles.spec.ts`) and 35/35 Vitest unit tests passed (`npx vitest run records`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 🔔 Notifications Page (new — `notifications-page` branch)
+### 📚 Historical Records Page (new — `historical-records-page` branch, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (22/22) |
+| ✅ PASS | chromium | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (22/22) |
+| ✅ PASS | chromium | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
+| ✅ PASS | chromium | redirects Super Admin to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
+| ✅ PASS | chromium | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (22/22) |
+| ✅ PASS | chromium | filters records by search query, level, outcome, date range, and clears filters | Verified (22/22) |
+| ✅ PASS | chromium | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (22/22) |
+| ✅ PASS | chromium | switches to Activity log tab, filters by action, paginates if multi-page, and opens linked notice | Verified (22/22) |
+| ✅ PASS | mobile-chrome | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (22/22) |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (22/22) |
+| ✅ PASS | mobile-chrome | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
+| ✅ PASS | mobile-chrome | redirects Super Admin to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
+| ✅ PASS | mobile-chrome | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (22/22) |
+| ✅ PASS | mobile-chrome | filters records by search query, level, outcome, date range, and clears filters | Verified (22/22) |
+| ✅ PASS | mobile-chrome | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (22/22) |
+| ✅ PASS | mobile-chrome | switches to Activity log tab, filters by action, paginates if multi-page, and opens linked notice | Verified (22/22) |
+
+### 🔔 Notifications Page (`notifications-page` branch — prior run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -179,7 +200,10 @@
 
 ## 3. Detected Defects & Investigation Logs
 
-> 🎉 **All automated tests passed successfully.** No defects detected.
+> 🎉 **All automated tests passed successfully.** No blocking defects detected.
+
+**Minor UX Observation (`historical-records-page`):**
+- In `app/dashboard/records/page.tsx`, `Record_filters` uses uncontrolled inputs (`defaultValue`). Clicking the `"Clear filters"` `<Link href="/dashboard/records">` soft-navigates and resets the URL and table rows, while previously changed `<select>` DOM elements (`Levels`, `Outcome`) retain their visual selection until a page reload or form reset.
 
 ---
 
@@ -187,6 +211,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `historical-records-page` | `e2e/records.spec.ts` | 16 |
 | `notifications-page` | `e2e/notifications.spec.ts` | 20 |
 | `review-approval-page` | `e2e/review-approval.spec.ts` | 20 |
 | `announcement-page` | `e2e/announcements.spec.ts` | 14 |
