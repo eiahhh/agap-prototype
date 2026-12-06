@@ -23,6 +23,18 @@
   /* input background */
   --color-agap-mist: #f4f8f4;
   /* right panel background */
+  --color-agap-50: #eef7f0;
+  /* selected nav item, soft panels */
+  --color-agap-danger: #a84343;
+  /* deactivate text, warning icon circle */
+  --color-agap-danger-soft: #fff0f0;
+  /* deactivate button */
+  --color-agap-warn: #a56a13;
+  /* pending badge text */
+  --color-agap-warn-soft: #fff6e4;
+  /* pending badge */
+  --color-agap-neutral-soft: #f1f3f1;
+  /* inactive badge */
 
   --font-sans: var(--font_poppins), ui-sans-serif, system-ui, sans-serif;
 }

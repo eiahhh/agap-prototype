@@ -36,6 +36,14 @@ export function list_password_reset_requests(): readonly password_reset_request[
     return password_reset_requests;
 }
 
+// Called once an admin has reset the password, so the request no longer counts as waiting.
+export function resolve_password_reset_requests(email: string) {
+    const normalized_email = email.trim().toLowerCase();
+    for (let index = password_reset_requests.length - 1; index >= 0; index -= 1) {
+        if (password_reset_requests[index].email === normalized_email) password_reset_requests.splice(index, 1);
+    }
+}
+
 // Test helper.
 export function clear_password_reset_requests() {
     password_reset_requests.length = 0;

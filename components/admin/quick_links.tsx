@@ -15,6 +15,7 @@ export const admin_quick_links: readonly quick_link[] = [
     {
         label: "User management",
         description: "Add, edit and deactivate portal accounts.",
+        href: "/dashboard/users",
     },
     {
         label: "Roles & permissions",

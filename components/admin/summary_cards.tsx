@@ -11,7 +11,7 @@ export function Summary_cards({ summary }: { summary: admin_summary }) {
                 Portal at a glance
             </h2>
             <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Summary_card label="Total users" value={summary.total_users} hint="Accounts that can sign in" />
+                <Summary_card label="Total users" value={summary.total_users} hint="Active accounts that can sign in" />
                 <Summary_card
                     label="Pending account requests"
                     value={summary.pending_requests}
