@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-12-04T06:05:55.000Z`  
+**Generated on:** `2026-12-06T09:58:41.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,16 +10,39 @@
 
 | Total Tracked | Passed | Known Defects (`test.fail`) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **220** | **213** | **4** *(verified failing as expected)* | **3** | **96.8%** *(all 46 executed Playwright tests across updated suites exited 0)* |
+| **238** | **231** | **4** *(verified failing as expected)* | **3** | **97.1%** *(all 44 executed Playwright tests across `historical-records` & affected suites exited 0)* |
 
-> **+14 E2E tests added** for the `roles-permissions` branch (7 scenarios × 2 browsers in `e2e/roles-permissions.spec.ts`), plus updates to `e2e/dashboard-roles.spec.ts`, `e2e/super-admin-dashboard.spec.ts`, and `e2e/weather-monitoring.spec.ts` for the active `Roles` nav/Quick link and default `weather.view` permission.  
-> **This run verification:** `e2e/roles-permissions.spec.ts` (**14/14 passed** — 12 standard + 2 `test.fail` defect verifications), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), and `e2e/weather-monitoring.spec.ts` (**16/16 passed**). Unit tests: **83/84 passed** (`permissions`, `roles_permissions_access`, `routing`, `admin_dashboard` all passed; 1 pre-existing transition-timing failure in `tests/roles_editor.test.tsx`).
+> **+18 E2E tests added** for the `historical-records` branch (9 scenarios × 2 browsers in `e2e/super-admin-archive.spec.ts`), plus updates to `e2e/records.spec.ts` and `e2e/super-admin-dashboard.spec.ts` for the Super Admin's dedicated read-only archive view on `/dashboard/records`.  
+> **This run verification:** `e2e/super-admin-archive.spec.ts` (**18/18 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), `e2e/records.spec.ts` (**16/16 passed**), and Vitest (**12/12 passed** in `admin_archive` & `admin_archive_export`, plus **6/6 passed** in `roles_editor`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 🔐 Roles & Permissions (new — `roles-permissions` branch, verified this run)
+### 🗄️ Super Admin Historical Records Archive (new — `historical-records` branch, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | allows Super Admin to navigate to Historical Records via header nav and see archive tabs | Verified (28/28) |
+| ✅ PASS | chromium | keeps CDRRMO Officer and Head on the CDRRMO Class suspension records view | Verified (28/28) |
+| ✅ PASS | chromium | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/archive | Verified (28/28) |
+| ✅ PASS | chromium | redirects IT Staff to /unauthorized and hides Records header link | Verified (28/28) |
+| ✅ PASS | chromium | switches tabs cleanly and resets tab filters on tab switch | Verified (28/28) |
+| ✅ PASS | chromium | filters Announcements by search query and from-date, paginates, and shows empty state | Verified (28/28) |
+| ✅ PASS | chromium | displays 90-day Weather reports table, paginates, and filters by search and from-date | Verified (28/28) |
+| ✅ PASS | chromium | records live role permission updates in Account changes tab and handles empty filter state | Verified (28/28) |
+| ✅ PASS | chromium | downloads Announcements, Weather reports, Account changes and filtered archive CSVs with UTF-8 BOM | Verified (28/28) |
+| ✅ PASS | mobile-chrome | allows Super Admin to navigate to Historical Records via header nav and see archive tabs | Verified (28/28) |
+| ✅ PASS | mobile-chrome | keeps CDRRMO Officer and Head on the CDRRMO Class suspension records view | Verified (28/28) |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/archive | Verified (28/28) |
+| ✅ PASS | mobile-chrome | redirects IT Staff to /unauthorized and hides Records header link | Verified (28/28) |
+| ✅ PASS | mobile-chrome | switches tabs cleanly and resets tab filters on tab switch | Verified (28/28) |
+| ✅ PASS | mobile-chrome | filters Announcements by search query and from-date, paginates, and shows empty state | Verified (28/28) |
+| ✅ PASS | mobile-chrome | displays 90-day Weather reports table, paginates, and filters by search and from-date | Verified (28/28) |
+| ✅ PASS | mobile-chrome | records live role permission updates in Account changes tab and handles empty filter state | Verified (28/28) |
+| ✅ PASS | mobile-chrome | downloads Announcements, Weather reports, Account changes and filtered archive CSVs with UTF-8 BOM | Verified (28/28) |
+
+### 🔐 Roles & Permissions (`roles-permissions` branch — prior run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -79,19 +102,19 @@
 | ✅ PASS | chromium | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (22/22) |
 | ✅ PASS | chromium | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (22/22) |
 | ✅ PASS | chromium | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
-| ✅ PASS | chromium | allows Super Admin to view /dashboard/records without notice links and download CSV | Verified (22/22) |
-| ✅ PASS | chromium | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (22/22) |
-| ✅ PASS | chromium | filters records by search query, level, outcome, date range, and clears filters | Verified (22/22) |
-| ✅ PASS | chromium | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (22/22) |
-| ✅ PASS | chromium | switches to Activity log tab, filters by action, paginates if multi-page, and opens linked notice | Verified (22/22) |
-| ✅ PASS | mobile-chrome | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (22/22) |
-| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (22/22) |
-| ✅ PASS | mobile-chrome | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (22/22) |
-| ✅ PASS | mobile-chrome | allows Super Admin to view /dashboard/records without notice links and download CSV | Verified (22/22) |
-| ✅ PASS | mobile-chrome | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (22/22) |
-| ✅ PASS | mobile-chrome | filters records by search query, level, outcome, date range, and clears filters | Verified (22/22) |
-| ✅ PASS | mobile-chrome | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (22/22) |
-| ✅ PASS | mobile-chrome | switches to Activity log tab, filters by action, paginates if multi-page, and opens linked notice | Verified (22/22) |
+| ✅ PASS | chromium | renders the Super Admin read-only archive instead of CDRRMO records view | Verified (16/16) |
+| ✅ PASS | chromium | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (16/16) |
+| ✅ PASS | chromium | filters records by search query, level, outcome, date range, and clears filters | Verified (16/16) |
+| ✅ PASS | chromium | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (16/16) |
+| ✅ PASS | chromium | switches to Activity log tab, filters by action, paginates if multi-page, and opens linked notice | Verified (16/16) |
+| ✅ PASS | mobile-chrome | allows CDRRMO personnel (Officer and Head) to navigate to Records via header nav | Verified (16/16) |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/records and /dashboard/records/export | Verified (16/16) |
+| ✅ PASS | mobile-chrome | redirects IT Staff to /unauthorized when visiting /dashboard/records and hides header link | Verified (16/16) |
+| ✅ PASS | mobile-chrome | renders the Super Admin read-only archive instead of CDRRMO records view | Verified (16/16) |
+| ✅ PASS | mobile-chrome | displays view tabs, summary metrics, charts, and historical records table with deep links | Verified (16/16) |
+| ✅ PASS | mobile-chrome | filters records by search query, level, outcome, date range, and clears filters | Verified (16/16) |
+| ✅ PASS | mobile-chrome | downloads full and filtered historical records as UTF-8 BOM CSV | Verified (16/16) |
+| ✅ PASS | mobile-chrome | switches to Activity log tab, filters by action, paginates if multi-page, and opens linked notice | Verified (16/16) |
 
 ### 🔔 Notifications Page (`notifications-page` branch — prior run)
 
@@ -253,7 +276,7 @@
 
 ## 3. Detected Defects & Investigation Logs
 
-> ⚠️ **3 real E2E defects + 1 unit-test timing issue detected (detailed below for developer fix).**
+> 🎉 **Zero new defects detected on `historical-records`.** (Note: `tests/roles_editor.test.tsx` unit-test timing issue was also resolved by `historical-records`, passing 6/6. The 3 prior E2E defects from `user-management` and `roles-permissions` remain tracked below.)
 
 ### Defect #1 (Critical — `user-management`): Newly invited/approved users bounce back to `/login` when entering `/dashboard`
 - **Affected Files:** `lib/auth/demo_users.ts`, `proxy.ts`, `lib/auth/session_user.ts`
@@ -271,13 +294,8 @@
 - **Root Cause:** Same Next.js 16 module-isolation architecture issue as Defect #1: `saved` in `lib/auth/permissions.ts` is a plain module-scoped variable (`let saved = clone(default_permissions)`), so `save_permissions_action` only updates the App Router/Server Action module graph while `proxy.ts` continues reading its own stale `default_permissions` copy. (Note: `tests/roles_permissions_access.test.ts` misses this because Vitest imports `@/proxy` and `@/app/dashboard/roles/actions` in the same Node module graph.)
 - **Verification Coverage:** Covered by dedicated `test.fail()` check in `e2e/roles-permissions.spec.ts` (`Live Header Nav & Proxy Sync`).
 
-### Defect #4 (Unit Test — `roles-permissions`): `tests/roles_editor.test.tsx` fails waiting for `Save changes` button after transition
-- **Affected Files:** `tests/roles_editor.test.tsx` (line 69)
-- **Observed Behavior:** `Roles_editor > saves the whole matrix and confirms` fails in Vitest because `useTransition` still renders `"Saving…"` immediately after `"Permissions saved. They apply right away."` appears.
-
 **Minor UX Observations:**
-- **`user-management` (`components/admin/user_filters.tsx`):** `User_filters` uses uncontrolled `defaultValue` props inside `<Form>`, so clicking `"Clear filters"` (`<Link href="/dashboard/users">`) soft-navigates without clearing dirty search/select DOM values until page reload.
-- **`historical-records-page` (`app/dashboard/records/page.tsx`):** `Record_filters` uses uncontrolled `defaultValue` inputs, so clicking `"Clear filters"` retains previous `<select>` DOM selections (`Levels`, `Outcome`) until page reload or manual reset.
+- **`historical-records` (`components/admin/archive_view.tsx`), `user-management` (`components/admin/user_filters.tsx`), & `historical-records-page` (`app/dashboard/records/page.tsx`):** Search/filter inputs use uncontrolled `defaultValue` props, so soft-navigating via `"Clear filters"` clears URL query params and rows while retaining previously changed DOM input values until reload.
 
 ---
 
@@ -285,6 +303,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `historical-records` | `e2e/super-admin-archive.spec.ts` | 18 |
 | `roles-permissions` | `e2e/roles-permissions.spec.ts` | 14 |
 | `user-management` | `e2e/user-management.spec.ts` | 14 |
 | `super-admin-dashboard` | `e2e/super-admin-dashboard.spec.ts` | 10 |

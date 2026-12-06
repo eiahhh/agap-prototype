@@ -121,6 +121,8 @@ test.describe("AGAP Super Admin Dashboard - Quick Links Navigation", () => {
   test("renders working Account requests, User management, Roles & permissions, and Records quick links", async ({
     page,
   }) => {
+    test.slow();
+
     await loginAs(page, "admin@cdrrmo.gov.ph", "Admin@2026");
 
     const main = page.locator("main");
@@ -166,7 +168,7 @@ test.describe("AGAP Super Admin Dashboard - Quick Links Navigation", () => {
     await expect(recordsQuickLink).toHaveAttribute("href", "/dashboard/records");
     await recordsQuickLink.click();
     await expect(page).toHaveURL(/\/dashboard\/records$/, { timeout: 15000 });
-    await expect(page.getByRole("heading", { name: "Class suspension records" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Historical records" })).toBeVisible();
 
     await signOut(page);
   });

@@ -83,7 +83,7 @@ test.describe("AGAP Historical Records - Header Navigation & Route Access (RBAC)
     await signOut(page);
   });
 
-  test("allows Super Admin to view /dashboard/records without notice links and download CSV", async ({ page }) => {
+  test("renders the Super Admin read-only archive instead of CDRRMO records view", async ({ page }) => {
     await loginAs(page, "admin@cdrrmo.gov.ph", "Admin@2026");
 
     const recordsLink = page.locator("header").getByRole("link", { name: "Records" });
@@ -92,28 +92,11 @@ test.describe("AGAP Historical Records - Header Navigation & Route Access (RBAC)
 
     await expect(page).toHaveURL(/\/dashboard\/records$/);
     const main = page.locator("main");
-    await expect(main.getByRole("heading", { name: "Class suspension records" })).toBeVisible();
-
-    // Notice titles render as plain text (no CDRRMO announcement deep links)
-    const table = main.locator("section[aria-labelledby='records-heading'] table");
-    await expect(table).toBeVisible({ timeout: 15000 });
-    await expect(table.getByText("Suspension of classes in Barangay Sampaloc IV")).toBeVisible();
-    await expect(table.locator("a[href^='/dashboard/announcements/']")).toHaveCount(0);
-
-    // Super Admin can download CSV
-    const downloadLink = main.getByRole("link", { name: "Download CSV" });
-    await expect(downloadLink).toBeVisible();
-    const downloadPromise = page.waitForEvent("download");
-    await downloadLink.click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^agap-suspension-records-\d{4}-\d{2}-\d{2}\.csv$/);
-
-    // Activity log also renders titles without notice links for Super Admin
-    await main.getByRole("navigation", { name: "Records view" }).getByRole("link", { name: "Activity log" }).click();
-    await expect(page).toHaveURL(/\/dashboard\/records\?view=activity$/);
-    const activitySection = main.locator("section[aria-labelledby='activity-heading']");
-    await expect(activitySection).toBeVisible({ timeout: 15000 });
-    await expect(activitySection.locator("a[href^='/dashboard/announcements/']")).toHaveCount(0);
+    await expect(main.getByText("Searchable archive", { exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(main.getByRole("heading", { name: "Historical records" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Export CSV" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Class suspension records" })).toHaveCount(0);
+    await expect(main.locator("a[href^='/dashboard/announcements/']")).toHaveCount(0);
 
     await signOut(page);
   });
@@ -232,15 +215,16 @@ test.describe("AGAP Historical Records - Search, Date Range, Level & Outcome Fil
     await expect(recordsTable.getByRole("link", { name: "Suspension of classes, College level" })).toBeVisible();
     await expect(recordsTable.locator("tbody tr").first().getByText("Cancelled", { exact: true })).toBeVisible();
 
-    // 4. Filter by Date Range (today in Asia/Manila)
+    // 4. Filter by Date Range (yesterday..today in Asia/Manila covers both fresh and prior-day dev server seeds)
     await page.goto("/dashboard/records");
     await expect(filterForm).toBeVisible({ timeout: 15000 });
     const todayManila = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(Date.now());
-    await filterForm.getByLabel("From").fill(todayManila);
+    const yesterdayManila = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(Date.now() - 24 * 60 * 60 * 1000);
+    await filterForm.getByLabel("From").fill(yesterdayManila);
     await filterForm.getByLabel("To").fill(todayManila);
     await filterForm.getByRole("button", { name: "Apply filters" }).click();
 
-    await expect(page).toHaveURL(new RegExp(`from=${todayManila}.*to=${todayManila}`));
+    await expect(page).toHaveURL(new RegExp(`from=${yesterdayManila}.*to=${todayManila}`));
     await expect(recordsHeading).toHaveText(/\d+ records? match your filters/, { timeout: 15000 });
     await expect(main.getByRole("link", { name: "Suspension of classes in Barangay Sampaloc IV" })).toBeVisible();
 
