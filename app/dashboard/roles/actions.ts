@@ -3,8 +3,8 @@
 import { refresh } from "next/cache";
 import { record_activity } from "@/lib/admin/system_activity";
 import { require_permission } from "@/lib/auth/current_user";
-import { is_user_role, user_roles, type user_role } from "@/lib/auth/demo_users";
-import { save_permissions, type permission_matrix } from "@/lib/auth/permissions";
+import { is_user_role, role_labels, user_roles, type user_role } from "@/lib/auth/demo_users";
+import { get_permissions, save_permissions, type permission_matrix } from "@/lib/auth/permissions";
 
 export type save_permissions_state = {
     saved?: permission_matrix;
@@ -35,8 +35,14 @@ export async function save_permissions_action(matrix_json: string): Promise<save
         return { error: "The changes couldn't be read. Reload the page and try again." };
     }
 
+    const before = get_permissions();
     const saved = save_permissions(matrix);
-    record_activity({ kind: "permissions_updated", actor: user.name });
+    const changed = user_roles.filter((role) => before[role].join() !== saved[role].join());
+    record_activity({
+        kind: "permissions_updated",
+        actor: user.name,
+        detail: changed.length > 0 ? changed.map((role) => role_labels[role]).join(", ") : "No changes",
+    });
     refresh();
     return { saved };
 }
