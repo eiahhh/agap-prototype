@@ -12,7 +12,16 @@ const secondary_button_class =
 // Rendered inside the advisory's <form>. All buttons are disabled while one is submitting,
 // so an advisory can't be published and cancelled at the same time.
 // Publishing needs approval: until then the main button submits the notice for review.
-export function Advisory_action_buttons({ title, review_state }: { title: string; review_state?: review_state }) {
+// Without the publish permission, an approved notice waits for someone who has it.
+export function Advisory_action_buttons({
+    title,
+    review_state,
+    can_publish = true,
+}: {
+    title: string;
+    review_state?: review_state;
+    can_publish?: boolean;
+}) {
     const { pending } = useFormStatus();
 
     return (
@@ -26,7 +35,9 @@ export function Advisory_action_buttons({ title, review_state }: { title: string
             >
                 Cancel
             </button>
-            {review_state === "approved" ? (
+            {review_state === "approved" && !can_publish ? (
+                <span className="px-1 text-[11px] font-medium text-agap-muted">Approved, waiting to be published</span>
+            ) : review_state === "approved" ? (
                 <button
                     type="submit"
                     formAction={publish_advisory_action}

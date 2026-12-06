@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Back_link } from "@/components/cdrrmo/back_link";
 import { Advisory_edit_form } from "@/components/cdrrmo/advisory_edit_form";
-import { require_cdrrmo } from "@/lib/auth/current_user";
+import { require_permission } from "@/lib/auth/current_user";
 import { advisory_level_labels, advisory_levels, find_advisory, is_archived, is_pending } from "@/lib/cdrrmo/advisories";
 import { safe_return_path, to_manila_datetime_input } from "@/lib/cdrrmo/advisory_form";
 
@@ -42,7 +42,7 @@ async function Advisory_editor({
     params: Promise<{ id: string }>;
     search_params: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    await require_cdrrmo();
+    await require_permission("announcements.draft");
     const { id } = await params;
     const return_to = safe_return_path((await search_params).return_to);
     const item = find_advisory(id);

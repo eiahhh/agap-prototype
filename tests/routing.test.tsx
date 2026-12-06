@@ -91,8 +91,8 @@ describe("routing: wrong role", () => {
         expect(await visit("/dashboard/announcements", role)).toBe("/unauthorized");
     });
 
-    it.each(["super_admin", "it_staff"] as const)("sends %s from the weather page to /unauthorized", async (role) => {
-        expect(await visit("/dashboard/weather", role)).toBe("/unauthorized");
+    it.each(["super_admin", "it_staff"] as const)("lets %s open the weather page (on for every role by default)", async (role) => {
+        expect(await visit("/dashboard/weather", role)).toBeNull();
     });
 
     it.each(["/dashboard/advisories/new", "/dashboard/advisories/some-id/edit", "/dashboard/weather", "/dashboard/announcements", "/dashboard/reviews", "/dashboard/notifications", "/dashboard/records"])("lets CDRRMO personnel open %s", async (pathname) => {
