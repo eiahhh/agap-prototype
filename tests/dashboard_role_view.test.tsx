@@ -30,7 +30,7 @@ async function render_dashboard() {
 const view_markers = {
     cdrrmo: "Live weather & risk monitoring",
     super_admin: "Pending account requests",
-    it_staff: "IT Staff dashboard coming soon.",
+    it_staff: "System health",
 } as const;
 
 beforeEach(() => {
@@ -53,7 +53,9 @@ describe("dashboard: each role gets its own view", () => {
 
         await render_dashboard();
 
-        expect(screen.getByRole("heading", { level: 1, name: `Welcome, ${name}` })).toBeTruthy();
+        // IT Staff land on "System health", as in the Figma "IT - DASHBOARD" frame.
+        const title = role === "it_staff" ? "System health" : `Welcome, ${name}`;
+        expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
         expect(screen.getByText(view_markers[role])).toBeTruthy();
         for (const [other_role, marker] of Object.entries(view_markers)) {
             if (other_role !== role) expect(screen.queryByText(marker)).toBeNull();
@@ -86,8 +88,12 @@ describe("dashboard: each role gets its own view", () => {
 
         await render_dashboard();
 
-        for (const heading of ["Portal at a glance", "Quick links", "Recent account requests", "Recent system activity"]) {
+        for (const heading of ["Portal at a glance", "Recent account requests", "Recent system activity"]) {
             expect(screen.queryByRole("heading", { name: heading })).toBeNull();
+        }
+        // IT Staff have quick links of their own, but never the admin tools.
+        for (const link of [/User management/, /Roles & permissions/, /Account requests/]) {
+            expect(screen.queryByRole("link", { name: link })).toBeNull();
         }
     });
 
