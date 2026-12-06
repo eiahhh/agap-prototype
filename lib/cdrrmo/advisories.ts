@@ -2,6 +2,8 @@
 // Replace with a real database table before production.
 
 import { randomUUID } from "node:crypto";
+import { record_activity, type system_activity_kind } from "@/lib/admin/system_activity";
+import { find_user_by_id } from "@/lib/auth/demo_users";
 import type { delivery_channel } from "./announcement_tracker";
 import { rainfall_warning_labels } from "./weather";
 import { get_weather_history } from "./weather_history";
@@ -271,6 +273,14 @@ export function is_approved(item: advisory): boolean {
 }
 
 // Only approved notices can be published.
+// Key announcement steps also go to the system activity log (the Super Admin's audit trail).
+function log_announcement(kind: system_activity_kind, item: advisory, actor_id: string, now: number) {
+    record_activity(
+        { kind, actor: find_user_by_id(actor_id)?.name ?? "CDRRMO", actor_id, detail: item.title, target: { type: "announcement", id: item.id } },
+        now,
+    );
+}
+
 export function publish_advisory(id: string, publisher_id: string, now: number = Date.now()): boolean {
     const item = find_advisory(id);
     if (!item || !is_pending(item) || !is_approved(item)) return false;
@@ -280,6 +290,7 @@ export function publish_advisory(id: string, publisher_id: string, now: number =
     item.scheduled_for = undefined;
     item.updated_at = now;
     item.updated_by = publisher_id;
+    log_announcement("announcement_published", item, publisher_id, now);
     return true;
 }
 
@@ -291,6 +302,7 @@ export function cancel_advisory(id: string, canceller_id: string, now: number = 
     item.cancelled_at = now;
     item.updated_at = now;
     item.updated_by = canceller_id;
+    log_announcement("announcement_cancelled", item, canceller_id, now);
     return true;
 }
 
@@ -374,5 +386,6 @@ export function decide_review(
         ...(item.review_log ?? []),
         { at: now, by: reviewer_id, action: decision, ...(comment ? { comment } : {}) },
     ];
+    log_announcement(decision === "approved" ? "announcement_approved" : "announcement_changes_requested", item, reviewer_id, now);
     return "ok";
 }

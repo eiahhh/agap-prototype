@@ -33,6 +33,7 @@ export async function login(_previous_state: login_form_state, form_data: FormDa
 
     const user = find_user_by_credentials(email, password);
     if (!user) {
+        record_activity({ kind: "sign_in_failed", actor: email.toLowerCase() });
         // Same message for unknown email and wrong password, so accounts can't be probed.
         return { form_error: "Incorrect email or password.", email };
     }
@@ -40,7 +41,7 @@ export async function login(_previous_state: login_form_state, form_data: FormDa
     const expires_at = await create_session(user.id, user.role, is_remembered);
     record_sign_in(user.id, expires_at);
     record_user_sign_in(user);
-    record_activity({ kind: "signed_in", actor: user.name });
+    record_activity({ kind: "signed_in", actor: user.name, actor_id: user.id });
     redirect("/dashboard");
 }
 
@@ -48,7 +49,7 @@ export async function logout() {
     const user = find_session_user(await get_session());
     if (user) {
         record_sign_out(user.id);
-        record_activity({ kind: "signed_out", actor: user.name });
+        record_activity({ kind: "signed_out", actor: user.name, actor_id: user.id });
     }
     await delete_session();
     redirect("/login");
