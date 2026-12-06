@@ -52,7 +52,7 @@ test.describe("AGAP Role-Based Dashboard - CDRRMO Personnel", () => {
 });
 
 test.describe("AGAP Role-Based Dashboard - IT Staff", () => {
-  test("renders IT staff header, greeting, and maintenance placeholder", async ({ page }) => {
+  test("renders IT staff header and System health overview", async ({ page }) => {
     await loginAs(page, "it@cdrrmo.gov.ph", "ItStaff@2026");
 
     // Header nav assertions
@@ -73,10 +73,10 @@ test.describe("AGAP Role-Based Dashboard - IT Staff", () => {
 
     // Body content assertions
     const main = page.locator("main");
-    await expect(main.getByText("IT Staff", { exact: true })).toBeVisible();
-    await expect(main.getByRole("heading", { name: "Welcome, IT Staff" })).toBeVisible();
-    await expect(main.getByText("Keep the portal and its accounts running smoothly.")).toBeVisible();
-    await expect(main.getByText("IT Staff dashboard coming soon.")).toBeVisible();
+    await expect(main.getByText("Technical operations")).toBeVisible();
+    await expect(main.getByRole("heading", { level: 1, name: "System health" })).toBeVisible();
+    await expect(main.getByText("Monitor service status, security events, and maintenance.")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Quick links" })).toBeVisible();
 
     // Sign out
     await signOut(page);

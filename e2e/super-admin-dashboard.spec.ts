@@ -109,11 +109,11 @@ test.describe("AGAP Super Admin Dashboard - Overview, Summary Cards & Role Scope
 
     // 2. IT Staff
     await loginAs(page, "it@cdrrmo.gov.ph", "ItStaff@2026");
-    await expect(main.getByRole("heading", { name: "Welcome, IT Staff" })).toBeVisible({ timeout: 15000 });
+    await expect(main.getByRole("heading", { level: 1, name: "System health" })).toBeVisible({ timeout: 15000 });
     await expect(main.getByRole("region", { name: "Portal at a glance" })).toHaveCount(0);
-    await expect(main.getByRole("region", { name: "Quick links" })).toHaveCount(0);
     await expect(main.getByRole("region", { name: "Recent account requests" })).toHaveCount(0);
     await expect(main.getByRole("region", { name: "Recent system activity" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: /User management|Roles & permissions|Account requests/ })).toHaveCount(0);
     await signOut(page);
   });
 });

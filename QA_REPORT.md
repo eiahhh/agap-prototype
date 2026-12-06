@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-12-06T10:56:30.000Z`  
+**Generated on:** `2026-12-06T11:12:00.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,16 +10,29 @@
 
 | Total Tracked | Passed | Known Defects (`test.fail`) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **250** | **241** | **6** *(verified failing as expected)* | **3** | **96.4%** *(all 28 executed Playwright tests across `system-activity` & affected suites exited 0)* |
+| **258** | **249** | **6** *(verified failing as expected)* | **3** | **96.5%** *(all 24 executed Playwright tests across `it-staff-dashboard` & affected suites exited 0)* |
 
-> **+12 E2E tests added** for the `system-activity` branch (6 scenarios × 2 browsers in `e2e/system-activity.spec.ts`), plus `Activity` header navigation updates in `e2e/dashboard-roles.spec.ts` and `e2e/super-admin-dashboard.spec.ts`.  
-> **This run verification:** `e2e/system-activity.spec.ts` (**12/12 exited 0**: 10 passed, 2 `test.fail` expected failures), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), and Vitest (**28/28 passed** across `activity_detail`, `activity_feed`, `activity_logging`, and `system_activity`).
+> **+8 E2E tests added** for the `it-staff-dashboard` branch (4 scenarios × 2 browsers in `e2e/it-staff-dashboard.spec.ts`), plus updates to `e2e/dashboard-roles.spec.ts` and `e2e/super-admin-dashboard.spec.ts` reflecting the new IT Staff `System health` dashboard (replacing the old coming-soon placeholder).  
+> **This run verification:** `e2e/it-staff-dashboard.spec.ts` (**8/8 passed**), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), and Vitest (**45/45 passed** across `it_staff_access`, `it_staff_dashboard`, `it_staff_health`, `it_staff_security`, and `dashboard_role_view`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 📜 System Activity Audit Trail (new — `system-activity` branch, verified this run)
+### 🛠️ IT Staff Dashboard (`it-staff-dashboard` branch, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | displays System health header, status badge, and all four health cards with live response timing | Verified (24/24) |
+| ✅ PASS | chromium | does not render IT Staff widgets for CDRRMO Officer or Super Admin, and blocks signed-out visitors | Verified (24/24) |
+| ✅ PASS | chromium | groups failed sign-ins, raises high-severity burst alert after 3 attempts, and links to activity details | Verified (24/24) |
+| ✅ PASS | chromium | surfaces admin role-permission updates in Security events and verifies Quick links | Verified (24/24) |
+| ✅ PASS | mobile-chrome | displays System health header, status badge, and all four health cards with live response timing | Verified (24/24) |
+| ✅ PASS | mobile-chrome | does not render IT Staff widgets for CDRRMO Officer or Super Admin, and blocks signed-out visitors | Verified (24/24) |
+| ✅ PASS | mobile-chrome | groups failed sign-ins, raises high-severity burst alert after 3 attempts, and links to activity details | Verified (24/24) |
+| ✅ PASS | mobile-chrome | surfaces admin role-permission updates in Security events and verifies Quick links | Verified (24/24) |
+
+### 📜 System Activity Audit Trail (`system-activity` branch — prior run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -293,7 +306,7 @@
 
 ## 3. Detected Defects & Investigation Logs
 
-> ⚠️ **1 new defect detected on `system-activity` (total 4 active E2E runtime defects tracked across `user-management`, `roles-permissions`, and `system-activity`).** Note: Vitest unit suites for `system-activity` pass (`28/28`) because Vitest shares one module graph in-process.
+> 🎉 **Zero new defects detected on `it-staff-dashboard`.** (All 8 new E2E tests + 45 Vitest unit tests pass cleanly; `lib/it/system_health.ts` properly shares telemetry via `globalThis.__agap_system_health`. The 4 active defects tracked from `user-management`, `roles-permissions`, and `system-activity` remain listed below.)
 
 ### Defect #1 (Critical — `user-management`): Newly invited/approved users bounce back to `/login` when entering `/dashboard`
 - **Affected Files:** `lib/auth/demo_users.ts`, `proxy.ts`, `lib/auth/session_user.ts`
@@ -326,6 +339,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `it-staff-dashboard` | `e2e/it-staff-dashboard.spec.ts` | 8 |
 | `system-activity` | `e2e/system-activity.spec.ts` | 12 |
 | `historical-records` | `e2e/super-admin-archive.spec.ts` | 18 |
 | `roles-permissions` | `e2e/roles-permissions.spec.ts` | 14 |
