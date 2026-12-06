@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-12-06T09:58:41.000Z`  
+**Generated on:** `2026-12-06T10:56:30.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,16 +10,33 @@
 
 | Total Tracked | Passed | Known Defects (`test.fail`) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **238** | **231** | **4** *(verified failing as expected)* | **3** | **97.1%** *(all 44 executed Playwright tests across `historical-records` & affected suites exited 0)* |
+| **250** | **241** | **6** *(verified failing as expected)* | **3** | **96.4%** *(all 28 executed Playwright tests across `system-activity` & affected suites exited 0)* |
 
-> **+18 E2E tests added** for the `historical-records` branch (9 scenarios × 2 browsers in `e2e/super-admin-archive.spec.ts`), plus updates to `e2e/records.spec.ts` and `e2e/super-admin-dashboard.spec.ts` for the Super Admin's dedicated read-only archive view on `/dashboard/records`.  
-> **This run verification:** `e2e/super-admin-archive.spec.ts` (**18/18 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), `e2e/records.spec.ts` (**16/16 passed**), and Vitest (**12/12 passed** in `admin_archive` & `admin_archive_export`, plus **6/6 passed** in `roles_editor`).
+> **+12 E2E tests added** for the `system-activity` branch (6 scenarios × 2 browsers in `e2e/system-activity.spec.ts`), plus `Activity` header navigation updates in `e2e/dashboard-roles.spec.ts` and `e2e/super-admin-dashboard.spec.ts`.  
+> **This run verification:** `e2e/system-activity.spec.ts` (**12/12 exited 0**: 10 passed, 2 `test.fail` expected failures), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), and Vitest (**28/28 passed** across `activity_detail`, `activity_feed`, `activity_logging`, and `system_activity`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 🗄️ Super Admin Historical Records Archive (new — `historical-records` branch, verified this run)
+### 📜 System Activity Audit Trail (new — `system-activity` branch, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | allows Super Admin and IT Staff to access System activity via header nav | Verified (28/28) |
+| ✅ PASS | chromium | redirects unauthenticated visitors to /login for /dashboard/activity and detail route | Verified (28/28) |
+| ✅ PASS | chromium | redirects CDRRMO Officer to /unauthorized and hides Activity nav link | Verified (28/28) |
+| ✅ PASS | chromium | logs real actions across categories and filters by category, user, date, and search | Verified (28/28) |
+| ✅ PASS | chromium | displays event details with actor link for Super Admin, plain actor text for IT Staff, and handles unknown ID | Verified (28/28) |
+| 🐞 KNOWN DEFECT (`test.fail`) | chromium | KNOWN DEFECT: CSV export from /dashboard/records/archive route handler does not appear in /dashboard/activity | Verified (28/28) |
+| ✅ PASS | mobile-chrome | allows Super Admin and IT Staff to access System activity via header nav | Verified (28/28) |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login for /dashboard/activity and detail route | Verified (28/28) |
+| ✅ PASS | mobile-chrome | redirects CDRRMO Officer to /unauthorized and hides Activity nav link | Verified (28/28) |
+| ✅ PASS | mobile-chrome | logs real actions across categories and filters by category, user, date, and search | Verified (28/28) |
+| ✅ PASS | mobile-chrome | displays event details with actor link for Super Admin, plain actor text for IT Staff, and handles unknown ID | Verified (28/28) |
+| 🐞 KNOWN DEFECT (`test.fail`) | mobile-chrome | KNOWN DEFECT: CSV export from /dashboard/records/archive route handler does not appear in /dashboard/activity | Verified (28/28) |
+
+### 🗄️ Super Admin Historical Records Archive (`historical-records` branch — prior run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -276,7 +293,7 @@
 
 ## 3. Detected Defects & Investigation Logs
 
-> 🎉 **Zero new defects detected on `historical-records`.** (Note: `tests/roles_editor.test.tsx` unit-test timing issue was also resolved by `historical-records`, passing 6/6. The 3 prior E2E defects from `user-management` and `roles-permissions` remain tracked below.)
+> ⚠️ **1 new defect detected on `system-activity` (total 4 active E2E runtime defects tracked across `user-management`, `roles-permissions`, and `system-activity`).** Note: Vitest unit suites for `system-activity` pass (`28/28`) because Vitest shares one module graph in-process.
 
 ### Defect #1 (Critical — `user-management`): Newly invited/approved users bounce back to `/login` when entering `/dashboard`
 - **Affected Files:** `lib/auth/demo_users.ts`, `proxy.ts`, `lib/auth/session_user.ts`
@@ -294,8 +311,14 @@
 - **Root Cause:** Same Next.js 16 module-isolation architecture issue as Defect #1: `saved` in `lib/auth/permissions.ts` is a plain module-scoped variable (`let saved = clone(default_permissions)`), so `save_permissions_action` only updates the App Router/Server Action module graph while `proxy.ts` continues reading its own stale `default_permissions` copy. (Note: `tests/roles_permissions_access.test.ts` misses this because Vitest imports `@/proxy` and `@/app/dashboard/roles/actions` in the same Node module graph.)
 - **Verification Coverage:** Covered by dedicated `test.fail()` check in `e2e/roles-permissions.spec.ts` (`Live Header Nav & Proxy Sync`).
 
+### Defect #4 (Medium — `system-activity`): Route Handler CSV export activity logs do not appear in `/dashboard/activity`
+- **Affected Files:** `lib/admin/system_activity.ts`, `app/dashboard/records/archive/route.ts`, `app/dashboard/records/export/route.ts`, `app/dashboard/activity/page.tsx`
+- **Observed Behavior:** Exporting a CSV archive (e.g., downloading from `/dashboard/records?tab=weather` via `/dashboard/records/archive?tab=weather`) triggers `record_activity({ kind: "records_exported", ... })` inside the Route Handler, yet navigating to `/dashboard/activity?category=records` shows `"No activity matches these filters."` instead of `"Weather reports archive exported"`. Meanwhile, events recorded in Server Actions (such as advisory submission/approval, sign-in/sign-out, and role/user updates) appear immediately on `/dashboard/activity`.
+- **Root Cause:** Same Next.js 16 Turbopack module-isolation pattern as Defects #1 and #3: `activity` in `lib/admin/system_activity.ts` is stored in a plain module-scoped array (`const activity: system_activity_entry[] = []`), so Route Handlers maintain an isolated module copy separate from App Router RSC pages and Server Actions. (`tests/activity_logging.test.ts` passes because Vitest runs in one shared Node module graph.)
+- **Verification Coverage:** Covered by dedicated `test.fail()` check in `e2e/system-activity.spec.ts` (`Route Handler Export Sync`).
+
 **Minor UX Observations:**
-- **`historical-records` (`components/admin/archive_view.tsx`), `user-management` (`components/admin/user_filters.tsx`), & `historical-records-page` (`app/dashboard/records/page.tsx`):** Search/filter inputs use uncontrolled `defaultValue` props, so soft-navigating via `"Clear filters"` clears URL query params and rows while retaining previously changed DOM input values until reload.
+- **`system-activity` (`components/admin/activity_filters.tsx`), `historical-records` (`components/admin/archive_view.tsx`), `user-management` (`components/admin/user_filters.tsx`), & `historical-records-page` (`app/dashboard/records/page.tsx`):** Search/filter inputs use uncontrolled `defaultValue` props, so soft-navigating via `"Clear filters"` clears URL query params and rows while retaining previously changed DOM input values until reload.
 
 ---
 
@@ -303,6 +326,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `system-activity` | `e2e/system-activity.spec.ts` | 12 |
 | `historical-records` | `e2e/super-admin-archive.spec.ts` | 18 |
 | `roles-permissions` | `e2e/roles-permissions.spec.ts` | 14 |
 | `user-management` | `e2e/user-management.spec.ts` | 14 |
