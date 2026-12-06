@@ -21,7 +21,8 @@ type health_store = {
 // Set by proxy.ts on every request it lets through, read by Response_timer.
 export const request_start_header = "x-agap-request-start";
 
-const max_samples = 500;
+// Enough for a day of page loads on a small portal; older samples drop off first.
+const max_samples = 5_000;
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
@@ -92,6 +93,34 @@ export function get_system_health(now = Date.now()): system_health {
             status: p95_ms !== null && p95_ms > slow_response_ms ? "attention" : "ok",
         },
     };
+}
+
+export type hourly_bucket = {
+    start: number; // start of the hour
+    requests: number;
+    average_ms: number | null; // null when no pages loaded that hour
+    errors: number;
+    error_rate_pct: number | null; // server errors per page load, null when nothing loaded
+};
+
+// One bucket per hour for the last `hours` hours, oldest first; the last bucket is the current hour so far.
+export function get_hourly_trend(now = Date.now(), hours = 24): hourly_bucket[] {
+    const { responses, errors } = store();
+    const current_hour = Math.floor(now / hour) * hour;
+
+    return Array.from({ length: hours }, (_, index) => {
+        const start = current_hour - (hours - 1 - index) * hour;
+        const in_bucket = (at: number) => at >= start && at < start + hour && at <= now;
+        const durations = responses.filter((sample) => in_bucket(sample.at)).map((sample) => sample.duration_ms);
+        const error_count = errors.filter((error) => in_bucket(error.at)).length;
+        return {
+            start,
+            requests: durations.length,
+            average_ms: durations.length ? Math.round(durations.reduce((sum, ms) => sum + ms, 0) / durations.length) : null,
+            errors: error_count,
+            error_rate_pct: durations.length ? Math.min(100, (error_count / durations.length) * 100) : null,
+        };
+    });
 }
 
 // "3d 4h", "2h 15m", "12m", "under a minute"
