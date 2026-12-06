@@ -1,6 +1,6 @@
 # 📋 AGAP Automated QA Execution Report
 
-**Generated on:** `2026-12-06T11:12:00.000Z`  
+**Generated on:** `2026-12-06T11:30:00.000Z`  
 **Application:** AGAP (Alert & Guidance Portal - CDRRMO Dasmariñas City)  
 **Environment:** Next.js Local Dev Server (`http://localhost:3000`)  
 
@@ -10,16 +10,33 @@
 
 | Total Tracked | Passed | Known Defects (`test.fail`) | Skipped | Pass Rate |
 | :---: | :---: | :---: | :---: | :---: |
-| **258** | **249** | **6** *(verified failing as expected)* | **3** | **96.5%** *(all 24 executed Playwright tests across `it-staff-dashboard` & affected suites exited 0)* |
+| **270** | **260** | **7** *(verified failing as expected)* | **3** | **96.3%** *(all 36 executed Playwright tests across `system-monitoring` & affected suites exited 0)* |
 
-> **+8 E2E tests added** for the `it-staff-dashboard` branch (4 scenarios × 2 browsers in `e2e/it-staff-dashboard.spec.ts`), plus updates to `e2e/dashboard-roles.spec.ts` and `e2e/super-admin-dashboard.spec.ts` reflecting the new IT Staff `System health` dashboard (replacing the old coming-soon placeholder).  
-> **This run verification:** `e2e/it-staff-dashboard.spec.ts` (**8/8 passed**), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), and Vitest (**45/45 passed** across `it_staff_access`, `it_staff_dashboard`, `it_staff_health`, `it_staff_security`, and `dashboard_role_view`).
+> **+12 E2E tests added** for the `system-monitoring` branch (6 scenarios × 2 browsers in `e2e/system-monitoring.spec.ts`), plus `Monitoring` header & Quick-link updates across `e2e/dashboard-roles.spec.ts`, `e2e/super-admin-dashboard.spec.ts`, and `e2e/it-staff-dashboard.spec.ts`.  
+> **This run verification:** `e2e/system-monitoring.spec.ts` (**12/12 exited 0**: 11 passed, 1 `test.fail` expected failure on `mobile-chrome`), `e2e/it-staff-dashboard.spec.ts` (**8/8 passed**), `e2e/dashboard-roles.spec.ts` (**6/6 passed**), `e2e/super-admin-dashboard.spec.ts` (**10/10 passed**), and Vitest (**82/82 passed** across `service_checks`, `system_monitoring`, `system_monitoring_alerts`, `it_staff_dashboard`, and `routing`).
 
 ---
 
 ## 2. Test Execution Matrix
 
-### 🛠️ IT Staff Dashboard (`it-staff-dashboard` branch, verified this run)
+### 📈 System Monitoring (`system-monitoring` branch — new, verified this run)
+
+| Status | Project / Browser | Test Scenario | Duration |
+| :---: | :--- | :--- | :---: |
+| ✅ PASS | chromium | allows IT Staff to open System monitoring from header nav and IT dashboard Quick links | Verified (36/36) |
+| ✅ PASS | chromium | allows Super Admin with system.health permission to access /dashboard/monitoring directly | Verified (36/36) |
+| ✅ PASS | chromium | navigates Super Admin via Monitoring header link (KNOWN DEFECT on mobile: non-wrapping nav overflow) | Verified (36/36) |
+| ✅ PASS | chromium | redirects unauthenticated visitors to /login and CDRRMO Officer to /unauthorized | Verified (36/36) |
+| ✅ PASS | chromium | displays monitoring summary cards, 5 core services with uptime & latency, and 24h trend charts | Verified (36/36) |
+| ✅ PASS | chromium | re-runs live service probes when clicking Run health check and updates telemetry | Verified (36/36) |
+| ✅ PASS | mobile-chrome | allows IT Staff to open System monitoring from header nav and IT dashboard Quick links | Verified (36/36) |
+| ✅ PASS | mobile-chrome | allows Super Admin with system.health permission to access /dashboard/monitoring directly | Verified (36/36) |
+| 🐞 KNOWN DEFECT (`test.fail`) | mobile-chrome | navigates Super Admin via Monitoring header link (KNOWN DEFECT on mobile: non-wrapping nav overflow) | Verified (36/36) |
+| ✅ PASS | mobile-chrome | redirects unauthenticated visitors to /login and CDRRMO Officer to /unauthorized | Verified (36/36) |
+| ✅ PASS | mobile-chrome | displays monitoring summary cards, 5 core services with uptime & latency, and 24h trend charts | Verified (36/36) |
+| ✅ PASS | mobile-chrome | re-runs live service probes when clicking Run health check and updates telemetry | Verified (36/36) |
+
+### 🛠️ IT Staff Dashboard (`it-staff-dashboard` branch — prior run)
 
 | Status | Project / Browser | Test Scenario | Duration |
 | :---: | :--- | :--- | :---: |
@@ -306,7 +323,7 @@
 
 ## 3. Detected Defects & Investigation Logs
 
-> 🎉 **Zero new defects detected on `it-staff-dashboard`.** (All 8 new E2E tests + 45 Vitest unit tests pass cleanly; `lib/it/system_health.ts` properly shares telemetry via `globalThis.__agap_system_health`. The 4 active defects tracked from `user-management`, `roles-permissions`, and `system-activity` remain listed below.)
+> ⚠️ **1 responsive UI defect uncovered while testing `system-monitoring` (total 5 active E2E defects tracked across `user-management`, `roles-permissions`, `system-activity`, and `system-monitoring`).** All 5 core `/dashboard/monitoring` probes (`Web server`, `Database`, `SMS notification service`, `Authentication`, `Weather data service`), telemetry sharing via `globalThis`, and Vitest unit tests (`82/82`) work cleanly.
 
 ### Defect #1 (Critical — `user-management`): Newly invited/approved users bounce back to `/login` when entering `/dashboard`
 - **Affected Files:** `lib/auth/demo_users.ts`, `proxy.ts`, `lib/auth/session_user.ts`
@@ -330,6 +347,12 @@
 - **Root Cause:** Same Next.js 16 Turbopack module-isolation pattern as Defects #1 and #3: `activity` in `lib/admin/system_activity.ts` is stored in a plain module-scoped array (`const activity: system_activity_entry[] = []`), so Route Handlers maintain an isolated module copy separate from App Router RSC pages and Server Actions. (`tests/activity_logging.test.ts` passes because Vitest runs in one shared Node module graph.)
 - **Verification Coverage:** Covered by dedicated `test.fail()` check in `e2e/system-activity.spec.ts` (`Route Handler Export Sync`).
 
+### Defect #5 (Medium — `system-monitoring` / Shared Layout): Super Admin header `<nav>` overflows on mobile (`393px`), blocking clicks on `Monitoring`
+- **Affected Files:** `app/dashboard/layout.tsx`
+- **Observed Behavior:** After `system-monitoring` added the `"Monitoring"` link (`system.health`, held by both `IT Staff` and `Super Administrator`), Super Admin's header `<nav>` now contains 9 links. On a mobile viewport (`393x851`, `mobile-chrome`), `<a href="/dashboard/users">` / `<ul>` intercepts pointer events aimed at `<a href="/dashboard/monitoring">`, preventing clicks on the `Monitoring` nav link (while direct navigation to `/dashboard/monitoring` succeeds).
+- **Root Cause:** In `app/dashboard/layout.tsx`, the `<ul className="flex items-center gap-4 ...">` inside `Account_nav` lacks `flex-wrap`, so long link sets overflow horizontally off the mobile viewport and collide with Playwright/pointer hit targets.
+- **Verification Coverage:** Covered by conditional `test.fail(testInfo.project.name === "mobile-chrome")` in `e2e/system-monitoring.spec.ts` (`navigates Super Admin via Monitoring header link`).
+
 **Minor UX Observations:**
 - **`system-activity` (`components/admin/activity_filters.tsx`), `historical-records` (`components/admin/archive_view.tsx`), `user-management` (`components/admin/user_filters.tsx`), & `historical-records-page` (`app/dashboard/records/page.tsx`):** Search/filter inputs use uncontrolled `defaultValue` props, so soft-navigating via `"Clear filters"` clears URL query params and rows while retaining previously changed DOM input values until reload.
 
@@ -339,6 +362,7 @@
 
 | Feature Branch | E2E Spec File | Tests |
 | :--- | :--- | :---: |
+| `system-monitoring` | `e2e/system-monitoring.spec.ts` | 12 |
 | `it-staff-dashboard` | `e2e/it-staff-dashboard.spec.ts` | 8 |
 | `system-activity` | `e2e/system-activity.spec.ts` | 12 |
 | `historical-records` | `e2e/super-admin-archive.spec.ts` | 18 |

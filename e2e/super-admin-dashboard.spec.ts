@@ -39,6 +39,7 @@ test.describe("AGAP Super Admin Dashboard - Overview, Summary Cards & Role Scope
     await expect(header.getByRole("link", { name: "Account requests" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Users" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Roles" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Monitoring", exact: true })).toBeVisible();
     await expect(header.getByRole("link", { name: "Activity", exact: true })).toBeVisible();
     await expect(header.getByRole("link", { name: "Announcements" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Reviews" })).toBeHidden();

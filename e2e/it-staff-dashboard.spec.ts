@@ -184,15 +184,16 @@ test.describe("AGAP IT Staff Dashboard - Security Signals & Quick Links", () => 
       await roleAlertLink.click();
       await expect(page).toHaveURL(/\/dashboard\/activity\/\d+$/, { timeout: 15000 });
 
-      // 3. Back on /dashboard: check Quick links ("Security Logs" active link, Monitoring & Maintenance coming soon)
+      // 3. Back on /dashboard: check Quick links ("System Monitoring" & "Security Logs" links; "Maintenance" coming soon)
       await page.goto("/dashboard");
       const quickLinks = main.locator("section[aria-labelledby='quick-links-heading']");
       await expect(quickLinks).toBeVisible({ timeout: 15000 });
 
-      await expect(quickLinks.getByText("System Monitoring")).toBeVisible();
+      const monitoringLink = quickLinks.getByRole("link", { name: "System Monitoring" });
+      await expect(monitoringLink).toHaveAttribute("href", "/dashboard/monitoring");
       await expect(quickLinks.getByText("Maintenance")).toBeVisible();
-      await expect(quickLinks.getByText("Coming soon")).toHaveCount(2);
-      await expect(quickLinks.getByRole("link", { name: /System Monitoring|Maintenance/ })).toHaveCount(0);
+      await expect(quickLinks.getByText("Coming soon")).toHaveCount(1);
+      await expect(quickLinks.getByRole("link", { name: /Maintenance/ })).toHaveCount(0);
 
       const securityLogsLink = quickLinks.getByRole("link", { name: "Security Logs" });
       await expect(securityLogsLink).toHaveAttribute("href", "/dashboard/activity");
