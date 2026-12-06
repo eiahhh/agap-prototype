@@ -7,10 +7,10 @@ type it_quick_link = {
     href?: string; // left out for pages that aren't built yet
 };
 
-// Shortcuts styled like the sidebar items in the Figma "IT - DASHBOARD" frame. Monitoring and
-// Maintenance pages aren't built yet, so they show as "Coming soon" instead of broken links.
+// Shortcuts styled like the sidebar items in the Figma "IT - DASHBOARD" frame. The Maintenance page
+// isn't built yet, so it shows as "Coming soon" instead of a broken link.
 export const it_quick_links: readonly it_quick_link[] = [
-    { label: "System Monitoring", icon: "/it/icon_monitoring.svg" },
+    { label: "System Monitoring", icon: "/it/icon_monitoring.svg", href: "/dashboard/monitoring" },
     { label: "Security Logs", icon: "/it/icon_security_logs.svg", href: "/dashboard/activity" },
     { label: "Maintenance", icon: "/it/icon_maintenance.svg" },
 ];

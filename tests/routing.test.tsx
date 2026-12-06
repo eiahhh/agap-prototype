@@ -114,6 +114,12 @@ describe("routing: wrong role", () => {
         expect(await visit("/dashboard/activity", "cdrrmo")).toBe("/unauthorized");
     });
 
+    it("lets IT Staff and the Super Admin open system monitoring, but not CDRRMO personnel", async () => {
+        expect(await visit("/dashboard/monitoring", "it_staff")).toBeNull();
+        expect(await visit("/dashboard/monitoring", "super_admin")).toBeNull();
+        expect(await visit("/dashboard/monitoring", "cdrrmo")).toBe("/unauthorized");
+    });
+
     it("also blocks pages nested under a restricted route", async () => {
         expect(await visit("/dashboard/requests/some-id", "cdrrmo")).toBe("/unauthorized");
     });
