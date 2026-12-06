@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { record_activity } from "@/lib/admin/system_activity";
 import { get_session } from "@/lib/auth/session";
 import { has_permission } from "@/lib/auth/permissions";
 import { find_session_user } from "@/lib/auth/session_user";
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
     const filter = parse_record_filter(Object.fromEntries(request.nextUrl.searchParams));
     const records = filter_records(all_records(list_advisories()), filter);
 
+    record_activity({ kind: "records_exported", actor: user.name, actor_id: user.id, detail: `Announcement records · ${records.length} rows` });
     return new Response(records_to_csv(records), {
         headers: {
             "Content-Type": "text/csv; charset=utf-8",

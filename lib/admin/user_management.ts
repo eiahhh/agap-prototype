@@ -43,8 +43,8 @@ function fail(error: user_action_error): { ok: false; error: user_action_error }
     return { ok: false, error };
 }
 
-function actor_name(actor_id: string): string {
-    return find_user_by_id(actor_id)?.name ?? "Super Admin";
+function by(actor_id: string): { actor: string; actor_id: string } {
+    return { actor: find_user_by_id(actor_id)?.name ?? "Super Admin", actor_id };
 }
 
 function is_last_active_super_admin(user: demo_user): boolean {
@@ -59,7 +59,7 @@ export function create_user_account(details: user_details, actor_id: string): us
     const user = add_user({ ...details, password: temporary_password });
     if (!user) return fail("email_taken");
 
-    record_activity({ kind: "user_created", actor: actor_name(actor_id), detail: user.name });
+    record_activity({ kind: "user_created", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok({ user, temporary_password });
 }
 
@@ -69,7 +69,7 @@ export function approve_user(user_id: string, actor_id: string): user_action_res
     if (user.status !== "pending") return fail("no_change");
 
     change_user_status(user, "active");
-    record_activity({ kind: "user_approved", actor: actor_name(actor_id), detail: user.name });
+    record_activity({ kind: "user_approved", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok(undefined);
 }
 
@@ -82,7 +82,7 @@ export function update_user_account(user_id: string, details: user_details, acto
     if (is_role_change && is_last_active_super_admin(user)) return fail("last_super_admin");
     if (!change_user_details(user, details)) return fail("email_taken");
 
-    record_activity({ kind: "user_updated", actor: actor_name(actor_id), detail: user.name });
+    record_activity({ kind: "user_updated", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok(user);
 }
 
@@ -94,7 +94,7 @@ export function deactivate_user(user_id: string, actor_id: string): user_action_
     if (is_last_active_super_admin(user)) return fail("last_super_admin");
 
     change_user_status(user, "deactivated");
-    record_activity({ kind: "user_deactivated", actor: actor_name(actor_id), detail: user.name });
+    record_activity({ kind: "user_deactivated", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok(undefined);
 }
 
@@ -104,7 +104,7 @@ export function reactivate_user(user_id: string, actor_id: string): user_action_
     if (user.status !== "deactivated") return fail("no_change");
 
     change_user_status(user, "active");
-    record_activity({ kind: "user_reactivated", actor: actor_name(actor_id), detail: user.name });
+    record_activity({ kind: "user_reactivated", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok(undefined);
 }
 
@@ -117,7 +117,7 @@ export function reset_user_password(user_id: string, actor_id: string): user_act
     const password = generate_temporary_password();
     change_user_password(user, password);
     resolve_password_reset_requests(user.email);
-    record_activity({ kind: "password_reset", actor: actor_name(actor_id), detail: user.name });
+    record_activity({ kind: "password_reset", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok(password);
 }
 

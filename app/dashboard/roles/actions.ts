@@ -41,6 +41,7 @@ export async function save_permissions_action(matrix_json: string): Promise<save
     record_activity({
         kind: "permissions_updated",
         actor: user.name,
+        actor_id: user.id,
         detail: changed.length > 0 ? changed.map((role) => role_labels[role]).join(", ") : "No changes",
     });
     refresh();

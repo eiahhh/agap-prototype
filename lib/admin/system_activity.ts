@@ -14,14 +14,22 @@ export type system_activity_kind =
     | "user_reactivated"
     | "user_approved"
     | "permissions_updated"
-    | "password_reset";
+    | "password_reset"
+    | "sign_in_failed"
+    | "announcement_published"
+    | "announcement_cancelled"
+    | "announcement_approved"
+    | "announcement_changes_requested"
+    | "records_exported";
 
 export type system_activity_entry = {
     id: number; // 1, 2, 3… in the order things happened
     at: number;
     kind: system_activity_kind;
     actor: string; // name or email of whoever did it
+    actor_id?: string; // set when the actor has an account
     detail?: string;
+    target?: { type: "user" | "announcement"; id: string }; // what the action was about, for the detail page
 };
 
 export const system_activity_labels: Record<system_activity_kind, string> = {
@@ -38,6 +46,12 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     user_approved: "Approved an invited account",
     permissions_updated: "Updated role permissions",
     password_reset: "Reset a password",
+    sign_in_failed: "Failed sign-in attempt",
+    announcement_published: "Published an announcement",
+    announcement_cancelled: "Cancelled an announcement",
+    announcement_approved: "Approved an announcement",
+    announcement_changes_requested: "Sent an announcement back for changes",
+    records_exported: "Exported records",
 };
 
 const activity: system_activity_entry[] = [];
@@ -54,6 +68,10 @@ export function record_activity(entry: Omit<system_activity_entry, "at" | "id">,
 // Every entry, oldest first, for the Super Admin's historical records.
 export function list_all_activity(): readonly system_activity_entry[] {
     return activity;
+}
+
+export function find_activity(id: number): system_activity_entry | null {
+    return activity.find((entry) => entry.id === id) ?? null;
 }
 
 // Newest first. Entries from the same millisecond keep the order they were recorded in, latest first.
