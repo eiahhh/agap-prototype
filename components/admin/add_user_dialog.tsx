@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
 import { create_user_action } from "@/app/dashboard/users/actions";
 import type { user_field, user_form_state } from "@/lib/admin/user_form";
 import {
@@ -63,6 +63,14 @@ function Add_user_form({
     const errors = state.field_errors ?? {};
     const values = state.values;
 
+    // Submitted by hand rather than with <form action>: React resets an action form after every
+    // submission, which threw away the chosen role when the server sent back a validation error.
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const form_data = new FormData(event.currentTarget);
+        startTransition(() => form_action(form_data));
+    }
+
     useEffect(() => {
         if (state.created) on_created(`Invitation created for ${state.created.email}.`);
     }, [state.created, on_created]);
@@ -109,7 +117,7 @@ function Add_user_form({
     }
 
     return (
-        <form action={form_action} noValidate aria-labelledby="add-user-heading">
+        <form onSubmit={submit} noValidate aria-labelledby="add-user-heading">
             <h2 id="add-user-heading" className="text-lg leading-[23.4px] text-agap-ink">
                 Add user
             </h2>
