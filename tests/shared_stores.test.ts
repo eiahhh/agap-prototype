@@ -20,6 +20,8 @@ async function visit_as(user_id: string, role: string, pathname: string) {
 afterEach(async () => {
     const users = await fresh<typeof import("@/lib/auth/demo_users")>("@/lib/auth/demo_users");
     users.reset_users();
+    const permissions = await fresh<typeof import("@/lib/auth/permissions")>("@/lib/auth/permissions");
+    permissions.reset_permissions();
 });
 
 describe("shared stores: users", () => {
@@ -29,6 +31,18 @@ describe("shared stores: users", () => {
         users.change_user_status(user!, "active");
 
         const response = await visit_as(user!.id, "cdrrmo", "/dashboard");
+
+        expect(response.headers.get("location")).toBeNull();
+    });
+});
+
+describe("shared stores: permissions", () => {
+    it("lets the proxy enforce a permission saved in another copy of the module", async () => {
+        const permissions = await fresh<typeof import("@/lib/auth/permissions")>("@/lib/auth/permissions");
+        const matrix = permissions.get_permissions();
+        permissions.save_permissions({ ...matrix, it_staff: [...matrix.it_staff, "records.export"] });
+
+        const response = await visit_as("u_it", "it_staff", "/dashboard/records");
 
         expect(response.headers.get("location")).toBeNull();
     });

@@ -60,7 +60,14 @@ export const default_permissions: permission_matrix = {
     it_staff: ["weather.view", "system.health", "system.logs", "system.maintenance"],
 };
 
-let saved: permission_matrix = clone(default_permissions);
+// Kept on globalThis because the proxy and the pages can load separate copies of this module;
+// a module-level variable left the proxy's route guard on the old matrix after a save.
+const global_store = globalThis as typeof globalThis & { __agap_permissions?: permission_matrix };
+
+function saved(): permission_matrix {
+    global_store.__agap_permissions ??= clone(default_permissions);
+    return global_store.__agap_permissions;
+}
 
 function clone(matrix: permission_matrix): permission_matrix {
     return Object.fromEntries(user_roles.map((role) => [role, [...matrix[role]]])) as unknown as permission_matrix;
@@ -77,11 +84,11 @@ export function normalize_matrix(matrix: Partial<Record<user_role, readonly stri
 }
 
 export function get_permissions(): permission_matrix {
-    return clone(saved);
+    return clone(saved());
 }
 
 export function has_permission(role: user_role, key: permission): boolean {
-    return saved[role].includes(key);
+    return saved()[role].includes(key);
 }
 
 export function roles_with(key: permission): user_role[] {
@@ -90,11 +97,11 @@ export function roles_with(key: permission): user_role[] {
 
 // Replaces the whole matrix. Returns what was actually saved (locked permissions stay on).
 export function save_permissions(matrix: Partial<Record<user_role, readonly string[]>>): permission_matrix {
-    saved = normalize_matrix(matrix);
+    global_store.__agap_permissions = normalize_matrix(matrix);
     return get_permissions();
 }
 
 // Test helper.
 export function reset_permissions() {
-    saved = clone(default_permissions);
+    global_store.__agap_permissions = clone(default_permissions);
 }
