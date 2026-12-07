@@ -22,6 +22,8 @@ afterEach(async () => {
     users.reset_users();
     const permissions = await fresh<typeof import("@/lib/auth/permissions")>("@/lib/auth/permissions");
     permissions.reset_permissions();
+    const activity = await fresh<typeof import("@/lib/admin/system_activity")>("@/lib/admin/system_activity");
+    activity.clear_system_activity();
 });
 
 describe("shared stores: users", () => {
@@ -45,5 +47,16 @@ describe("shared stores: permissions", () => {
         const response = await visit_as("u_it", "it_staff", "/dashboard/records");
 
         expect(response.headers.get("location")).toBeNull();
+    });
+});
+
+describe("shared stores: system activity", () => {
+    it("shows an entry recorded by a route handler's copy of the module on the activity page's copy", async () => {
+        const route_copy = await fresh<typeof import("@/lib/admin/system_activity")>("@/lib/admin/system_activity");
+        route_copy.record_activity({ kind: "records_exported", actor: "System Administrator", actor_id: "u_admin", detail: "Weather reports archive" });
+
+        const page_copy = await fresh<typeof import("@/lib/admin/system_activity")>("@/lib/admin/system_activity");
+
+        expect(page_copy.list_all_activity().map((entry) => entry.kind)).toEqual(["records_exported"]);
     });
 });
