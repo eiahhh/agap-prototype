@@ -133,3 +133,30 @@ Authentication and access events for IT Staff, at `/dashboard/security`. Built f
 - The IP comes from the `x-forwarded-for` header set by the host's proxy.
 - Logs and lockouts are kept in memory and clear when the server restarts.
 - Branch: `security-logs`.
+
+## User Access
+
+Who is signed in where, and the actions to sign a session out or lock an account, at `/dashboard/access`. Built from the AGAP Figma frames "IT - USER ACCESS" and "IT - UA (ACTIVE SESSIONS)".
+
+**Access requests**
+- An account locked after 3 failed sign-ins (see Security Logs) shows here as "Unlock account after repeated failed sign-ins".
+- Approve unlocks it straight away. Deny keeps it locked until someone unlocks it. A request whose 15-minute lock ran out shows as "Lock expired".
+- The header shows how many requests are pending.
+
+**Active sessions**
+- Every sign-in is kept as a server-side session with its device ("Chrome · Windows"), masked IP address, sign-in time and last activity. Each row shows the user's role and access level ("4 of 10 permissions").
+- Revoke signs that session out: the next page they open sends them to the sign-in page. Your own session shows "This session" instead, so you sign yourself out with Sign out.
+
+**Accounts**
+- Every active account with its role, access level, open sessions and status.
+- Lock (after a confirm) signs the account out everywhere and blocks sign-in until it is unlocked. Unlock lifts any lock, including one from failed sign-ins.
+- Nobody can lock their own account, and only a Super Admin can lock a Super Admin.
+
+**Access**
+- Uses the "View error and security logs" permission (IT Staff and the Super Admin by default), so the Figma roles frame's ten permissions stay as they are. An "Access" link shows in the nav for those roles, and the IT Staff dashboard has a "User Access" quick link. Each action checks the permission again.
+
+**Notes**
+- The Figma frame's Location column needs an IP location service the prototype doesn't have, so it shows the masked IP address instead, plus a Last active column.
+- The Accounts tab isn't in the frames. Without it, a locked account that isn't signed in couldn't be unlocked.
+- Sessions, locks and requests are kept in memory and clear when the server restarts, which signs everyone out.
+- Branch: `user-access`.

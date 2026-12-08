@@ -12,6 +12,7 @@ type it_quick_link = {
 export const it_quick_links: readonly it_quick_link[] = [
     { label: "System Monitoring", icon: "/it/icon_monitoring.svg", href: "/dashboard/monitoring" },
     { label: "Security Logs", icon: "/it/icon_security_logs.svg", href: "/dashboard/security" },
+    { label: "User Access", icon: "/it/icon_user_access.svg", href: "/dashboard/access" },
     { label: "Maintenance", icon: "/it/icon_maintenance.svg" },
 ];
 
@@ -24,7 +25,7 @@ export function It_quick_links({ links = it_quick_links }: { links?: readonly it
             <h2 id="quick-links-heading" className="pt-1 text-lg leading-[23.4px] text-agap-ink">
                 Quick links
             </h2>
-            <ul className="grid grid-cols-1 gap-[5px] pt-4 sm:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-[5px] pt-4 sm:grid-cols-2 lg:grid-cols-4">
                 {links.map((link) => (
                     <li key={link.label}>
                         {link.href ? (

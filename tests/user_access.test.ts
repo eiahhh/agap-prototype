@@ -21,7 +21,7 @@ import { login } from "@/app/login/actions";
 import { clear_system_activity, list_all_activity } from "@/lib/admin/system_activity";
 import { reset_users, type user_role } from "@/lib/auth/demo_users";
 import { locked_until, reset_lockouts } from "@/lib/auth/lockout";
-import { reset_permissions } from "@/lib/auth/permissions";
+import { get_permissions, reset_permissions, save_permissions } from "@/lib/auth/permissions";
 import { find_open_session, list_open_sessions, open_session, reset_sessions } from "@/lib/auth/sessions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { access_level, list_access_requests, list_account_rows, list_session_rows, reset_access_decisions } from "@/lib/it/user_access";
@@ -128,6 +128,16 @@ describe("user access: lock and unlock", () => {
         cookie_jar.store.clear();
         await expect(revoke_session_action("any")).rejects.toThrow("NEXT_REDIRECT:/login");
         expect(locked_until("head@cdrrmo.gov.ph")).toBeNull();
+    });
+
+    it("refuses IT Staff once the Super Admin takes the security logs permission away", async () => {
+        await sign_in_as("u_it", "it_staff");
+        const target = other_session("u_cdrrmo");
+        save_permissions({ ...get_permissions(), it_staff: get_permissions().it_staff.filter((key) => key !== "system.logs") });
+
+        await expect(revoke_session_action(target)).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
+        await expect(decide_access_request_action(1, true)).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
+        expect(find_open_session(target)).not.toBeNull();
     });
 });
 
