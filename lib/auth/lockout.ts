@@ -39,6 +39,18 @@ export function record_failed_attempt(email: string, now = Date.now()): boolean 
     return true;
 }
 
+// A lock set by IT Staff (or a denied unlock request). It stays until someone unlocks it.
+export function lock_email(email: string) {
+    const record = records().get(key(email)) ?? { failures: [] };
+    record.failures = [];
+    record.locked_until = Number.POSITIVE_INFINITY;
+    records().set(key(email), record);
+}
+
+export function is_locked_until_unlocked(email: string): boolean {
+    return records().get(key(email))?.locked_until === Number.POSITIVE_INFINITY;
+}
+
 export function clear_failed_attempts(email: string) {
     records().delete(key(email));
 }

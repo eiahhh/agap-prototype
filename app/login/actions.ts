@@ -75,6 +75,7 @@ export async function logout() {
 }
 
 function locked_message(lock_ends_at: number): string {
+    if (lock_ends_at === Number.POSITIVE_INFINITY) return "This account is locked. Contact IT Staff to unlock it.";
     const minutes = Math.max(1, Math.ceil((lock_ends_at - Date.now()) / 60_000));
     return `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }

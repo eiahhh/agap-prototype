@@ -20,6 +20,10 @@ export const activity_category_of: Record<system_activity_kind, activity_categor
     sign_in_failed: "sign_ins",
     account_locked: "sign_ins",
     unauthorized_access: "sign_ins",
+    session_revoked: "sign_ins",
+    user_locked: "accounts",
+    user_unlocked: "accounts",
+    unlock_denied: "accounts",
     account_requested: "accounts",
     account_approved: "accounts",
     account_rejected: "accounts",
@@ -52,6 +56,14 @@ export function activity_title(entry: system_activity_entry): string {
             return `${entry.actor} locked after failed sign-ins`;
         case "unauthorized_access":
             return `${entry.actor} was refused ${detail}`;
+        case "session_revoked":
+            return `${detail.split(" · ")[0]} signed out by ${entry.actor}`;
+        case "user_locked":
+            return `${detail} locked`;
+        case "user_unlocked":
+            return `${detail} unlocked`;
+        case "unlock_denied":
+            return `Unlock request from ${detail} denied`;
         case "account_requested":
             return `${entry.actor} requested a ${detail} account`;
         case "account_approved":
