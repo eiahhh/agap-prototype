@@ -10,11 +10,11 @@ afterEach(() => {
 });
 
 describe("IT Staff dashboard: quick links", () => {
-    it("links Security Logs to the system activity log", () => {
+    it("links Security Logs to the security logs page", () => {
         render(<It_staff_view user={it_staff} />);
 
         const links = screen.getByRole("region", { name: "Quick links" });
-        expect(within(links).getByRole("link", { name: "Security Logs" }).getAttribute("href")).toBe("/dashboard/activity");
+        expect(within(links).getByRole("link", { name: "Security Logs" }).getAttribute("href")).toBe("/dashboard/security");
     });
 
     it("links System Monitoring to the monitoring page", () => {
