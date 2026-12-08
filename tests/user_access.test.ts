@@ -24,7 +24,7 @@ import { locked_until, reset_lockouts } from "@/lib/auth/lockout";
 import { reset_permissions } from "@/lib/auth/permissions";
 import { find_open_session, list_open_sessions, open_session, reset_sessions } from "@/lib/auth/sessions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
-import { access_level, initials, list_access_requests, list_account_rows, list_session_rows, reset_access_decisions } from "@/lib/it/user_access";
+import { access_level, list_access_requests, list_account_rows, list_session_rows, reset_access_decisions } from "@/lib/it/user_access";
 import { make_form_data } from "./helpers/mock_next";
 
 const later = Date.now() + 3_600_000;
@@ -187,10 +187,8 @@ describe("user access: sessions and accounts", () => {
         expect(rows.find((row) => row.id === "u_it")).toMatchObject({ is_locked: false, sessions: 1 });
     });
 
-    it("names the access level and initials", () => {
+    it("describes the access level as permissions granted out of all", () => {
         expect(access_level("cdrrmo")).toBe("5 of 10 permissions");
-        expect(initials("Maria Cruz")).toBe("MC");
-        expect(initials("IT Staff")).toBe("IS");
-        expect(initials("Rico")).toBe("RI");
+        expect(access_level("it_staff")).toBe("4 of 10 permissions");
     });
 });

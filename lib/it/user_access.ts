@@ -3,6 +3,7 @@
 // unlock an account. Each action checks its rules and is logged.
 
 import { find_activity, list_all_activity, record_activity } from "@/lib/admin/system_activity";
+import { initials } from "@/lib/admin/user_list";
 import { find_user_by_email, find_user_by_id, list_users, role_labels, type demo_user, type user_role } from "@/lib/auth/demo_users";
 import { clear_failed_attempts, is_locked_until_unlocked, lock_email, locked_until } from "@/lib/auth/lockout";
 import { all_permissions, get_permissions } from "@/lib/auth/permissions";
@@ -143,11 +144,6 @@ export type session_row = {
     is_locked: boolean;
 };
 
-export function initials(name: string): string {
-    const words = name.trim().split(/\s+/).filter(Boolean);
-    return ((words[0]?.[0] ?? "") + (words.length > 1 ? words.at(-1)![0] : (words[0]?.[1] ?? ""))).toUpperCase();
-}
-
 export function access_level(role: user_role): string {
     const granted = get_permissions()[role].length;
     return granted === all_permissions.length ? "Full access" : `${granted} of ${all_permissions.length} permissions`;
@@ -195,4 +191,16 @@ export function list_account_rows(now = Date.now()): account_row[] {
 // Test helper.
 export function reset_access_decisions() {
     global_store.__agap_access_decisions = undefined;
+}
+
+export type user_access_view = { now: number; requests: access_request[]; sessions: session_row[]; accounts: account_row[] };
+
+// Everything the page shows, read at one moment.
+export function get_user_access_view(current_session_id: string | null, now = Date.now()): user_access_view {
+    return {
+        now,
+        requests: list_access_requests(now),
+        sessions: list_session_rows(current_session_id, now),
+        accounts: list_account_rows(now),
+    };
 }
