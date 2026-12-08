@@ -9,6 +9,15 @@ export function ip_from_headers(request_headers: Headers): string {
     return forwarded || request_headers.get("x-real-ip")?.trim() || unknown_ip;
 }
 
+// The browser's user agent, for the device shown on active sessions.
+export async function request_user_agent(): Promise<string> {
+    try {
+        return (await headers()).get("user-agent") ?? "";
+    } catch {
+        return "";
+    }
+}
+
 // For Server Actions, which have no request object.
 export async function request_ip(): Promise<string> {
     try {

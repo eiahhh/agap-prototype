@@ -9,6 +9,7 @@ export type session_payload = {
     user_id: string;
     role: user_role;
     expires_at: number; // epoch milliseconds
+    session_id?: string; // the server-side session record (lib/auth/sessions.ts)
 };
 
 const text_encoder = new TextEncoder();
@@ -75,6 +76,7 @@ function is_session_payload(value: unknown): value is session_payload {
     return (
         typeof candidate.user_id === "string" &&
         is_user_role(candidate.role) &&
-        typeof candidate.expires_at === "number"
+        typeof candidate.expires_at === "number" &&
+        (candidate.session_id === undefined || typeof candidate.session_id === "string")
     );
 }

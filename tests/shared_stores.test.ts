@@ -24,6 +24,27 @@ afterEach(async () => {
     permissions.reset_permissions();
     const activity = await fresh<typeof import("@/lib/admin/system_activity")>("@/lib/admin/system_activity");
     activity.clear_system_activity();
+    const sessions = await fresh<typeof import("@/lib/auth/sessions")>("@/lib/auth/sessions");
+    sessions.reset_sessions();
+});
+
+describe("shared stores: sessions", () => {
+    it("lets the proxy see a session closed in another copy of the module", async () => {
+        const sessions = await fresh<typeof import("@/lib/auth/sessions")>("@/lib/auth/sessions");
+        const session_id = sessions.open_session({ user_id: "u_it", user_agent: "", ip: "unknown", expires_at: Date.now() + 60_000 });
+
+        const { proxy } = await fresh<typeof import("@/proxy")>("@/proxy");
+        const request = new NextRequest(new URL("/dashboard", "http://localhost:3000"));
+        request.cookies.set(session_cookie_name, await sign_session({ user_id: "u_it", role: "it_staff", expires_at: Date.now() + 60_000, session_id }));
+        expect((await proxy(request)).headers.get("location")).toBeNull();
+
+        const elsewhere = await fresh<typeof import("@/lib/auth/sessions")>("@/lib/auth/sessions");
+        elsewhere.close_session(session_id);
+
+        const again = new NextRequest(new URL("/dashboard", "http://localhost:3000"));
+        again.cookies.set(session_cookie_name, await sign_session({ user_id: "u_it", role: "it_staff", expires_at: Date.now() + 60_000, session_id }));
+        expect(new URL((await proxy(again)).headers.get("location")!).pathname).toBe("/login");
+    });
 });
 
 describe("shared stores: users", () => {

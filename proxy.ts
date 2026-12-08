@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { record_activity } from "@/lib/admin/system_activity";
 import { ip_from_headers } from "@/lib/auth/client_ip";
 import { allowed_roles_for } from "@/lib/auth/route_access";
+import { touch_session } from "@/lib/auth/sessions";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
 import { find_session_user } from "@/lib/auth/session_user";
 import { is_page_visit, record_page_view } from "@/lib/it/page_views";
@@ -14,7 +15,10 @@ const guest_only_paths = ["/login", "/register", "/forgot-password"];
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const session_cookie = request.cookies.get(session_cookie_name)?.value;
-    const user = find_session_user(await verify_session(session_cookie));
+    const session = await verify_session(session_cookie);
+    const user = find_session_user(session);
+    // Keeps "last active" on the User Access page current.
+    if (user && session?.session_id) touch_session(session.session_id);
     const allowed_roles = allowed_roles_for(pathname);
 
     let response: NextResponse;
