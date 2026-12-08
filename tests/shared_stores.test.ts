@@ -26,6 +26,18 @@ afterEach(async () => {
     activity.clear_system_activity();
     const sessions = await fresh<typeof import("@/lib/auth/sessions")>("@/lib/auth/sessions");
     sessions.reset_sessions();
+    const maintenance = await fresh<typeof import("@/lib/it/maintenance")>("@/lib/it/maintenance");
+    maintenance.reset_maintenance();
+});
+
+describe("shared stores: maintenance mode", () => {
+    it("lets the proxy see maintenance mode turned on in another copy of the module", async () => {
+        const maintenance = await fresh<typeof import("@/lib/it/maintenance")>("@/lib/it/maintenance");
+        maintenance.set_maintenance(true, "Back soon", "IT Staff");
+
+        const response = await visit_as("u_cdrrmo", "cdrrmo", "/dashboard");
+        expect(new URL(response.headers.get("location")!).pathname).toBe("/maintenance");
+    });
 });
 
 describe("shared stores: sessions", () => {
