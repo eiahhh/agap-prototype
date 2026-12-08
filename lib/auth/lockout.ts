@@ -1,8 +1,10 @@
-// Locks an email out of signing in after too many failed attempts in a short time.
+// Locks an email out of signing in after too many failed attempts in a short time. The Figma
+// Security Logs frame locks on the third attempt. An administrator's password reset lifts the lock
+// straight away; otherwise it lifts on its own after lockout_duration_ms.
 
 const minute = 60_000;
 
-export const lockout_attempts = 5;
+export const lockout_attempts = 3;
 export const lockout_window_ms = 15 * minute;
 export const lockout_duration_ms = 15 * minute;
 
@@ -39,6 +41,13 @@ export function record_failed_attempt(email: string, now = Date.now()): boolean 
 
 export function clear_failed_attempts(email: string) {
     records().delete(key(email));
+}
+
+// Emails locked right now, for the Security Logs cards.
+export function count_locked_accounts(now = Date.now()): number {
+    let count = 0;
+    for (const record of records().values()) if (record.locked_until && record.locked_until > now) count += 1;
+    return count;
 }
 
 // Test helper.

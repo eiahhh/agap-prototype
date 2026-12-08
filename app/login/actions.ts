@@ -45,11 +45,12 @@ export async function login(_previous_state: login_form_state, form_data: FormDa
 
     const user = find_user_by_credentials(email, password);
     if (!user) {
-        record_activity({ kind: "sign_in_failed", actor, ip });
+        // The attempt that trips the lock is logged once, as the lockout.
         if (record_failed_attempt(email)) {
             record_activity({ kind: "account_locked", actor, ip });
             return { form_error: locked_message(locked_until(email) ?? Date.now()), email };
         }
+        record_activity({ kind: "sign_in_failed", actor, ip });
         // Same message for unknown email and wrong password, so accounts can't be probed.
         return { form_error: "Incorrect email or password.", email };
     }

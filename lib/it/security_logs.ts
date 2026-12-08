@@ -1,103 +1,90 @@
-// Security logs for IT Staff: failed sign-ins, lockouts, password resets and refused page visits,
-// with severity, IP and date filters, and repeated failed attempts flagged by account and by IP.
+// Security logs for IT Staff (Figma "IT - SECURITY LOGS"): sign-ins, failed sign-ins, lockouts,
+// refused page visits, password resets and permission changes, with severity, search and date
+// filters. Runs of failed sign-ins from one account or one IP address are flagged.
 
 import { list_all_activity, type system_activity_entry, type system_activity_kind } from "@/lib/admin/system_activity";
 import { unknown_ip } from "@/lib/auth/client_ip";
-import { find_user_by_email, find_user_by_id, type user_role } from "@/lib/auth/demo_users";
+import { find_user_by_email, find_user_by_id } from "@/lib/auth/demo_users";
+import { count_locked_accounts, lockout_attempts, lockout_window_ms } from "@/lib/auth/lockout";
 import { manila_date } from "@/lib/cdrrmo/weather_history";
-import { burst_attempts, burst_window_ms } from "./security";
-import { security_severities, type security_event, type security_log_filter, type security_severity } from "./security_log_filter";
+import { security_severities, type security_log_filter, type security_severity } from "./security_log_filter";
 
 export * from "./security_log_filter";
 
 export type security_log_entry = {
     id: number; // the system activity entry
     at: number;
-    event: security_event;
+    kind: system_activity_kind;
+    event: string; // "Failed sign-in"
     severity: security_severity;
-    account: string; // name, or the email that was typed
-    email: string | null;
-    role: user_role | null;
-    ip: string;
-    detail: string;
+    account: string; // the email, or the name when there is no email
+    ip: string; // partially masked, e.g. "112.205.xx.xx"
+    result: string; // "Blocked", "Allowed", "Account locked", "Recorded"
     repeated_by: { account: boolean; ip: boolean }; // part of a run of failed sign-ins
 };
 
-const event_of: Partial<Record<system_activity_kind, security_event>> = {
-    sign_in_failed: "failed_sign_in",
-    account_locked: "lockout",
-    password_reset: "password_reset",
-    password_reset_requested: "password_reset",
-    unauthorized_access: "unauthorized_access",
+const events: Partial<Record<system_activity_kind, { event: string; severity: security_severity; result: string }>> = {
+    sign_in_failed: { event: "Failed sign-in", severity: "warning", result: "Blocked" },
+    account_locked: { event: "Failed sign-in", severity: "critical", result: "Account locked" },
+    unauthorized_access: { event: "Unauthorized access", severity: "warning", result: "Blocked" },
+    signed_in: { event: "Successful sign-in", severity: "success", result: "Allowed" },
+    permissions_updated: { event: "Permission change", severity: "info", result: "Recorded" },
+    password_reset: { event: "Password changed", severity: "info", result: "Allowed" },
+    password_reset_requested: { event: "Password reset request", severity: "info", result: "Recorded" },
 };
 
-function to_entry(entry: system_activity_entry, event: security_event): security_log_entry {
+const failed_kinds: system_activity_kind[] = ["sign_in_failed", "account_locked"];
+
+// Keeps the network and hides the host: 112.205.14.9 → 112.205.xx.xx, 2001:db8:1::5 → 2001:db8:xxxx.
+export function mask_ip(ip: string): string {
+    if (!ip || ip === unknown_ip) return "Unknown";
+    const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+    if (v4) return `${v4[1]}.${v4[2]}.xx.xx`;
+    if (ip.includes(":")) return `${ip.split(":").filter(Boolean).slice(0, 2).join(":") || ""}:xxxx`;
+    return "Unknown";
+}
+
+function account_of(entry: system_activity_entry): string {
     const account = entry.actor_id ? find_user_by_id(entry.actor_id) : find_user_by_email(entry.actor);
-    const detail =
-        event === "unauthorized_access"
-            ? `Tried to open ${entry.detail ?? "a restricted page"}`
-            : entry.kind === "password_reset"
-              ? `Reset ${entry.detail ?? "a password"} by an administrator`
-              : entry.kind === "password_reset_requested"
-                ? "Requested a password reset"
-                : event === "lockout"
-                  ? "Locked for 15 minutes after repeated failed sign-ins"
-                  : (entry.detail ?? (account ? "Wrong password" : "No account with this email"));
-    return {
-        id: entry.id,
-        at: entry.at,
-        event,
-        severity: base_severity(entry.kind),
-        account: account?.name ?? entry.actor,
-        email: account?.email ?? (entry.actor.includes("@") ? entry.actor.toLowerCase() : null),
-        role: account?.role ?? null,
-        ip: entry.ip ?? unknown_ip,
-        detail,
-        repeated_by: { account: false, ip: false },
-    };
+    return account?.email ?? entry.actor.toLowerCase();
 }
 
-function base_severity(kind: system_activity_kind): security_severity {
-    if (kind === "account_locked") return "high";
-    if (kind === "unauthorized_access" || kind === "password_reset") return "medium";
-    return "low";
-}
-
-// Flags every failed sign-in that sits in a run of burst_attempts or more inside burst_window_ms,
-// once grouped by account and once by IP. Flagged attempts become high severity.
-function flag_repeats(entries: security_log_entry[]) {
-    const failures = entries.filter((entry) => entry.event === "failed_sign_in");
-    const mark = (key_of: (entry: security_log_entry) => string | null, field: "account" | "ip") => {
-        const groups = Map.groupBy(failures, (entry) => key_of(entry) ?? "");
-        for (const [key, group] of groups) {
+// Flags every failed sign-in in a run of lockout_attempts or more inside lockout_window_ms,
+// grouped once by account and once by IP address. Unknown addresses are never grouped.
+function flag_repeats(entries: (security_log_entry & { raw_ip: string })[]) {
+    const failures = entries.filter((entry) => failed_kinds.includes(entry.kind));
+    const mark = (key_of: (entry: (typeof failures)[number]) => string | null, field: "account" | "ip") => {
+        for (const [key, group] of Map.groupBy(failures, (entry) => key_of(entry) ?? "")) {
             if (!key) continue;
-            const sorted = [...group].sort((a, b) => a.at - b.at);
+            const sorted = [...group].sort((a, b) => a.at - b.at || a.id - b.id);
             let start = 0;
             for (let end = 0; end < sorted.length; end += 1) {
-                while (sorted[end].at - sorted[start].at > burst_window_ms) start += 1;
-                if (end - start + 1 >= burst_attempts) for (let index = start; index <= end; index += 1) sorted[index].repeated_by[field] = true;
+                while (sorted[end].at - sorted[start].at > lockout_window_ms) start += 1;
+                if (end - start + 1 >= lockout_attempts) for (let index = start; index <= end; index += 1) sorted[index].repeated_by[field] = true;
             }
         }
     };
-    mark((entry) => (entry.email ?? entry.account).toLowerCase(), "account");
-    mark((entry) => (entry.ip === unknown_ip ? null : entry.ip), "ip");
-    for (const entry of failures) if (entry.repeated_by.account || entry.repeated_by.ip) entry.severity = "high";
+    mark((entry) => entry.account, "account");
+    mark((entry) => (entry.raw_ip === unknown_ip ? null : entry.raw_ip), "ip");
 }
 
 // Every security event, newest first.
 export function list_security_logs(): security_log_entry[] {
     const entries = list_all_activity().flatMap((entry) => {
-        const event = event_of[entry.kind];
-        return event ? [to_entry(entry, event)] : [];
+        const shape = events[entry.kind];
+        if (!shape) return [];
+        const raw_ip = entry.ip ?? unknown_ip;
+        return [{ id: entry.id, at: entry.at, kind: entry.kind, ...shape, account: account_of(entry), ip: mask_ip(raw_ip), raw_ip, repeated_by: { account: false, ip: false } }];
     });
     flag_repeats(entries);
-    return entries.sort((a, b) => b.at - a.at || b.id - a.id);
+    return entries
+        .sort((a, b) => b.at - a.at || b.id - a.id)
+        .map(({ raw_ip: _raw_ip, ...entry }) => entry);
 }
 
 export const security_logs_per_page = 25;
 
 const date_pattern = /^\d{4}-\d{2}-\d{2}$/;
-const ip_pattern = /^[0-9a-fA-F.:]{1,45}$/;
 
 function first(value: string | string[] | undefined): string {
     return ((Array.isArray(value) ? value[0] : value) ?? "").trim();
@@ -105,7 +92,6 @@ function first(value: string | string[] | undefined): string {
 
 export function parse_security_log_filter(params: Record<string, string | string[] | undefined>): security_log_filter {
     const severity = first(params.severity);
-    const ip = first(params.ip);
     let from: string | null = date_pattern.test(first(params.from)) ? first(params.from) : null;
     let to: string | null = date_pattern.test(first(params.to)) ? first(params.to) : null;
     if (from && to && from > to) [from, to] = [to, from];
@@ -113,7 +99,7 @@ export function parse_security_log_filter(params: Record<string, string | string
 
     return {
         severity: (security_severities as readonly string[]).includes(severity) ? (severity as security_severity) : null,
-        ip: ip_pattern.test(ip) ? ip : null,
+        q: first(params.q).slice(0, 100),
         from,
         to,
         page: Number.isInteger(page) && page > 0 ? page : 1,
@@ -121,9 +107,10 @@ export function parse_security_log_filter(params: Record<string, string | string
 }
 
 export function filter_security_logs(entries: security_log_entry[], filter: security_log_filter): security_log_entry[] {
+    const q = filter.q.toLowerCase();
     return entries.filter((entry) => {
         if (filter.severity && entry.severity !== filter.severity) return false;
-        if (filter.ip && !entry.ip.toLowerCase().includes(filter.ip.toLowerCase())) return false;
+        if (q && ![entry.event, entry.account, entry.ip, entry.result].some((text) => text.toLowerCase().includes(q))) return false;
         const date = manila_date(entry.at);
         if (filter.from && date < filter.from) return false;
         if (filter.to && date > filter.to) return false;
@@ -131,21 +118,25 @@ export function filter_security_logs(entries: security_log_entry[], filter: secu
     });
 }
 
-export type security_log_stats = { failed_sign_ins: number; lockouts: number; unauthorized: number; repeated_sources: number };
+export type security_log_stats = {
+    failed_sign_ins: number;
+    most_from_one_account: number;
+    blocked_attempts: number;
+    locked_accounts: number;
+    successful_sign_ins: number;
+};
 
-// The summary cards, all for the last 24 hours. Repeated sources counts accounts and IPs with a flagged run.
+// The four cards from the Figma frame, for the last 24 hours. Locked accounts counts locks in force now.
 export function security_log_stats(entries: security_log_entry[], now = Date.now()): security_log_stats {
     const recent = entries.filter((entry) => entry.at > now - 24 * 3_600_000 && entry.at <= now);
-    const sources = new Set<string>();
-    for (const entry of recent) {
-        if (entry.repeated_by.account) sources.add(`account:${(entry.email ?? entry.account).toLowerCase()}`);
-        if (entry.repeated_by.ip) sources.add(`ip:${entry.ip}`);
-    }
+    const failures = recent.filter((entry) => failed_kinds.includes(entry.kind));
+    const per_account = Map.groupBy(failures, (entry) => entry.account);
     return {
-        failed_sign_ins: recent.filter((entry) => entry.event === "failed_sign_in").length,
-        lockouts: recent.filter((entry) => entry.event === "lockout").length,
-        unauthorized: recent.filter((entry) => entry.event === "unauthorized_access").length,
-        repeated_sources: sources.size,
+        failed_sign_ins: failures.length,
+        most_from_one_account: Math.max(0, ...[...per_account.values()].map((group) => group.length)),
+        blocked_attempts: recent.filter((entry) => entry.result === "Blocked" || entry.result === "Account locked").length,
+        locked_accounts: count_locked_accounts(now),
+        successful_sign_ins: recent.filter((entry) => entry.kind === "signed_in").length,
     };
 }
 

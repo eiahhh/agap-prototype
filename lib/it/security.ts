@@ -42,7 +42,8 @@ const watched_changes: Partial<Record<system_activity_kind, string>> = {
 
 export function get_security_overview(now = Date.now(), limit = 6): security_overview {
     const recent = list_all_activity().filter((entry) => entry.at > now - day && entry.at <= now);
-    const failures = recent.filter((entry) => entry.kind === "sign_in_failed");
+    // A lockout is the attempt that tripped the lock, so it counts as a failure too.
+    const failures = recent.filter((entry) => entry.kind === "sign_in_failed" || entry.kind === "account_locked");
 
     return {
         now,

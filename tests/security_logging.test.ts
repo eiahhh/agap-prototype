@@ -13,7 +13,9 @@ import { NextRequest } from "next/server";
 import { login } from "@/app/login/actions";
 import { request_password_reset } from "@/app/forgot-password/actions";
 import { clear_system_activity, list_all_activity } from "@/lib/admin/system_activity";
+import { reset_user_password } from "@/lib/admin/user_management";
 import { ip_from_headers } from "@/lib/auth/client_ip";
+import { find_user_by_email, reset_users } from "@/lib/auth/demo_users";
 import { lockout_attempts, lockout_duration_ms, locked_until, record_failed_attempt, reset_lockouts } from "@/lib/auth/lockout";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { proxy } from "@/proxy";
@@ -57,14 +59,14 @@ describe("security logging: failed sign-ins and lockouts", () => {
         ]);
     });
 
-    it(`locks the account after ${lockout_attempts} failures and logs the lockout`, async () => {
+    it(`locks the account on failure ${lockout_attempts} and logs that attempt once, as the lockout`, async () => {
         for (let attempt = 1; attempt < lockout_attempts; attempt++) {
             expect((await fail_sign_in()).form_error).toBe("Incorrect email or password.");
         }
         const state = await fail_sign_in();
 
         expect(state.form_error).toMatch(/^Too many failed attempts\. Try again in 15 minutes\.$/);
-        expect(kinds().filter((kind) => kind === "account_locked")).toHaveLength(1);
+        expect(kinds()).toEqual([...Array(lockout_attempts - 1).fill("sign_in_failed"), "account_locked"]);
         expect(list_all_activity().at(-1)).toMatchObject({ kind: "account_locked", actor: admin.email, ip: "203.0.113.7" });
     });
 
@@ -84,6 +86,17 @@ describe("security logging: failed sign-ins and lockouts", () => {
 
         expect((await fail_sign_in()).form_error).toBe("Incorrect email or password.");
         expect(list_all_activity().find((entry) => entry.kind === "signed_in")?.ip).toBe("203.0.113.7");
+    });
+
+    it("unlocks the account when an administrator resets its password", async () => {
+        for (let attempt = 0; attempt < lockout_attempts; attempt++) await fail_sign_in("it@cdrrmo.gov.ph");
+        expect(locked_until("it@cdrrmo.gov.ph")).not.toBeNull();
+
+        const it_staff = find_user_by_email("it@cdrrmo.gov.ph")!;
+        expect(reset_user_password(it_staff.id, "u_admin").ok).toBe(true);
+
+        expect(locked_until("it@cdrrmo.gov.ph")).toBeNull();
+        reset_users();
     });
 
     it("lifts the lock once it has run out", () => {
