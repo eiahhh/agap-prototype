@@ -3,7 +3,7 @@
 
 import { record_activity } from "@/lib/admin/system_activity";
 import { find_user_by_id } from "@/lib/auth/demo_users";
-import { create_backup, find_backup, format_backup_size, restore_backup } from "./backups";
+import { backup_health, create_backup, find_backup, format_backup_size, list_backups, restore_backup } from "./backups";
 import { get_maintenance, maintenance_message_max, set_maintenance } from "./maintenance";
 
 // "Dec 8, 2:00 AM", Manila time.
@@ -68,4 +68,9 @@ export function restore_from_backup(backup_id: string, actor_id: string, now = D
     const actor = actor_name(actor_id);
     record_activity({ kind: "backup_restored", actor, actor_id, detail: `${backup.id} · from ${format_backup_time(backup.created_at)}` }, now);
     return { ok: true, notice: `Restored the backup from ${format_backup_time(backup.created_at)}` };
+}
+
+// Everything the Maintenance page shows, read at one moment.
+export function get_maintenance_view(now = Date.now()) {
+    return { now, maintenance: get_maintenance(), backups: list_backups(), health: backup_health(now) };
 }
