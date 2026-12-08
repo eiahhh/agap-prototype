@@ -1,8 +1,9 @@
 // Automated pubmats: a ready-to-post image for each class suspension notice, made from the notice
-// itself so nobody has to lay one out by hand. There is no Figma frame for it, so it follows the
-// AGAP colours and type. Rendered to PNG by app/dashboard/announcements/[id]/pubmat/route.tsx.
+// itself so nobody has to lay one out by hand. The layout follows the city's own suspension posts:
+// seal, "Face-to-face classes in … are", a large SUSPENDED, the date, then the details.
+// Rendered to PNG by app/dashboard/announcements/[id]/pubmat/route.tsx.
 
-import { advisory_level_labels, is_archived, type advisory, type advisory_level } from "./advisories";
+import { is_archived, type advisory, type advisory_level } from "./advisories";
 
 export const pubmat_sizes = {
     post: { width: 1080, height: 1080, label: "Post (1080 × 1080)" },
@@ -17,30 +18,38 @@ export function is_pubmat_size(value: unknown): value is pubmat_size {
 // Longest message each size shows in full; longer ones are cut at a word with "…".
 export const pubmat_message_limits: Record<pubmat_size, number> = { post: 260, story: 520 };
 
-// Each level band gets its own accent, so a college-only notice doesn't read like a citywide one.
-export const pubmat_level_accents: Record<advisory_level, string> = {
-    all: "#a84343", // danger red: every level is suspended
-    preschool_to_high_school: "#c2691b",
-    preschool_to_elementary: "#a56a13", // warn amber
-    college: "#2f5f8f",
+// How each level reads in the lead line: "Face-to-face classes in ALL LEVELS (PUBLIC AND PRIVATE) are".
+export const pubmat_level_phrases: Record<advisory_level, string> = {
+    all: "all levels (public and private)",
+    preschool_to_high_school: "preschool to senior high school",
+    preschool_to_elementary: "preschool to elementary",
+    college: "college and graduate school",
 };
+
+export const pubmat_issuer = "CDRRMO · City of Imus";
 
 export type pubmat_stage = "final" | "draft";
 
 export type pubmat_content = {
     stage: pubmat_stage; // drafts carry a "Draft · not for posting" band
-    eyebrow: string;
-    title: string;
-    levels: string;
-    accent: string;
-    coverage: string;
+    title: string; // for the image's alt text
+    levels: string; // "ALL LEVELS (PUBLIC AND PRIVATE)"
+    place: string; // "citywide" or "in Barangays Alapan I-A, Bucandala I"
+    date: string; // "10 SEPTEMBER 2026, THURSDAY", the day it applies
     message: string;
-    issued: string; // "Issued Dec 9, 2026 · 5:00 AM"
+    issued: string; // "Issued Dec 9, 2026, 5:00 AM"
     is_updated: boolean;
-    source: string;
+    issuer: string;
 };
 
 const issued_format = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
+const day_format = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Manila" });
+const weekday_format = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "Asia/Manila" });
+
+// "10 SEPTEMBER 2026, THURSDAY" in Manila time.
+export function pubmat_date(at: number): string {
+    return `${day_format.format(at)}, ${weekday_format.format(at)}`.toUpperCase();
+}
 
 // Which notices get a pubmat: published ones (final) and ones still in review (draft preview).
 // Cancelled and archived notices don't, so an outdated image can't be downloaded and reposted.
@@ -62,17 +71,18 @@ export function pubmat_content(item: advisory, size: pubmat_size): pubmat_conten
     if (!stage) return null;
     const issued_at = item.last_sent_at ?? item.published_at ?? item.scheduled_for ?? item.updated_at;
     const issued_label = stage === "final" ? "Issued" : item.status === "scheduled" ? "Scheduled for" : "Drafted";
+    const coverage = item.coverage.trim();
     return {
         stage,
-        eyebrow: "Class suspension advisory",
-        title: fit_text(item.title, size === "post" ? 90 : 120),
-        levels: advisory_level_labels[item.level],
-        accent: pubmat_level_accents[item.level],
-        coverage: fit_text(item.coverage, 80),
+        title: item.title,
+        levels: pubmat_level_phrases[item.level].toUpperCase(),
+        place: !coverage || /^citywide$/i.test(coverage) ? "citywide" : `in ${fit_text(coverage, 70)}`,
+        // The notice has no separate "effective date", so this is the day it goes out.
+        date: pubmat_date(item.scheduled_for ?? item.published_at ?? item.updated_at),
         message: fit_text(item.message, pubmat_message_limits[size]),
         issued: `${issued_label} ${issued_format.format(issued_at)}`,
         is_updated: (item.revisions?.length ?? 0) > 0,
-        source: "CDRRMO Dasmariñas City",
+        issuer: pubmat_issuer,
     };
 }
 

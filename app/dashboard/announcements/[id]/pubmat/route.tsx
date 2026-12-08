@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { Pubmat_image } from "@/components/cdrrmo/pubmat_image";
@@ -7,6 +9,13 @@ import { get_session } from "@/lib/auth/session";
 import { find_session_user } from "@/lib/auth/session_user";
 import { find_advisory } from "@/lib/cdrrmo/advisories";
 import { is_pubmat_size, pubmat_content, pubmat_filename, pubmat_sizes } from "@/lib/cdrrmo/pubmat";
+
+// The City of Imus seal, read once and reused.
+let seal_src: Promise<string> | null = null;
+function load_seal(): Promise<string> {
+    seal_src ??= readFile(join(process.cwd(), "public/pubmat/imus_seal.png")).then((bytes) => `data:image/png;base64,${bytes.toString("base64")}`);
+    return seal_src;
+}
 
 // The pubmat PNG for one notice: ?size=post|story, and &download=1 to save it as a file.
 // The proxy already checks the route; this checks again because route handlers can be called directly.
@@ -36,7 +45,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/dashb
         });
     }
 
-    return new ImageResponse(<Pubmat_image content={content} size={size} />, {
+    return new ImageResponse(<Pubmat_image content={content} size={size} seal_src={await load_seal()} />, {
         width: pubmat_sizes[size].width,
         height: pubmat_sizes[size].height,
         headers: {

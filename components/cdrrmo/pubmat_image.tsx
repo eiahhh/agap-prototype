@@ -1,143 +1,152 @@
 // The pubmat artwork, rendered to PNG by next/og (Satori). Satori only supports flexbox and inline
 // styles, and every element with more than one child needs display: flex, so this doesn't use the
-// app's Tailwind classes. Colours are the AGAP tokens from app/globals.css.
+// app's Tailwind classes.
+//
+// Layout follows the city's suspension posts: seal, lead line, a large SUSPENDED, the date in a
+// white pill, the details, then the issuer. Only Geist Regular ships with next/og, so the heavy
+// lettering comes from a text stroke rather than a bold font.
 
 import type { pubmat_content, pubmat_size } from "@/lib/cdrrmo/pubmat";
 
-const color = {
-    green_900: "#164c31",
-    green_700: "#1b5e3b",
-    green_300: "#a7d7b0",
-    green_100: "#dff1e3",
-    ink: "#183d2b",
-    muted: "#68786d",
-    line: "#dce8df",
-    mist: "#f4f8f4",
-    danger: "#a84343",
-};
+const green_ink = "#0f3d22";
+const danger = "#a84343";
 
-// The AGAP mark (components/login/agap_logo.tsx): a rounded square turned 45° with three circles.
-// Drawn as an SVG because Satori doesn't rotate an element together with its children.
-const mark_svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 47 47"><g transform="rotate(45 15.5 15.5)" fill="${color.green_300}"><rect width="31" height="31" rx="15.2"/><circle cx="4" cy="15" r="10"/><circle cx="15" cy="4" r="10"/><circle cx="22" cy="22" r="10"/></g></svg>`;
-const mark_src = `data:image/svg+xml;base64,${Buffer.from(mark_svg).toString("base64")}`;
-
-function Logo_mark({ size }: { size: number }) {
-    // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser
-    return <img src={mark_src} width={size} height={size} alt="" />;
-}
-
-export function Pubmat_image({ content, size }: { content: pubmat_content; size: pubmat_size }) {
+export function Pubmat_image({ content, size, seal_src }: { content: pubmat_content; size: pubmat_size; seal_src: string }) {
     const is_story = size === "story";
-    const pad = is_story ? 88 : 72;
+    const k = is_story ? 1.12 : 1; // story text runs a little larger
     const is_draft = content.stage === "draft";
+    const seal = is_story ? 300 : is_draft ? 200 : 228;
+    const heavy = (px: number) => ({ WebkitTextStroke: `${px}px currentColor` }) as const;
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: color.mist, color: color.ink, fontFamily: "Geist" }}>
-            {/* Header: AGAP brand and the issuing office */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: color.green_900, padding: `${is_story ? 64 : 44}px ${pad}px` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-                    <Logo_mark size={is_story ? 64 : 54} />
-                    <div style={{ display: "flex", flexDirection: "column" }}>
-                        <div style={{ fontSize: is_story ? 46 : 40, color: "white", letterSpacing: -1.5, lineHeight: 1.1 }}>AGAP</div>
-                        <div style={{ fontSize: is_story ? 21 : 18, color: color.green_300 }}>Alert &amp; Guidance Portal</div>
-                    </div>
-                </div>
-                <div style={{ display: "flex", fontSize: is_story ? 24 : 21, color: color.green_300, textAlign: "right" }}>{content.source}</div>
-            </div>
-
-            {/* Level accent strip */}
-            <div style={{ display: "flex", height: 14, background: content.accent }} />
-
+        <div
+            style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                width: "100%",
+                height: "100%",
+                color: "white",
+                fontFamily: "Geist",
+                backgroundColor: "#2f7a3c",
+                backgroundImage:
+                    "radial-gradient(circle at 85% 8%, rgba(160,230,150,0.55) 0%, rgba(160,230,150,0) 45%), " +
+                    "radial-gradient(circle at 10% 95%, rgba(10,50,25,0.55) 0%, rgba(10,50,25,0) 50%), " +
+                    "linear-gradient(160deg, #5fae5c 0%, #3b8a46 45%, #1d5a30 100%)",
+            }}
+        >
             {is_draft && (
                 <div
                     style={{
                         display: "flex",
                         justifyContent: "center",
-                        padding: "16px 0",
-                        background: color.danger,
-                        color: "white",
-                        fontSize: is_story ? 30 : 26,
+                        width: "100%",
+                        padding: "14px 0",
+                        background: danger,
+                        fontSize: 24 * k,
                         letterSpacing: 6,
+                        ...heavy(0.6),
                     }}
                 >
                     DRAFT · NOT FOR POSTING
                 </div>
             )}
 
-            {/* Body */}
             <div
                 style={{
                     display: "flex",
                     flexDirection: "column",
-                    flexGrow: 1,
+                    alignItems: "center",
                     justifyContent: is_story ? "center" : "flex-start",
-                    padding: `${is_story ? 40 : 58}px ${pad}px ${is_story ? 40 : 0}px`,
+                    flexGrow: 1,
+                    width: "100%",
+                    padding: `${is_draft ? 34 : 52}px 70px 0`,
                 }}
             >
-                <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-                    <div style={{ display: "flex", fontSize: is_story ? 28 : 24, letterSpacing: 5, color: content.accent }}>
-                        {content.eyebrow.toUpperCase()}
-                    </div>
-                    {content.is_updated && (
-                        <div style={{ display: "flex", fontSize: is_story ? 22 : 19, padding: "6px 16px", borderRadius: 999, background: "#fff6e4", color: "#a56a13" }}>
-                            UPDATED
-                        </div>
-                    )}
+                {/* City seal with a white ring */}
+                <div style={{ display: "flex", padding: 8, borderRadius: 999, background: "white", boxShadow: "0 10px 28px rgba(0,0,0,0.35)" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
+                    <img src={seal_src} width={seal} height={seal} alt="" />
                 </div>
 
-                <div style={{ display: "flex", marginTop: 22, fontSize: is_story ? 92 : 66, lineHeight: 1.08, letterSpacing: is_story ? -3 : -2.2, color: color.ink }}>
-                    {content.title}
-                </div>
-
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: is_story ? 48 : 32 }}>
-                    <div style={{ display: "flex", fontSize: is_story ? 30 : 25, padding: "12px 24px", borderRadius: 999, background: content.accent, color: "white" }}>
-                        {content.levels}
-                    </div>
-                    <div
-                        style={{
-                            display: "flex",
-                            fontSize: is_story ? 30 : 25,
-                            padding: "12px 24px",
-                            borderRadius: 999,
-                            background: color.green_100,
-                            color: color.green_700,
-                        }}
-                    >
-                        {content.coverage}
-                    </div>
-                </div>
-
+                {/* Lead line */}
                 <div
                     style={{
                         display: "flex",
-                        marginTop: is_story ? 64 : 38,
-                        paddingLeft: 28,
-                        borderLeft: `6px solid ${color.green_300}`,
-                        fontSize: is_story ? 40 : 30,
-                        lineHeight: 1.45,
-                        color: color.ink,
+                        flexWrap: "wrap",
+                        justifyContent: "center",
+                        marginTop: is_story ? 70 : 40,
+                        fontSize: 27 * k,
+                        lineHeight: 1.35,
+                        textAlign: "center",
+                        textShadow: "0 2px 6px rgba(0,0,0,0.3)",
+                    }}
+                >
+                    <span>Face-to-face classes in&nbsp;</span>
+                    <span style={heavy(0.9)}>{content.levels}</span>
+                    <span>&nbsp;{content.place} are</span>
+                </div>
+
+                {/* SUSPENDED */}
+                <div
+                    style={{
+                        display: "flex",
+                        marginTop: is_story ? 34 : 14,
+                        fontSize: 172, // same in both sizes: wider would clip the story
+                        lineHeight: 1,
+                        letterSpacing: -2,
+                        transform: "scaleY(1.32)",
+                        color: "white",
+                        textShadow: "0 3px 0 #d7ead7, 0 6px 0 #a9cfaa, 0 14px 26px rgba(0,0,0,0.45)",
+                        ...heavy(7),
+                    }}
+                >
+                    SUSPENDED
+                </div>
+
+                {/* Date pill */}
+                <div
+                    style={{
+                        display: "flex",
+                        marginTop: is_story ? 74 : 50,
+                        padding: `${14 * k}px ${46 * k}px`,
+                        borderRadius: 999,
+                        background: "white",
+                        color: green_ink,
+                        fontSize: 40 * k,
+                        letterSpacing: 0.5,
+                        boxShadow: "0 0 40px rgba(255,255,255,0.45), 0 10px 22px rgba(0,0,0,0.3)",
+                        ...heavy(1.6),
+                    }}
+                >
+                    {content.date}
+                </div>
+
+                {/* Details */}
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "center",
+                        marginTop: is_story ? 70 : 38,
+                        fontSize: 27 * k,
+                        lineHeight: 1.42,
+                        textAlign: "center",
+                        textShadow: "0 2px 6px rgba(0,0,0,0.3)",
                     }}
                 >
                     {content.message}
                 </div>
             </div>
 
-            {/* Footer: when it was issued and where to check it */}
-            <div
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    margin: `0 ${pad}px`,
-                    padding: `${is_story ? 36 : 28}px 0 ${is_story ? 72 : 46}px`,
-                    borderTop: `2px solid ${color.line}`,
-                    fontSize: is_story ? 25 : 21,
-                    color: color.muted,
-                }}
-            >
-                <div style={{ display: "flex" }}>{content.issued}</div>
-                <div style={{ display: "flex", color: is_draft ? color.danger : color.green_700 }}>
-                    {is_draft ? "Awaiting review in AGAP" : "Reviewed and approved through AGAP"}
+            {/* Issuer */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: `${is_story ? 40 : 24}px 70px ${is_story ? 80 : 40}px` }}>
+                <div style={{ display: "flex", fontSize: 40 * k, letterSpacing: 1, textShadow: "0 3px 8px rgba(0,0,0,0.35)", ...heavy(1.4) }}>
+                    {content.issuer.toUpperCase()}
+                </div>
+                <div style={{ display: "flex", gap: 14, marginTop: 8, fontSize: 18 * k, color: "rgba(255,255,255,0.85)" }}>
+                    <span>{content.issued}</span>
+                    <span>·</span>
+                    <span>{is_draft ? "Awaiting review in AGAP" : content.is_updated ? "Updated · approved through AGAP" : "Reviewed and approved through AGAP"}</span>
                 </div>
             </div>
         </div>
