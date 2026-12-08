@@ -31,6 +31,7 @@ const kind_dot_class: Record<system_activity_kind, string> = {
     maintenance_message_updated: "bg-agap-500",
     backup_created: "bg-agap-700",
     backup_restored: "bg-agap-warn",
+    pubmat_downloaded: "bg-agap-500",
     announcement_published: "bg-agap-700",
     announcement_cancelled: "bg-red-500",
     announcement_approved: "bg-agap-500",
