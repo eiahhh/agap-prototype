@@ -184,3 +184,33 @@ Maintenance mode, backups and restores for IT Staff at `/dashboard/maintenance`.
 - Backups are kept in memory and clear when the server restarts, along with the data they copy.
 - The Figma file has no maintenance screen frame, so it uses the layout of the 403 and 404 pages.
 - Branch: `maintenance`.
+
+## Automated pubmats
+
+Every class suspension notice gets a ready-to-post image (pubmat), made from the notice itself, on its page at `/dashboard/announcements/[id]`.
+
+**What's on it**
+- AGAP and CDRRMO Dasmariñas City branding, "Class suspension advisory", the title, the levels and coverage, the message, and when it was issued.
+- Each level has its own accent colour: red for all levels, orange for preschool to senior high, amber for preschool to elementary, blue for college.
+- Notices updated after publishing carry an "Updated" tag. Long titles and messages are cut at a word with "…" so they always fit.
+
+**Sizes**
+- Post: 1080 × 1080 (Facebook and Instagram feed).
+- Story: 1080 × 1920.
+
+**When**
+- Published notices: "Ready to post", with a note that it's reviewed and approved through AGAP.
+- Drafts and scheduled notices: a preview with a "Draft · not for posting" band, so an unapproved image can't pass for a real one.
+- Cancelled and archived notices: no pubmat, so an outdated image can't be downloaded and reposted.
+- It's made fresh from the notice each time, so it always matches the latest version.
+
+**How**
+- Rendered to PNG on the server with `next/og` (`app/dashboard/announcements/[id]/pubmat/route.tsx`, `?size=post|story`, `&download=1` to save). It needs the "Draft announcements" permission, like the announcement pages.
+- Downloads are logged in System Activity under Records ("Pubmat for … downloaded").
+- Nothing is posted automatically. CDRRMO staff download the image and post it themselves.
+
+**Notes**
+- There is no Figma frame for pubmats, so the design follows the AGAP colours and the app's header.
+- It uses the Geist font bundled with `next/og`. Adding Poppins `.ttf` files would match the app's font exactly.
+- The announcement list moved onto `globalThis`, like the other shared stores. Route handlers load their own copy of the module, so the pubmat route (and the CSV exports) couldn't see announcements created in the app.
+- Branch: `pubmat`.
