@@ -36,8 +36,10 @@ const events: Partial<Record<system_activity_kind, { event: string; severity: se
 const failed_kinds: system_activity_kind[] = ["sign_in_failed", "account_locked"];
 
 // Keeps the network and hides the host: 112.205.14.9 → 112.205.xx.xx, 2001:db8:1::5 → 2001:db8:xxxx.
-export function mask_ip(ip: string): string {
+export function mask_ip(raw: string): string {
+    const ip = raw.replace(/^::ffff:/i, ""); // IPv4 written as IPv6
     if (!ip || ip === unknown_ip) return "Unknown";
+    if (ip === "::1" || ip.startsWith("127.")) return "This computer"; // local development
     const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
     if (v4) return `${v4[1]}.${v4[2]}.xx.xx`;
     if (ip.includes(":")) return `${ip.split(":").filter(Boolean).slice(0, 2).join(":") || ""}:xxxx`;
@@ -79,7 +81,11 @@ export function list_security_logs(): security_log_entry[] {
     flag_repeats(entries);
     return entries
         .sort((a, b) => b.at - a.at || b.id - a.id)
-        .map(({ raw_ip: _raw_ip, ...entry }) => entry);
+        .map((entry) => {
+            const { raw_ip, ...shown } = entry;
+            void raw_ip; // never leaves the server: the page only gets the masked address
+            return shown;
+        });
 }
 
 export const security_logs_per_page = 25;

@@ -52,6 +52,9 @@ describe("security logs: entries", () => {
         expect(mask_ip("2001:db8:1::5")).toBe("2001:db8:xxxx");
         expect(mask_ip("unknown")).toBe("Unknown");
         expect(mask_ip("not-an-ip")).toBe("Unknown");
+        expect(mask_ip("::ffff:112.205.14.9")).toBe("112.205.xx.xx");
+        expect(mask_ip("::1")).toBe("This computer");
+        expect(mask_ip("127.0.0.1")).toBe("This computer");
     });
 });
 
