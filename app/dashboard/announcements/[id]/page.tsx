@@ -6,6 +6,7 @@ import { Archive_button } from "@/components/announcements/archive_button";
 import { primary_button_class } from "@/components/auth/form_styles";
 import { Review_badge } from "@/components/reviews/review_badge";
 import { Advisory_action_buttons } from "@/components/cdrrmo/advisory_action_buttons";
+import { Pubmat_panel } from "@/components/cdrrmo/pubmat_panel";
 import { Delivery_cell, delivery_status_badge_class } from "@/components/cdrrmo/recent_announcements";
 import { require_permission } from "@/lib/auth/current_user";
 import { has_permission } from "@/lib/auth/permissions";
@@ -121,6 +122,8 @@ async function Announcement({ params }: { params: Promise<{ id: string }> }) {
                     </Link>
                 )}
             </div>
+
+            <Pubmat_panel item={item} />
 
             {deliveries.length > 0 && (
                 <section aria-labelledby="delivery-heading" className="mt-8">
