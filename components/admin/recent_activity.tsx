@@ -20,6 +20,8 @@ const kind_dot_class: Record<system_activity_kind, string> = {
     user_approved: "bg-agap-700",
     permissions_updated: "bg-amber-500",
     sign_in_failed: "bg-red-500",
+    account_locked: "bg-red-500",
+    unauthorized_access: "bg-orange-500",
     announcement_published: "bg-agap-700",
     announcement_cancelled: "bg-red-500",
     announcement_approved: "bg-agap-500",

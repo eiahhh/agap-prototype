@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ redirect: redirect_mock }));
 
 import { login, logout } from "@/app/login/actions";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
+import { reset_lockouts } from "@/lib/auth/lockout";
 import { make_form_data } from "./helpers/mock_next";
 
 const day_ms = 24 * 60 * 60 * 1000;
@@ -19,6 +20,7 @@ const day_ms = 24 * 60 * 60 * 1000;
 beforeEach(() => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
+    reset_lockouts();
 });
 
 function expect_not_signed_in() {

@@ -16,7 +16,7 @@ const password_reset_requests: password_reset_request[] = [];
 
 // Returns false when this email already has a pending request.
 // Callers should not reveal that to the visitor, so emails can't be probed.
-export function submit_password_reset_request(input: { email: string; employee_id: string }): boolean {
+export function submit_password_reset_request(input: { email: string; employee_id: string }, ip?: string): boolean {
     const email = input.email.trim().toLowerCase();
     const is_pending = password_reset_requests.some((request) => request.email === email);
     if (is_pending) return false;
@@ -28,7 +28,7 @@ export function submit_password_reset_request(input: { email: string; employee_i
         status: "pending",
         created_at: Date.now(),
     });
-    record_activity({ kind: "password_reset_requested", actor: email });
+    record_activity({ kind: "password_reset_requested", actor: email, ip });
     return true;
 }
 
