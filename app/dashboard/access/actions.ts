@@ -26,20 +26,20 @@ function to_state(result: access_result): access_action_state {
 export async function revoke_session_action(session_id: string): Promise<access_action_state> {
     const staff = await require_permission("system.logs");
     const current = await get_session();
-    return to_state(revoke_session(session_id, staff.id, current?.session_id ?? null));
+    return to_state(await revoke_session(session_id, staff.id, current?.session_id ?? null));
 }
 
 export async function lock_account_action(user_id: string): Promise<access_action_state> {
     const staff = await require_permission("system.logs");
-    return to_state(lock_account(user_id, staff.id));
+    return to_state(await lock_account(user_id, staff.id));
 }
 
 export async function unlock_account_action(user_id: string): Promise<access_action_state> {
     const staff = await require_permission("system.logs");
-    return to_state(unlock_account(user_id, staff.id));
+    return to_state(await unlock_account(user_id, staff.id));
 }
 
 export async function decide_access_request_action(request_id: number, approve: boolean): Promise<access_action_state> {
     const staff = await require_permission("system.logs");
-    return to_state(decide_access_request(request_id, approve, staff.id));
+    return to_state(await decide_access_request(request_id, approve, staff.id));
 }

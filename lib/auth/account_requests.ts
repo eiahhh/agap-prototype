@@ -1,12 +1,10 @@
-// PROTOTYPE ONLY: account requests are kept in server memory and are lost on restart.
-// Replace with a real database table (and an admin approval screen) before production.
+// Account requests from the public Register page, stored in the account_requests table.
+// Approving one creates the account, active, with the password the person chose.
 
-import { randomBytes, randomUUID, scrypt } from "node:crypto";
-import { promisify } from "node:util";
 import { record_activity } from "@/lib/admin/system_activity";
+import { db, to_ms, to_ms_or_undefined, to_timestamp, type db_row } from "@/lib/db/client";
 import { find_user_by_email, find_user_by_id, role_labels, type user_role } from "./demo_users";
-
-const scrypt_async = promisify(scrypt) as (password: string, salt: Buffer, key_length: number) => Promise<Buffer>;
+import { hash_password } from "./passwords";
 
 // Super Admin access is granted internally, so it can't be requested from the public form.
 export const requestable_roles = ["cdrrmo", "it_staff"] as const satisfies readonly user_role[];
@@ -20,7 +18,6 @@ export type account_request = {
     email: string;
     role: requestable_role;
     employee_id: string;
-    password_hash: string; // "salt:hash", both hex
     status: account_request_status;
     created_at: number;
     reviewed_at?: number;
@@ -30,12 +27,22 @@ export type account_request = {
 export type account_request_status = "pending" | "approved" | "rejected";
 export type review_decision = Exclude<account_request_status, "pending">;
 
-const account_requests: account_request[] = [];
+const columns = "id, full_name, email, role, employee_id, status, created_at, reviewed_at, reviewed_by";
 
-async function hash_password(password: string): Promise<string> {
-    const salt = randomBytes(16);
-    const hash = await scrypt_async(password, salt, 64);
-    return `${salt.toString("hex")}:${hash.toString("hex")}`;
+function from_row(row: db_row): account_request {
+    const request: account_request = {
+        id: String(row.id),
+        full_name: String(row.full_name),
+        email: String(row.email),
+        role: row.role as requestable_role,
+        employee_id: String(row.employee_id),
+        status: row.status as account_request_status,
+        created_at: to_ms(row.created_at),
+    };
+    const reviewed_at = to_ms_or_undefined(row.reviewed_at);
+    if (reviewed_at !== undefined) request.reviewed_at = reviewed_at;
+    if (row.reviewed_by !== null && row.reviewed_by !== undefined) request.reviewed_by = String(row.reviewed_by);
+    return request;
 }
 
 export function is_requestable_role(value: string): value is requestable_role {
@@ -54,61 +61,69 @@ export async function submit_account_request(input: {
     const email = input.email.trim().toLowerCase();
     // Hash before the duplicate check so both paths take the same time.
     const password_hash = await hash_password(input.password);
-    const is_taken = find_user_by_email(email) !== null || account_requests.some((request) => request.email === email);
-    if (is_taken) return false;
+    if (await find_user_by_email(email)) return false;
+    const [existing] = await db().query("select 1 from account_requests where email = $1 and status = 'pending'", [email]);
+    if (existing) return false;
 
-    account_requests.push({
-        id: randomUUID(),
-        full_name: input.full_name,
-        email,
-        role: input.role,
-        employee_id: input.employee_id,
-        password_hash,
-        status: "pending",
-        created_at: Date.now(),
-    });
-    record_activity({ kind: "account_requested", actor: input.full_name, detail: role_labels[input.role] });
+    await db().query(
+        "insert into account_requests (full_name, email, role, employee_id, password_hash, created_at) values ($1, $2, $3, $4, $5, $6)",
+        [input.full_name, email, input.role, input.employee_id, password_hash, to_timestamp(Date.now())],
+    );
+    await record_activity({ kind: "account_requested", actor: input.full_name, detail: role_labels[input.role] });
     return true;
 }
 
-export function list_account_requests(): readonly account_request[] {
-    return account_requests;
+export async function list_account_requests(): Promise<account_request[]> {
+    return (await db().query(`select ${columns} from account_requests order by created_at, id`)).map(from_row);
 }
 
 // Oldest first, so requests are reviewed in the order they came in.
-export function list_pending_account_requests(): account_request[] {
-    return account_requests
-        .filter((request) => request.status === "pending")
-        .sort((first, second) => first.created_at - second.created_at);
+export async function list_pending_account_requests(): Promise<account_request[]> {
+    return (await db().query(`select ${columns} from account_requests where status = 'pending' order by created_at, id`)).map(from_row);
 }
 
 // Newest first, any status, for the dashboard's recent requests list.
-export function list_recent_account_requests(limit: number): account_request[] {
-    return [...account_requests]
-        .reverse()
-        .sort((first, second) => second.created_at - first.created_at)
-        .slice(0, limit);
+export async function list_recent_account_requests(limit: number): Promise<account_request[]> {
+    return (await db().query(`select ${columns} from account_requests order by created_at desc limit $1`, [limit])).map(from_row);
 }
 
 // Marks a pending request as approved or rejected. Returns false when the id is unknown
 // or the request was already reviewed, so a decision can't be changed after the fact.
-export function review_account_request(request_id: string, decision: review_decision, reviewer_id: string): boolean {
-    const request = account_requests.find((candidate) => candidate.id === request_id);
-    if (!request || request.status !== "pending") return false;
+// Approving creates the account (active) in the same transaction; if the email has been taken
+// since the request came in, nothing changes and it returns false.
+export async function review_account_request(request_id: string, decision: review_decision, reviewer_id: string): Promise<boolean> {
+    if (!/^[0-9a-f-]{36}$/i.test(request_id)) return false;
+    const now = Date.now();
+    const reviewed = await db().transaction(async (tx) => {
+        const [row] = await tx.query(
+            `update account_requests set status = $2, reviewed_at = $3, reviewed_by = $4
+             where id = $1 and status = 'pending'
+             returning ${columns}, password_hash`,
+            [request_id, decision, to_timestamp(now), reviewer_id],
+        );
+        if (!row) return null;
+        if (decision === "approved") {
+            const [created] = await tx.query(
+                `insert into users (id, email, password_hash, name, role, employee_id, status, created_at)
+                 values ($1, $2, $3, $4, $5, $6, 'active', $7) on conflict (email) do nothing returning id`,
+                [`u_${crypto.randomUUID()}`, row.email, row.password_hash, row.full_name, row.role, row.employee_id, to_timestamp(now)],
+            );
+            if (!created) throw new email_taken();
+        }
+        return from_row(row);
+    }).catch((error) => {
+        if (error instanceof email_taken) return null;
+        throw error;
+    });
+    if (!reviewed) return false;
 
-    request.status = decision;
-    request.reviewed_at = Date.now();
-    request.reviewed_by = reviewer_id;
-    record_activity({
+    await record_activity({
         kind: decision === "approved" ? "account_approved" : "account_rejected",
-        actor: find_user_by_id(reviewer_id)?.name ?? "Super Admin",
+        actor: (await find_user_by_id(reviewer_id))?.name ?? "Super Admin",
         actor_id: reviewer_id,
-        detail: request.full_name,
+        detail: reviewed.full_name,
     });
     return true;
 }
 
-// Test helper.
-export function clear_account_requests() {
-    account_requests.length = 0;
-}
+class email_taken extends Error {}

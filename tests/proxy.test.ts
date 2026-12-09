@@ -56,7 +56,7 @@ describe("proxy", () => {
         expect(redirect_target(response)).toBe("/login");
     });
 
-    it("runs on the forgot password page", () => {
+    it("runs on the forgot password page", async () => {
         expect(config.matcher).toContain("/forgot-password");
     });
 
@@ -72,7 +72,7 @@ describe("proxy", () => {
         expect(redirect_target(response)).toBe("/dashboard");
     });
 
-    it("runs on the register page", () => {
+    it("runs on the register page", async () => {
         expect(config.matcher).toContain("/register");
     });
 

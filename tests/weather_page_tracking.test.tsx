@@ -13,10 +13,9 @@ const base_station: station_reading = {
     rainfall_mm_per_hr: 0,
     rainfall_last_24h_mm: 0,
     water_level_m: 1,
-    alert_level_m: 3,
-};
+    alert_level_m: 3 };
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -34,7 +33,7 @@ describe("station_status", () => {
 });
 
 describe("hourly outlook", () => {
-    it("covers the next 24 hours with chances between 0 and 100%", () => {
+    it("covers the next 24 hours with chances between 0 and 100%", async () => {
         const outlook = get_hourly_outlook();
 
         expect(outlook.map((hour) => hour.hour_offset)).toEqual(Array.from({ length: 24 }, (_, index) => index + 1));
@@ -44,7 +43,7 @@ describe("hourly outlook", () => {
         }
     });
 
-    it("names the peak hour and draws one bar per hour", () => {
+    it("names the peak hour and draws one bar per hour", async () => {
         render(<Hourly_outlook outlook={get_hourly_outlook()} now={now} />);
 
         // The sample peak is 13 mm/hr two hours out, at 12 NN in Manila.
@@ -68,7 +67,7 @@ describe("nice_ceiling", () => {
 });
 
 describe("Bar_chart", () => {
-    it("has a data table with every value", () => {
+    it("has a data table with every value", async () => {
         render(
             <Bar_chart
                 title="Rain"
@@ -89,7 +88,7 @@ describe("Bar_chart", () => {
 });
 
 describe("Station_readings", () => {
-    it("lists critical stations first with their status and river level", () => {
+    it("lists critical stations first with their status and river level", async () => {
         render(<Station_readings readings={get_station_readings()} />);
 
         const rows = screen.getAllByRole("row").slice(1);

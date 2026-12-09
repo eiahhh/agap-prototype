@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Advisory_action_buttons } from "@/components/cdrrmo/advisory_action_buttons";
-import { find_user_by_id } from "@/lib/auth/demo_users";
+import type { demo_user } from "@/lib/auth/demo_users";
 import { advisory_level_labels, advisory_status_labels, type advisory, type review_event } from "@/lib/cdrrmo/advisories";
 import { Review_badge } from "./review_badge";
 import { Review_decision_form } from "./review_decision_form";
@@ -20,13 +20,22 @@ const event_labels: Record<review_event["action"], string> = {
     reset: "Edited, so it needs review again",
 };
 
-function user_name(user_id: string): string {
-    return find_user_by_id(user_id)?.name ?? "Unknown user";
-}
 
 // One notice in the review queue: the full text the public will see, its review thread,
 // and what the signed-in officer can do with it.
-export function Review_card({ item, viewer_id, can_publish = true }: { item: advisory; viewer_id: string; can_publish?: boolean }) {
+// `users` puts names to the officers in the review thread.
+export function Review_card({
+    item,
+    viewer_id,
+    users,
+    can_publish = true,
+}: {
+    item: advisory;
+    viewer_id: string;
+    users: ReadonlyMap<string, demo_user>;
+    can_publish?: boolean;
+}) {
+    const user_name = (user_id: string) => users.get(user_id)?.name ?? "Unknown user";
     const review = item.review!;
     const is_own = review.submitted_by === viewer_id;
 

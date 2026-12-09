@@ -18,31 +18,30 @@ function make(extra: Partial<advisory>): advisory {
         status: "published",
         created_at: now,
         updated_at: now,
-        ...extra,
-    };
+        ...extra };
 }
 
-beforeEach(() => {
-    reset_advisories(now);
+beforeEach(async () => {
+    await reset_advisories(now);
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("weather history", () => {
-    it("uses Manila dates", () => {
+    it("uses Manila dates", async () => {
         // 11:30 PM UTC on Nov 25 is 7:30 AM on Nov 26 in Manila.
         expect(manila_date(Date.UTC(2026, 10, 25, 23, 30))).toBe("2026-11-26");
         expect(manila_day_start(now)).toBe(Date.UTC(2026, 10, 25, 16, 0));
     });
 
-    it("returns the same weather for the same day every time", () => {
+    it("returns the same weather for the same day every time", async () => {
         expect(weather_on(now - 3 * day, now)).toEqual(weather_on(now - 3 * day + 3_600_000, now));
         expect(get_weather_history(30, now)).toEqual(get_weather_history(30, now));
     });
 
-    it("lists days oldest first and ends with today's live reading", () => {
+    it("lists days oldest first and ends with today's live reading", async () => {
         const history = get_weather_history(7, now);
 
         expect(history).toHaveLength(7);
@@ -52,14 +51,14 @@ describe("weather history", () => {
 });
 
 describe("correlate_advisories", () => {
-    it("leaves out drafts and lists the rest newest first", () => {
-        const correlated = correlate_advisories(list_advisories(), now);
+    it("leaves out drafts and lists the rest newest first", async () => {
+        const correlated = correlate_advisories(await list_advisories(), now);
 
         expect(correlated.some((entry) => entry.advisory.status === "draft")).toBe(false);
         expect(correlated.map((entry) => entry.at)).toEqual([...correlated.map((entry) => entry.at)].sort((a, b) => b - a));
     });
 
-    it("checks each advisory against the weather on its day", () => {
+    it("checks each advisory against the weather on its day", async () => {
         const low_day = get_weather_history(30, now).find((entry) => entry.risk === "low")!;
         const items = [
             make({ title: "matched", published_at: now - 60_000 }),
@@ -75,16 +74,16 @@ describe("correlate_advisories", () => {
 });
 
 describe("missed_days", () => {
-    it("finds high-risk days with no published suspension", () => {
+    it("finds high-risk days with no published suspension", async () => {
         const history = get_weather_history(30, now);
-        const missed = missed_days(history, list_advisories(), now);
+        const missed = missed_days(history, await list_advisories(), now);
 
         // The sample data leaves the oldest high-risk day uncovered.
         const first_high = history.find((entry) => entry.risk === "high" || entry.risk === "critical")!;
         expect(missed.map((entry) => entry.date)).toEqual([first_high.date]);
     });
 
-    it("never counts today", () => {
+    it("never counts today", async () => {
         const history = get_weather_history(1, now).map((entry) => ({ ...entry, risk: "critical" as const }));
 
         expect(missed_days(history, [], now)).toEqual([]);
@@ -92,15 +91,15 @@ describe("missed_days", () => {
 });
 
 describe("recommend_advisory", () => {
-    it("asks for a suspension when risk is high and nothing is in place", () => {
+    it("asks for a suspension when risk is high and nothing is in place", async () => {
         expect(recommend_advisory("high", [], now)).toEqual({ recommendation: "issue", active: [] });
     });
 
-    it("keeps monitoring when risk is low or moderate", () => {
+    it("keeps monitoring when risk is low or moderate", async () => {
         expect(recommend_advisory("moderate", [], now).recommendation).toBe("monitor");
     });
 
-    it("counts advisories published today or scheduled as covering it", () => {
+    it("counts advisories published today or scheduled as covering it", async () => {
         const yesterday = make({ published_at: now - day });
         const today = make({ published_at: now - 60_000 });
 
@@ -113,7 +112,7 @@ describe("recommend_advisory", () => {
 });
 
 describe("Advisory_correlation widget", () => {
-    it("shows a New advisory button when a suspension is called for", () => {
+    it("shows a New advisory button when a suspension is called for", async () => {
         render(<Advisory_correlation risk="high" recommendation="issue" active_titles={[]} correlated={[]} missed={[]} />);
 
         expect(screen.getByText("Consider a class suspension")).toBeTruthy();
@@ -121,8 +120,8 @@ describe("Advisory_correlation widget", () => {
         expect(screen.getByText("Every high-risk day in the last 30 days had a suspension.")).toBeTruthy();
     });
 
-    it("lists the advisories in place, the correlation table and missed days", () => {
-        const advisories = list_advisories();
+    it("lists the advisories in place, the correlation table and missed days", async () => {
+        const advisories = await list_advisories();
         const { recommendation, active } = recommend_advisory("moderate", advisories, now);
         const correlated = correlate_advisories(advisories, now);
         render(

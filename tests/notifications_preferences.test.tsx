@@ -21,9 +21,7 @@ import {
     is_muted,
     list_inbox_notifications,
     muted_kinds,
-    reset_notification_preferences,
-    set_muted_kinds,
-} from "@/lib/cdrrmo/notification_preferences";
+    set_muted_kinds } from "@/lib/cdrrmo/notification_preferences";
 import { Notification_list } from "@/components/notifications/notification_list";
 import { group_by_day } from "@/lib/cdrrmo/notification_page";
 import { list_notifications, notification_kinds, reset_notifications } from "@/lib/cdrrmo/notifications";
@@ -42,34 +40,33 @@ function preferences_form(notify: string[]) {
     return form_data;
 }
 
-beforeEach(() => {
-    reset_notifications(now);
-    reset_notification_preferences();
+beforeEach(async () => {
+    await reset_notifications(now);
     cookie_jar.store.clear();
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("muting notification types", () => {
-    it("starts with nothing muted", () => {
-        expect(muted_kinds("u_cdrrmo")).toEqual([]);
-        expect(count_inbox_unread("u_cdrrmo")).toBe(3);
+    it("starts with nothing muted", async () => {
+        expect(await muted_kinds("u_cdrrmo")).toEqual([]);
+        expect(await count_inbox_unread("u_cdrrmo")).toBe(3);
     });
 
-    it("leaves muted types out of the unread badge and dashboard inbox, for that officer only", () => {
-        set_muted_kinds("u_cdrrmo", ["weather", "not-a-kind"]);
+    it("leaves muted types out of the unread badge and dashboard inbox, for that officer only", async () => {
+        await set_muted_kinds("u_cdrrmo", ["weather", "not-a-kind"]);
 
-        expect(muted_kinds("u_cdrrmo")).toEqual(["weather"]);
-        expect(is_muted("u_cdrrmo", "weather")).toBe(true);
-        expect(count_inbox_unread("u_cdrrmo")).toBe(2);
-        expect(list_inbox_notifications("u_cdrrmo", 10).some((item) => item.kind === "weather")).toBe(false);
-        expect(count_inbox_unread("u_cdrrmo_head")).toBe(3);
+        expect(await muted_kinds("u_cdrrmo")).toEqual(["weather"]);
+        expect(await is_muted("u_cdrrmo", "weather")).toBe(true);
+        expect(await count_inbox_unread("u_cdrrmo")).toBe(2);
+        expect((await list_inbox_notifications("u_cdrrmo", 10)).some((item) => item.kind === "weather")).toBe(false);
+        expect(await count_inbox_unread("u_cdrrmo_head")).toBe(3);
     });
 
-    it("limits the dashboard inbox", () => {
-        expect(list_inbox_notifications("u_cdrrmo", 2)).toHaveLength(2);
+    it("limits the dashboard inbox", async () => {
+        expect(await list_inbox_notifications("u_cdrrmo", 2)).toHaveLength(2);
     });
 });
 
@@ -80,7 +77,7 @@ describe("save_notification_preferences_action", () => {
         const state = await save_notification_preferences_action({}, preferences_form(["advisory", "delivery"]));
 
         expect(state.saved_at).toBeTypeOf("number");
-        expect(muted_kinds("u_cdrrmo")).toEqual(["weather", "system"]);
+        expect(await muted_kinds("u_cdrrmo")).toEqual(["weather", "system"]);
         expect(refresh_mock).toHaveBeenCalled();
     });
 
@@ -91,20 +88,20 @@ describe("save_notification_preferences_action", () => {
         await sign_in_as(user_id, role);
 
         await expect(save_notification_preferences_action({}, preferences_form([]))).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
-        expect(muted_kinds(user_id)).toEqual([]);
+        expect(await muted_kinds(user_id)).toEqual([]);
     });
 });
 
 describe("muted notifications on the page", () => {
-    it("are still listed, with a Muted tag", () => {
-        render(<Notification_list days={group_by_day(list_notifications("u_cdrrmo"), now)} empty_label="None" muted={["weather"]} />);
+    it("are still listed, with a Muted tag", async () => {
+        render(<Notification_list days={group_by_day(await list_notifications("u_cdrrmo"), now)} empty_label="None" muted={["weather"]} />);
 
-        expect(screen.getAllByText("· Muted")).toHaveLength(list_notifications("u_cdrrmo", { kind: "weather" }).length);
+        expect(screen.getAllByText("· Muted")).toHaveLength((await list_notifications("u_cdrrmo", { kind: "weather" })).length);
     });
 });
 
 describe("Notification_settings", () => {
-    it("checks the types that aren't muted", () => {
+    it("checks the types that aren't muted", async () => {
         render(
             <Notification_settings
                 options={[

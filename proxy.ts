@@ -19,13 +19,13 @@ export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const session_cookie = request.cookies.get(session_cookie_name)?.value;
     const session = await verify_session(session_cookie);
-    const user = find_session_user(session);
+    const user = await find_session_user(session);
     // Keeps "last active" on the User Access page current.
-    if (user && session?.session_id) touch_session(session.session_id);
-    const allowed_roles = allowed_roles_for(pathname);
+    if (user && session?.session_id) await touch_session(session.session_id);
+    const allowed_roles = await allowed_roles_for(pathname);
 
     let response: NextResponse;
-    const maintenance_redirect = maintenance_target(pathname, user?.role ?? null, Boolean(allowed_roles));
+    const maintenance_redirect = await maintenance_target(pathname, user?.role ?? null, Boolean(allowed_roles));
     if (maintenance_redirect) {
         response = NextResponse.redirect(new URL(maintenance_redirect, request.nextUrl));
     } else if (pathname === "/") {
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
         response = NextResponse.redirect(new URL("/unauthorized", request.nextUrl));
         // Real visits only: prefetches of links the role can't open aren't attempts.
         if (is_page_visit(request.method, request.headers)) {
-            record_activity({
+            await record_activity({
                 kind: "unauthorized_access",
                 actor: user.name,
                 actor_id: user.id,
@@ -50,7 +50,7 @@ export async function proxy(request: NextRequest) {
     } else {
         response = NextResponse.next({ request: { headers: with_request_start(request.headers) } });
         // Signed-in visits to protected pages feed the IT Staff user logs.
-        if (user && allowed_roles && is_page_visit(request.method, request.headers)) record_page_view(user.id, pathname);
+        if (user && allowed_roles && is_page_visit(request.method, request.headers)) await record_page_view(user.id, pathname);
     }
 
     // Clear a cookie that no longer maps to a valid user, so /login and /dashboard can't bounce between each other.
@@ -63,10 +63,10 @@ export async function proxy(request: NextRequest) {
 // the maintenance permission sees /maintenance; signed-out visitors can still reach /login, so IT
 // Staff can sign in (the login action turns everyone else away). Once it is off, /maintenance
 // sends people back to where they belong.
-function maintenance_target(pathname: string, role: user_role | null, is_protected: boolean): string | null {
-    if (!is_maintenance_on()) return pathname === maintenance_path ? (role ? "/dashboard" : "/login") : null;
+async function maintenance_target(pathname: string, role: user_role | null, is_protected: boolean): Promise<string | null> {
+    if (!(await is_maintenance_on())) return pathname === maintenance_path ? (role ? "/dashboard" : "/login") : null;
     if (pathname === maintenance_path) return null;
-    if (role && can_bypass_maintenance(role)) return null;
+    if (role && (await can_bypass_maintenance(role))) return null;
     if (!role && (pathname === "/login" || is_protected)) return null; // sign-in stays open; protected pages redirect there as usual
     return maintenance_path;
 }

@@ -6,8 +6,8 @@ import { get_admin_overview } from "@/lib/admin/overview";
 import type { demo_user } from "@/lib/auth/demo_users";
 import { View_shell } from "./view_shell";
 
-export function Super_admin_view({ user }: { user: demo_user }) {
-    const overview = get_admin_overview();
+export async function Super_admin_view({ user }: { user: demo_user }) {
+    const overview = await get_admin_overview();
 
     return (
         <View_shell

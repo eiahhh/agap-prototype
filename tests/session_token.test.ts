@@ -12,7 +12,7 @@ function valid_payload(overrides: Partial<session_payload> = {}): session_payloa
     return { user_id: "u_cdrrmo", role: "cdrrmo", expires_at: Date.now() + hour_ms, ...overrides };
 }
 
-afterEach(() => {
+afterEach(async () => {
     vi.unstubAllEnvs();
 });
 

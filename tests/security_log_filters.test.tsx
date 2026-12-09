@@ -8,7 +8,7 @@ const filter: security_log_filter = { severity: "critical", q: "carla", from: "2
 afterEach(cleanup);
 
 describe("security logs: filter controls", () => {
-    it("shows the search and the From–To dates from the URL, and keeps the severity when they change", () => {
+    it("shows the search and the From–To dates from the URL, and keeps the severity when they change", async () => {
         const { container } = render(<Security_log_filters filter={filter} />);
 
         expect(screen.getByRole("searchbox", { name: "Search event or account" })).toHaveProperty("value", "carla");
@@ -20,7 +20,7 @@ describe("security logs: filter controls", () => {
         expect(container.querySelector('input[type="hidden"][name="severity"]')?.getAttribute("value")).toBe("critical");
     });
 
-    it("keeps the search and dates on every severity chip and goes back to page 1", () => {
+    it("keeps the search and dates on every severity chip and goes back to page 1", async () => {
         render(<Security_log_filters filter={filter} />);
         const chips = within(screen.getByRole("navigation", { name: "Filter by severity" }));
 

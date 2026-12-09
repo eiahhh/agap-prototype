@@ -18,7 +18,7 @@ export async function mark_notification_read_action(form_data: FormData) {
     const notification_id = String(form_data.get("notification_id") ?? "");
     if (!notification_id) return;
 
-    mark_notification_read(notification_id, user.id);
+    await mark_notification_read(notification_id, user.id);
     refresh();
 }
 
@@ -27,13 +27,13 @@ export async function mark_notification_unread_action(form_data: FormData) {
     const notification_id = String(form_data.get("notification_id") ?? "");
     if (!notification_id) return;
 
-    mark_notification_unread(notification_id, user.id);
+    await mark_notification_unread(notification_id, user.id);
     refresh();
 }
 
 export async function mark_all_notifications_read_action() {
     const user = await require_permission("announcements.draft");
-    mark_all_notifications_read(user.id);
+    await mark_all_notifications_read(user.id);
     refresh();
 }
 
@@ -42,7 +42,7 @@ export async function dismiss_notification_action(form_data: FormData) {
     const notification_id = String(form_data.get("notification_id") ?? "");
     if (!notification_id) return;
 
-    dismiss_notification(notification_id, user.id);
+    await dismiss_notification(notification_id, user.id);
     refresh();
 }
 
@@ -51,12 +51,12 @@ export async function restore_notification_action(form_data: FormData) {
     const notification_id = String(form_data.get("notification_id") ?? "");
     if (!notification_id) return;
 
-    restore_notification(notification_id, user.id);
+    await restore_notification(notification_id, user.id);
     refresh();
 }
 
 export async function clear_read_notifications_action() {
     const user = await require_permission("announcements.draft");
-    clear_read_notifications(user.id);
+    await clear_read_notifications(user.id);
     refresh();
 }

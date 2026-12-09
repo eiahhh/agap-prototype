@@ -11,8 +11,11 @@ export type db_row = Record<string, unknown>;
 export type db_client = {
     query<T extends db_row = db_row>(text: string, params?: readonly unknown[]): Promise<T[]>;
     // Runs fn in one transaction: everything inside commits together or not at all.
-    transaction<R>(fn: (tx: Omit<db_client, "transaction">) => Promise<R>): Promise<R>;
+    transaction<R>(fn: (tx: db_runner) => Promise<R>): Promise<R>;
 };
+
+// What a transaction hands its callback: queries only.
+export type db_runner = Omit<db_client, "transaction">;
 
 // On globalThis so the proxy, pages and route handlers (separate module copies) share one pool.
 const global_store = globalThis as typeof globalThis & { __agap_db?: db_client };

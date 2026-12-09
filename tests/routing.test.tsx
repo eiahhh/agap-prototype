@@ -11,8 +11,7 @@ import { config, proxy } from "@/proxy";
 const signed_in_as = {
     cdrrmo: { user_id: "u_cdrrmo", role: "cdrrmo" },
     super_admin: { user_id: "u_admin", role: "super_admin" },
-    it_staff: { user_id: "u_it", role: "it_staff" },
-} as const;
+    it_staff: { user_id: "u_it", role: "it_staff" } } as const;
 
 async function visit(pathname: string, role?: user_role) {
     const request = new NextRequest(new URL(pathname, "http://localhost:3000"));
@@ -25,7 +24,7 @@ async function visit(pathname: string, role?: user_role) {
     return location ? new URL(location).pathname : null;
 }
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -153,35 +152,35 @@ describe("routing: wrong role", () => {
 });
 
 describe("route-to-role map", () => {
-    it("uses the most specific route", () => {
-        expect(allowed_roles_for("/dashboard/requests")).toEqual(["super_admin"]);
-        expect(allowed_roles_for("/dashboard")).toEqual(["cdrrmo", "super_admin", "it_staff"]);
+    it("uses the most specific route", async () => {
+        expect(await allowed_roles_for("/dashboard/requests")).toEqual(["super_admin"]);
+        expect(await allowed_roles_for("/dashboard")).toEqual(["cdrrmo", "super_admin", "it_staff"]);
     });
 
-    it("only matches whole path segments", () => {
-        expect(allowed_roles_for("/dashboardx")).toBeNull();
-        expect(allowed_roles_for("/dashboard/requests-archive")).toEqual(["cdrrmo", "super_admin", "it_staff"]);
+    it("only matches whole path segments", async () => {
+        expect(await allowed_roles_for("/dashboardx")).toBeNull();
+        expect(await allowed_roles_for("/dashboard/requests-archive")).toEqual(["cdrrmo", "super_admin", "it_staff"]);
     });
 
-    it("treats public pages as open to everyone", () => {
-        expect(allowed_roles_for("/login")).toBeNull();
-        expect(allowed_roles_for("/unauthorized")).toBeNull();
+    it("treats public pages as open to everyone", async () => {
+        expect(await allowed_roles_for("/login")).toBeNull();
+        expect(await allowed_roles_for("/unauthorized")).toBeNull();
     });
 
-    it("runs the proxy on / and the dashboard routes", () => {
+    it("runs the proxy on / and the dashboard routes", async () => {
         expect(config.matcher).toEqual(expect.arrayContaining(["/", "/dashboard", "/dashboard/:path*"]));
     });
 });
 
 describe("error pages", () => {
-    it("shows a 404 page with a link home", () => {
+    it("shows a 404 page with a link home", async () => {
         render(not_found_page());
 
         expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
         expect(screen.getByRole("link", { name: "Go to home" }).getAttribute("href")).toBe("/");
     });
 
-    it("shows an access denied page with a link back to the dashboard", () => {
+    it("shows an access denied page with a link back to the dashboard", async () => {
         render(unauthorized_page());
 
         expect(screen.getByRole("heading", { name: "Access denied" })).toBeTruthy();

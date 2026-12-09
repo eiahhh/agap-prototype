@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
 import { register } from "@/app/register/actions";
-import { clear_account_requests, list_account_requests } from "@/lib/auth/account_requests";
+import { list_account_requests } from "@/lib/auth/account_requests";
+import { db } from "@/lib/db/client";
 import { make_form_data } from "./helpers/mock_next";
 
 const valid_fields = {
@@ -11,8 +12,7 @@ const valid_fields = {
     employee_id: "CDRRMO-0123",
     password: "SafePass123",
     confirm_password: "SafePass123",
-    agreement: "on",
-};
+    agreement: "on" };
 
 function submit(overrides: Partial<Record<keyof typeof valid_fields, string | null>> = {}) {
     const fields: Record<string, string> = {};
@@ -22,8 +22,7 @@ function submit(overrides: Partial<Record<keyof typeof valid_fields, string | nu
     return register({}, make_form_data(fields));
 }
 
-beforeEach(() => {
-    clear_account_requests();
+beforeEach(async () => {
 });
 
 describe("register: field validation", () => {
@@ -37,10 +36,9 @@ describe("register: field validation", () => {
             employee_id: "Enter your employee ID.",
             password: "Enter a password.",
             confirm_password: "Re-enter your password.",
-            agreement: "Confirm this to continue.",
-        });
+            agreement: "Confirm this to continue." });
         expect(state.is_submitted).toBeUndefined();
-        expect(list_account_requests()).toHaveLength(0);
+        expect(await list_account_requests()).toHaveLength(0);
     });
 
     it.each([
@@ -62,7 +60,7 @@ describe("register: field validation", () => {
         const state = await submit(overrides);
 
         expect(state.field_errors).toEqual({ [field]: message });
-        expect(list_account_requests()).toHaveLength(0);
+        expect(await list_account_requests()).toHaveLength(0);
     });
 
     it("rejects a confirm password that does not match", async () => {
@@ -75,7 +73,7 @@ describe("register: field validation", () => {
         const state = await submit({ agreement: null });
 
         expect(state.field_errors).toEqual({ agreement: "Confirm this to continue." });
-        expect(list_account_requests()).toHaveLength(0);
+        expect(await list_account_requests()).toHaveLength(0);
     });
 
     it("returns the typed values (but never the passwords) so the form can keep them", async () => {
@@ -85,8 +83,7 @@ describe("register: field validation", () => {
             full_name: "Maria Cruz",
             email: "maria.cruz@cdrrmo.gov.ph",
             role: "cdrrmo",
-            employee_id: "CDRRMO-0123",
-        });
+            employee_id: "CDRRMO-0123" });
         expect(JSON.stringify(state)).not.toContain("SafePass123");
     });
 });
@@ -96,22 +93,21 @@ describe("register: submitting a request", () => {
         const state = await submit({ email: "  Maria.Cruz@CDRRMO.gov.ph ", employee_id: "cdrrmo-0123", role: "it_staff" });
 
         expect(state).toEqual({ is_submitted: true });
-        const [request] = list_account_requests();
+        const [request] = await list_account_requests();
         expect(request).toMatchObject({
             full_name: "Maria Cruz",
             email: "maria.cruz@cdrrmo.gov.ph",
             role: "it_staff",
             employee_id: "CDRRMO-0123",
-            status: "pending",
-        });
+            status: "pending" });
     });
 
     it("stores a salted hash, never the plain password", async () => {
         await submit();
         await submit({ email: "other@cdrrmo.gov.ph" });
 
-        const [first, second] = list_account_requests();
-        expect(JSON.stringify(list_account_requests())).not.toContain("SafePass123");
+        expect(JSON.stringify(await list_account_requests())).not.toContain("SafePass123");
+        const [first, second] = await db().query<{ password_hash: string }>("select password_hash from account_requests order by created_at");
         expect(first.password_hash).toMatch(/^[0-9a-f]{32}:[0-9a-f]{128}$/);
         expect(first.password_hash).not.toBe(second.password_hash);
     });
@@ -120,7 +116,7 @@ describe("register: submitting a request", () => {
         const state = await submit({ email: "admin@cdrrmo.gov.ph" });
 
         expect(state).toEqual({ is_submitted: true });
-        expect(list_account_requests()).toHaveLength(0);
+        expect(await list_account_requests()).toHaveLength(0);
     });
 
     it("does not store a second request for the same email", async () => {
@@ -128,6 +124,6 @@ describe("register: submitting a request", () => {
         const state = await submit({ email: "MARIA.CRUZ@cdrrmo.gov.ph" });
 
         expect(state).toEqual({ is_submitted: true });
-        expect(list_account_requests()).toHaveLength(1);
+        expect(await list_account_requests()).toHaveLength(1);
     });
 });

@@ -57,7 +57,7 @@ export default function users_page({ searchParams }: PageProps<"/dashboard/users
 async function Users({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
     const admin = await require_permission("users.manage");
     const filter = parse_user_filter(await search_params);
-    const users = list_users();
+    const users = await list_users();
     const counts = count_users(users);
     const matching = filter_users(users, filter);
     const { rows, page, pages } = paginate(matching, filter.page, users_per_page);

@@ -12,10 +12,17 @@ import { review_queue } from "@/lib/cdrrmo/review_queue";
 import { get_weather_snapshot } from "@/lib/cdrrmo/weather";
 import { View_shell } from "./view_shell";
 
-export function Cdrrmo_view({ user }: { user: demo_user }) {
+export async function Cdrrmo_view({ user }: { user: demo_user }) {
     const snapshot = get_weather_snapshot();
     // One clock for the whole render, so every widget agrees on what "now" is.
     const now = snapshot.observed_at;
+    const [advisories, pending, can_publish, inbox, unread_count] = await Promise.all([
+        list_advisories(),
+        list_pending_advisories(),
+        has_permission(user.role, "announcements.publish"),
+        list_inbox_notifications(user.id, 6),
+        count_inbox_unread(user.id),
+    ]);
 
     return (
         <View_shell
@@ -29,16 +36,16 @@ export function Cdrrmo_view({ user }: { user: demo_user }) {
             <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-3">
                 <div className="min-w-0 lg:col-span-2">
                     <Pending_advisories
-                        advisories={list_pending_advisories()}
-                        to_review_count={review_queue(list_advisories(), "to_review", user.id).length}
-                        can_publish={has_permission(user.role, "announcements.publish")}
+                        advisories={pending}
+                        to_review_count={review_queue(advisories, "to_review", user.id).length}
+                        can_publish={can_publish}
                     />
-                    <Recent_announcements announcements={track_recent_announcements(list_advisories(), now)} />
+                    <Recent_announcements announcements={track_recent_announcements(advisories, now)} />
                 </div>
                 <aside className="min-w-0">
                     <Inbox_notifications
-                        notifications={list_inbox_notifications(user.id, 6)}
-                        unread_count={count_inbox_unread(user.id)}
+                        notifications={inbox}
+                        unread_count={unread_count}
                         now={now}
                     />
                 </aside>

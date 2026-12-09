@@ -20,9 +20,9 @@ export type activity_detail = {
     related: { label: string; href: string | null } | null;
 };
 
-export function describe_activity(entry: system_activity_entry, viewer_role: user_role): activity_detail {
-    const actor_account = entry.actor_id ? find_user_by_id(entry.actor_id) : null;
-    const can_manage_users = has_permission(viewer_role, "users.manage");
+export async function describe_activity(entry: system_activity_entry, viewer_role: user_role): Promise<activity_detail> {
+    const actor_account = entry.actor_id ? await find_user_by_id(entry.actor_id) : null;
+    const can_manage_users = await has_permission(viewer_role, "users.manage");
 
     return {
         event_id: `EVT-${String(entry.id).padStart(4, "0")}`,
@@ -35,25 +35,25 @@ export function describe_activity(entry: system_activity_entry, viewer_role: use
         actor_activity_href: activity_href({ q: "", category: null, actor: entry.actor, date: null, page: 1 }),
         at: entry.at,
         detail: entry.detail ?? null,
-        related: related_item(entry, viewer_role, can_manage_users),
+        related: await related_item(entry, viewer_role, can_manage_users),
     };
 }
 
-function related_item(
+async function related_item(
     entry: system_activity_entry,
     viewer_role: user_role,
     can_manage_users: boolean,
-): activity_detail["related"] {
+): Promise<activity_detail["related"]> {
     if (!entry.target) return null;
     if (entry.target.type === "user") {
-        const user = find_user_by_id(entry.target.id);
+        const user = await find_user_by_id(entry.target.id);
         if (!user) return { label: "Account no longer exists", href: null };
         return { label: `${user.name} (${user.email})`, href: can_manage_users ? `/dashboard/users/${user.id}/edit` : null };
     }
-    const item = find_advisory(entry.target.id);
+    const item = await find_advisory(entry.target.id);
     if (!item) return { label: "Announcement no longer exists", href: null };
     return {
         label: item.title,
-        href: has_permission(viewer_role, "announcements.draft") ? `/dashboard/announcements/${item.id}` : null,
+        href: (await has_permission(viewer_role, "announcements.draft")) ? `/dashboard/announcements/${item.id}` : null,
     };
 }

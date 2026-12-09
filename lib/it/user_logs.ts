@@ -2,7 +2,7 @@
 // one row per event, with filters for user, role, action and date range.
 
 import { list_all_activity, system_activity_labels, type system_activity_entry } from "@/lib/admin/system_activity";
-import { find_user_by_email, find_user_by_id, is_user_role, role_labels, type user_role } from "@/lib/auth/demo_users";
+import { is_user_role, list_users, role_labels, type demo_user, type user_role } from "@/lib/auth/demo_users";
 import { csv_cell } from "@/lib/cdrrmo/records_csv";
 import { manila_date } from "@/lib/cdrrmo/weather_history";
 import { list_page_views, type page_view } from "./page_views";
@@ -60,8 +60,10 @@ export function page_name(path: string): string {
     return prefix ? page_names[prefix] : path;
 }
 
-function from_page_view(view: page_view): user_log_entry {
-    const account = find_user_by_id(view.user_id);
+type accounts = { by_id: ReadonlyMap<string, demo_user>; by_email: ReadonlyMap<string, demo_user> };
+
+function from_page_view(view: page_view, { by_id }: accounts): user_log_entry {
+    const account = by_id.get(view.user_id);
     return {
         key: `view-${view.id}`,
         at: view.at,
@@ -75,8 +77,8 @@ function from_page_view(view: page_view): user_log_entry {
     };
 }
 
-function from_activity(entry: system_activity_entry): user_log_entry {
-    const account = entry.actor_id ? find_user_by_id(entry.actor_id) : find_user_by_email(entry.actor);
+function from_activity(entry: system_activity_entry, { by_id, by_email }: accounts): user_log_entry {
+    const account = entry.actor_id ? by_id.get(entry.actor_id) : by_email.get(entry.actor.trim().toLowerCase());
     const action: user_log_action =
         entry.kind === "signed_in" ? "sign_in" : entry.kind === "signed_out" ? "sign_out" : entry.kind === "sign_in_failed" ? "sign_in_failed" : "action";
     const detail =
@@ -102,8 +104,10 @@ function from_activity(entry: system_activity_entry): user_log_entry {
 }
 
 // Every event, newest first.
-export function list_user_logs(): user_log_entry[] {
-    return [...list_all_activity().map(from_activity), ...list_page_views().map(from_page_view)].sort((a, b) => b.at - a.at);
+export async function list_user_logs(): Promise<user_log_entry[]> {
+    const [activity, views, users] = await Promise.all([list_all_activity(), list_page_views(), list_users()]);
+    const known: accounts = { by_id: new Map(users.map((user) => [user.id, user])), by_email: new Map(users.map((user) => [user.email, user])) };
+    return [...activity.map((entry) => from_activity(entry, known)), ...views.map((view) => from_page_view(view, known))].sort((a, b) => b.at - a.at);
 }
 
 export const user_logs_per_page = 25;
@@ -179,8 +183,8 @@ export type user_logs_view = {
 };
 
 // Everything the page shows, read at one moment.
-export function get_user_logs_view(filter: user_log_filter, now = Date.now()): user_logs_view {
-    const entries = list_user_logs();
+export async function get_user_logs_view(filter: user_log_filter, now = Date.now()): Promise<user_logs_view> {
+    const entries = await list_user_logs();
     return { now, stats: user_log_stats(entries, now), people: user_log_people(entries), matching: filter_user_logs(entries, filter) };
 }
 

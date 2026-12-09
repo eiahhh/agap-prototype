@@ -21,7 +21,7 @@ export default function maintenance_page() {
 // The message is IT Staff's latest, so it is read on each request rather than at build time.
 async function Live_maintenance_screen() {
     await connection();
-    return <Maintenance_screen message={get_maintenance().message} />;
+    return <Maintenance_screen message={(await get_maintenance()).message} />;
 }
 
 function Maintenance_screen({ message }: { message: string }) {

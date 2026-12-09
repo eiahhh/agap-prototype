@@ -16,21 +16,21 @@ function set_visibility(state: DocumentVisibilityState) {
     });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     vi.useFakeTimers();
     visibility = "visible";
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     refresh_mock.mockClear();
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
 
 describe("Auto_refresh", () => {
-    it("refreshes the dashboard every interval", () => {
+    it("refreshes the dashboard every interval", async () => {
         render(<Auto_refresh interval_ms={60_000} />);
 
         vi.advanceTimersByTime(59_999);
@@ -41,7 +41,7 @@ describe("Auto_refresh", () => {
         expect(refresh_mock).toHaveBeenCalledTimes(2);
     });
 
-    it("pauses while the tab is hidden and catches up when it comes back", () => {
+    it("pauses while the tab is hidden and catches up when it comes back", async () => {
         render(<Auto_refresh interval_ms={60_000} />);
 
         set_visibility("hidden");
@@ -52,7 +52,7 @@ describe("Auto_refresh", () => {
         expect(refresh_mock).toHaveBeenCalledTimes(1);
     });
 
-    it("doesn't refresh on return when the last refresh was recent", () => {
+    it("doesn't refresh on return when the last refresh was recent", async () => {
         render(<Auto_refresh interval_ms={60_000} />);
 
         set_visibility("hidden");
@@ -62,7 +62,7 @@ describe("Auto_refresh", () => {
         expect(refresh_mock).not.toHaveBeenCalled();
     });
 
-    it("stops after it unmounts", () => {
+    it("stops after it unmounts", async () => {
         const { unmount } = render(<Auto_refresh interval_ms={60_000} />);
         unmount();
 

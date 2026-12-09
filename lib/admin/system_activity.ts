@@ -1,5 +1,6 @@
-// PROTOTYPE ONLY: system activity and sign-ins are kept in server memory and are lost on restart.
-// Replace with a real audit log table before production.
+// The audit trail, stored in the system_activity table. Entries are only ever added.
+
+import { db, to_ms, to_timestamp, type db_row } from "@/lib/db/client";
 
 export type system_activity_kind =
     | "signed_in"
@@ -79,60 +80,36 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     pubmat_downloaded: "Downloaded a pubmat",
 };
 
-// Kept on globalThis because route handlers (like the CSV exports) and the pages can load separate
-// copies of this module; a module-level array hid route handler entries from the activity page.
-type activity_store = {
-    entries: system_activity_entry[];
-    next_id: number;
-    // Signed-in users and when each session ends. Sessions are signed cookies with no server record,
-    // so this is the only place the portal can count who is signed in.
-    open_sessions: Map<string, number>;
-};
+const columns = "id, at, kind, actor, actor_id, detail, target_type, target_id, ip";
 
-const global_store = globalThis as typeof globalThis & { __agap_system_activity?: activity_store };
-
-function store(): activity_store {
-    global_store.__agap_system_activity ??= { entries: [], next_id: 1, open_sessions: new Map() };
-    return global_store.__agap_system_activity;
+function from_row(row: db_row): system_activity_entry {
+    const entry: system_activity_entry = { id: Number(row.id), at: to_ms(row.at), kind: row.kind as system_activity_kind, actor: String(row.actor) };
+    if (row.actor_id !== null) entry.actor_id = String(row.actor_id);
+    if (row.detail !== null) entry.detail = String(row.detail);
+    if (row.target_type !== null) entry.target = { type: row.target_type as "user" | "announcement", id: String(row.target_id) };
+    if (row.ip !== null) entry.ip = String(row.ip);
+    return entry;
 }
 
-export function record_activity(entry: Omit<system_activity_entry, "at" | "id">, at = Date.now()) {
-    const current = store();
-    current.entries.push({ ...entry, id: current.next_id++, at });
+export async function record_activity(entry: Omit<system_activity_entry, "at" | "id">, at = Date.now()) {
+    await db().query(
+        "insert into system_activity (at, kind, actor, actor_id, detail, target_type, target_id, ip) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+        [to_timestamp(at), entry.kind, entry.actor, entry.actor_id ?? null, entry.detail ?? null, entry.target?.type ?? null, entry.target?.id ?? null, entry.ip ?? null],
+    );
 }
 
 // Every entry, oldest first, for the Super Admin's historical records.
-export function list_all_activity(): readonly system_activity_entry[] {
-    return store().entries;
+export async function list_all_activity(): Promise<system_activity_entry[]> {
+    return (await db().query(`select ${columns} from system_activity order by id`)).map(from_row);
 }
 
-export function find_activity(id: number): system_activity_entry | null {
-    return store().entries.find((entry) => entry.id === id) ?? null;
+export async function find_activity(id: number): Promise<system_activity_entry | null> {
+    if (!Number.isSafeInteger(id)) return null;
+    const [row] = await db().query(`select ${columns} from system_activity where id = $1`, [id]);
+    return row ? from_row(row) : null;
 }
 
 // Newest first. Entries from the same millisecond keep the order they were recorded in, latest first.
-export function list_recent_activity(limit: number): system_activity_entry[] {
-    return [...store().entries]
-        .reverse()
-        .sort((first, second) => second.at - first.at)
-        .slice(0, limit);
-}
-
-export function record_sign_in(user_id: string, expires_at: number) {
-    store().open_sessions.set(user_id, Math.max(expires_at, store().open_sessions.get(user_id) ?? 0));
-}
-
-export function record_sign_out(user_id: string) {
-    store().open_sessions.delete(user_id);
-}
-
-export function count_signed_in_users(now = Date.now()): number {
-    let count = 0;
-    for (const expires_at of store().open_sessions.values()) if (expires_at > now) count += 1;
-    return count;
-}
-
-// Test helper.
-export function clear_system_activity() {
-    global_store.__agap_system_activity = undefined;
+export async function list_recent_activity(limit: number): Promise<system_activity_entry[]> {
+    return (await db().query(`select ${columns} from system_activity order by at desc, id desc limit $1`, [limit])).map(from_row);
 }

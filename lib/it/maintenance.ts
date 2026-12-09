@@ -1,4 +1,4 @@
-// PROTOTYPE ONLY: maintenance state is kept in server memory and clears on restart.
+// Maintenance state, stored as the single row of the maintenance table.
 // No Next.js imports, so proxy.ts can use it.
 //
 // Maintenance mode (Figma "IT - M (TURNED ON)"): while it is on, people without the "Run maintenance
@@ -7,6 +7,7 @@
 
 import type { user_role } from "@/lib/auth/demo_users";
 import { has_permission } from "@/lib/auth/permissions";
+import { db, to_ms, to_timestamp } from "@/lib/db/client";
 
 export const default_maintenance_message = "AGAP is undergoing scheduled maintenance. Please check back shortly.";
 export const maintenance_message_max = 280;
@@ -18,37 +19,32 @@ export type maintenance_state = {
     changed_by: string | null; // name
 };
 
-// On globalThis so the proxy, pages and actions share one state (see shared_stores.test.ts).
-const global_store = globalThis as typeof globalThis & { __agap_maintenance?: maintenance_state };
-
-function state(): maintenance_state {
-    global_store.__agap_maintenance ??= { is_on: false, message: default_maintenance_message, changed_at: null, changed_by: null };
-    return global_store.__agap_maintenance;
+export async function get_maintenance(): Promise<maintenance_state> {
+    const [row] = await db().query("select is_on, message, changed_at, changed_by from maintenance where id = 1");
+    if (!row) return { is_on: false, message: default_maintenance_message, changed_at: null, changed_by: null };
+    return {
+        is_on: Boolean(row.is_on),
+        message: String(row.message),
+        changed_at: row.changed_at === null ? null : to_ms(row.changed_at),
+        changed_by: row.changed_by === null ? null : String(row.changed_by),
+    };
 }
 
-export function get_maintenance(): Readonly<maintenance_state> {
-    return state();
+export async function is_maintenance_on(): Promise<boolean> {
+    return (await get_maintenance()).is_on;
 }
 
-export function is_maintenance_on(): boolean {
-    return state().is_on;
-}
-
-// Low-level write. Rules and logging live in lib/it/maintenance_actions.ts.
-export function set_maintenance(is_on: boolean, message: string, changed_by: string, now = Date.now()) {
-    const current = state();
-    current.is_on = is_on;
-    current.message = message.trim() || default_maintenance_message;
-    current.changed_at = now;
-    current.changed_by = changed_by;
+// Low-level write. Rules and logging live in lib/it/maintenance_tasks.ts.
+export async function set_maintenance(is_on: boolean, message: string, changed_by: string, now = Date.now()) {
+    await db().query(
+        `insert into maintenance (id, is_on, message, changed_at, changed_by) values (1, $1, $2, $3, $4)
+         on conflict (id) do update set is_on = excluded.is_on, message = excluded.message,
+             changed_at = excluded.changed_at, changed_by = excluded.changed_by`,
+        [is_on, message.trim() || default_maintenance_message, to_timestamp(now), changed_by],
+    );
 }
 
 // Who keeps access while maintenance mode is on.
-export function can_bypass_maintenance(role: user_role): boolean {
+export function can_bypass_maintenance(role: user_role): Promise<boolean> {
     return has_permission(role, "system.maintenance");
-}
-
-// Test helper.
-export function reset_maintenance() {
-    global_store.__agap_maintenance = undefined;
 }

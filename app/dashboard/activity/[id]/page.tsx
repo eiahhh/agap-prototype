@@ -31,7 +31,7 @@ export default function activity_detail_page({ params }: PageProps<"/dashboard/a
 async function Entry({ params }: { params: Promise<{ id: string }> }) {
     const viewer = await require_permission("system.logs");
     const { id } = await params;
-    const entry = /^\d+$/.test(id) ? find_activity(Number(id)) : null;
+    const entry = /^\d+$/.test(id) ? await find_activity(Number(id)) : null;
 
     if (!entry) {
         return (
@@ -42,7 +42,7 @@ async function Entry({ params }: { params: Promise<{ id: string }> }) {
         );
     }
 
-    const detail = describe_activity(entry, viewer.role);
+    const detail = await describe_activity(entry, viewer.role);
 
     return (
         <>

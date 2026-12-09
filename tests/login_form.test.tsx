@@ -14,7 +14,7 @@ vi.mock("next/navigation", async () => {
 
 import { Login_form } from "@/components/login/login_form";
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -70,7 +70,7 @@ describe("login form validation messages", () => {
         expect(screen.queryByText("Enter your password.")).toBeNull();
     });
 
-    it("toggles password visibility with the Show/Hide button", () => {
+    it("toggles password visibility with the Show/Hide button", async () => {
         render(<Login_form />);
         const password_input = screen.getByLabelText("Password");
         expect(password_input.getAttribute("type")).toBe("password");

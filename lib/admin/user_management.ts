@@ -44,82 +44,82 @@ function fail(error: user_action_error): { ok: false; error: user_action_error }
     return { ok: false, error };
 }
 
-function by(actor_id: string): { actor: string; actor_id: string } {
-    return { actor: find_user_by_id(actor_id)?.name ?? "Super Admin", actor_id };
+async function by(actor_id: string): Promise<{ actor: string; actor_id: string }> {
+    return { actor: (await find_user_by_id(actor_id))?.name ?? "Super Admin", actor_id };
 }
 
-function is_last_active_super_admin(user: demo_user): boolean {
+async function is_last_active_super_admin(user: demo_user): Promise<boolean> {
     if (user.role !== "super_admin" || user.status !== "active") return false;
-    return !list_users().some((other) => other.id !== user.id && other.role === "super_admin" && other.status === "active");
+    return !(await list_users()).some((other) => other.id !== user.id && other.role === "super_admin" && other.status === "active");
 }
 
 // Invites someone: the account starts as pending with a temporary password the admin passes on.
 // It can sign in once a Super Admin approves it.
-export function create_user_account(details: user_details, actor_id: string): user_action_result<created_account> {
+export async function create_user_account(details: user_details, actor_id: string): Promise<user_action_result<created_account>> {
     const temporary_password = generate_temporary_password();
-    const user = add_user({ ...details, password: temporary_password });
+    const user = await add_user({ ...details, password: temporary_password });
     if (!user) return fail("email_taken");
 
-    record_activity({ kind: "user_created", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
+    await record_activity({ kind: "user_created", ...(await by(actor_id)), detail: user.name, target: { type: "user", id: user.id } });
     return ok({ user, temporary_password });
 }
 
-export function approve_user(user_id: string, actor_id: string): user_action_result {
-    const user = find_user_by_id(user_id);
+export async function approve_user(user_id: string, actor_id: string): Promise<user_action_result> {
+    const user = await find_user_by_id(user_id);
     if (!user) return fail("not_found");
     if (user.status !== "pending") return fail("no_change");
 
-    change_user_status(user, "active");
-    record_activity({ kind: "user_approved", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
+    await change_user_status(user, "active");
+    await record_activity({ kind: "user_approved", ...(await by(actor_id)), detail: user.name, target: { type: "user", id: user.id } });
     return ok(undefined);
 }
 
-export function update_user_account(user_id: string, details: user_details, actor_id: string): user_action_result<demo_user> {
-    const user = find_user_by_id(user_id);
+export async function update_user_account(user_id: string, details: user_details, actor_id: string): Promise<user_action_result<demo_user>> {
+    const user = await find_user_by_id(user_id);
     if (!user) return fail("not_found");
 
     const is_role_change = details.role !== user.role;
     if (is_role_change && user.id === actor_id) return fail("own_account");
-    if (is_role_change && is_last_active_super_admin(user)) return fail("last_super_admin");
-    if (!change_user_details(user, details)) return fail("email_taken");
+    if (is_role_change && await is_last_active_super_admin(user)) return fail("last_super_admin");
+    if (!await change_user_details(user, details)) return fail("email_taken");
 
-    record_activity({ kind: "user_updated", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
+    await record_activity({ kind: "user_updated", ...(await by(actor_id)), detail: user.name, target: { type: "user", id: user.id } });
     return ok(user);
 }
 
-export function deactivate_user(user_id: string, actor_id: string): user_action_result {
-    const user = find_user_by_id(user_id);
+export async function deactivate_user(user_id: string, actor_id: string): Promise<user_action_result> {
+    const user = await find_user_by_id(user_id);
     if (!user) return fail("not_found");
     if (user.id === actor_id) return fail("own_account");
     if (user.status === "deactivated") return fail("no_change");
-    if (is_last_active_super_admin(user)) return fail("last_super_admin");
+    if (await is_last_active_super_admin(user)) return fail("last_super_admin");
 
-    change_user_status(user, "deactivated");
-    record_activity({ kind: "user_deactivated", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
+    await change_user_status(user, "deactivated");
+    await record_activity({ kind: "user_deactivated", ...(await by(actor_id)), detail: user.name, target: { type: "user", id: user.id } });
     return ok(undefined);
 }
 
-export function reactivate_user(user_id: string, actor_id: string): user_action_result {
-    const user = find_user_by_id(user_id);
+export async function reactivate_user(user_id: string, actor_id: string): Promise<user_action_result> {
+    const user = await find_user_by_id(user_id);
     if (!user) return fail("not_found");
     if (user.status !== "deactivated") return fail("no_change");
 
-    change_user_status(user, "active");
-    record_activity({ kind: "user_reactivated", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
+    await change_user_status(user, "active");
+    await record_activity({ kind: "user_reactivated", ...(await by(actor_id)), detail: user.name, target: { type: "user", id: user.id } });
     return ok(undefined);
 }
 
 // Sets a new temporary password and returns it once, for the admin to pass on.
 // Any waiting reset request for this account is cleared.
-export function reset_user_password(user_id: string, actor_id: string): user_action_result<string> {
-    const user = find_user_by_id(user_id);
+export async function reset_user_password(user_id: string, actor_id: string): Promise<user_action_result<string>> {
+    const user = await find_user_by_id(user_id);
     if (!user) return fail("not_found");
 
     const password = generate_temporary_password();
-    change_user_password(user, password);
-    resolve_password_reset_requests(user.email);
-    clear_failed_attempts(user.email); // a reset unlocks a locked account
-    record_activity({ kind: "password_reset", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
+    await change_user_password(user, password);
+    await resolve_password_reset_requests(user.email);
+    await clear_failed_attempts(user.email); // a reset unlocks a locked account
+    await record_activity({ kind: "password_reset", ...(await by(actor_id)), detail: user.name, target: { type: "user", id: user.id } });
     return ok(password);
 }
 

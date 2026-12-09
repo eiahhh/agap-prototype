@@ -6,8 +6,8 @@ import type { demo_user } from "@/lib/auth/demo_users";
 import { get_it_overview, type it_overview } from "@/lib/it/overview";
 
 // Matches the Figma "IT - DASHBOARD" frame.
-export function It_staff_view({ user }: { user: demo_user }) {
-    const overview = get_it_overview();
+export async function It_staff_view({ user }: { user: demo_user }) {
+    const overview = await get_it_overview();
 
     return (
         <section aria-label={`IT Staff dashboard for ${user.name}`} className="mx-auto w-full max-w-[1120px]">

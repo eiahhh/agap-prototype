@@ -11,20 +11,17 @@ vi.mock("next/navigation", () => ({ redirect: redirect_mock }));
 
 import { NextRequest } from "next/server";
 import { login } from "@/app/login/actions";
-import { clear_system_activity } from "@/lib/admin/system_activity";
 import type { user_role } from "@/lib/auth/demo_users";
-import { get_permissions, reset_permissions, save_permissions } from "@/lib/auth/permissions";
-import { reset_sessions } from "@/lib/auth/sessions";
+import { get_permissions, save_permissions } from "@/lib/auth/permissions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
-import { get_maintenance, reset_maintenance, set_maintenance } from "@/lib/it/maintenance";
+import { get_maintenance, set_maintenance } from "@/lib/it/maintenance";
 import { proxy } from "@/proxy";
 import { make_form_data } from "./helpers/mock_next";
 
 const accounts: Record<user_role, { user_id: string; email: string; password: string }> = {
     cdrrmo: { user_id: "u_cdrrmo", email: "cdrrmo@cdrrmo.gov.ph", password: "Cdrrmo@2026" },
     super_admin: { user_id: "u_admin", email: "admin@cdrrmo.gov.ph", password: "Admin@2026" },
-    it_staff: { user_id: "u_it", email: "it@cdrrmo.gov.ph", password: "ItStaff@2026" },
-};
+    it_staff: { user_id: "u_it", email: "it@cdrrmo.gov.ph", password: "ItStaff@2026" } };
 
 // Where the proxy sends this visit, or null when it lets it through.
 async function visit(pathname: string, role?: user_role) {
@@ -37,16 +34,12 @@ async function visit(pathname: string, role?: user_role) {
     return location ? new URL(location).pathname : null;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
 });
 
-afterEach(() => {
-    reset_maintenance();
-    reset_permissions();
-    reset_sessions();
-    clear_system_activity();
+afterEach(async () => {
 });
 
 describe("maintenance mode: off", () => {
@@ -59,7 +52,7 @@ describe("maintenance mode: off", () => {
 });
 
 describe("maintenance mode: on", () => {
-    beforeEach(() => set_maintenance(true, "Back at 3 AM.", "IT Staff"));
+    beforeEach(async () => await set_maintenance(true, "Back at 3 AM.", "IT Staff"));
 
     it("sends signed-in CDRRMO personnel and Super Admins to the maintenance screen from any page", async () => {
         for (const path of ["/dashboard", "/dashboard/weather", "/dashboard/announcements/new", "/", "/login"]) {
@@ -95,14 +88,15 @@ describe("maintenance mode: on", () => {
     });
 
     it("follows the permission, so a role granted Run maintenance tasks gets in too", async () => {
-        save_permissions({ ...get_permissions(), super_admin: [...get_permissions().super_admin, "system.maintenance"] });
+        const matrix = await get_permissions();
+        await save_permissions({ ...matrix, super_admin: [...matrix.super_admin, "system.maintenance"] });
 
         expect(await visit("/dashboard/users", "super_admin")).toBeNull();
         expect(await visit("/dashboard", "cdrrmo")).toBe("/maintenance");
     });
 
     it("lets everyone back in once it is turned off", async () => {
-        set_maintenance(false, "", "IT Staff");
+        await set_maintenance(false, "", "IT Staff");
 
         expect(await visit("/dashboard/weather", "cdrrmo")).toBeNull();
         expect(await visit("/maintenance", "cdrrmo")).toBe("/dashboard");
@@ -110,8 +104,8 @@ describe("maintenance mode: on", () => {
 });
 
 describe("maintenance mode: message", () => {
-    it("falls back to the default message when it is left empty", () => {
-        set_maintenance(true, "   ", "IT Staff");
-        expect(get_maintenance().message).toBe("AGAP is undergoing scheduled maintenance. Please check back shortly.");
+    it("falls back to the default message when it is left empty", async () => {
+        await set_maintenance(true, "   ", "IT Staff");
+        expect((await get_maintenance()).message).toBe("AGAP is undergoing scheduled maintenance. Please check back shortly.");
     });
 });

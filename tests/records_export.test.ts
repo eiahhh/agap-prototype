@@ -28,8 +28,8 @@ function download(query = "") {
     return GET(new NextRequest(new URL(`/dashboard/records/export${query}`, "http://localhost:3000")));
 }
 
-beforeEach(() => {
-    reset_advisories(now);
+beforeEach(async () => {
+    await reset_advisories(now);
     cookie_jar.store.clear();
 });
 
@@ -49,8 +49,8 @@ describe("csv_cell", () => {
 });
 
 describe("records_to_csv", () => {
-    it("has a header and one row per record, in Manila time", () => {
-        const records = all_records(list_advisories(), now);
+    it("has a header and one row per record, in Manila time", async () => {
+        const records = all_records(await list_advisories(), now);
         const lines = records_to_csv(records).replace(/^﻿/, "").trimEnd().split("\r\n");
 
         expect(lines[0]).toBe(
@@ -61,7 +61,7 @@ describe("records_to_csv", () => {
         expect(lines[1].startsWith("2026-11-26 09:52,")).toBe(true);
     });
 
-    it("starts with a byte order mark so Excel reads it as UTF-8", () => {
+    it("starts with a byte order mark so Excel reads it as UTF-8", async () => {
         expect(records_to_csv([]).charCodeAt(0)).toBe(0xfeff);
     });
 });

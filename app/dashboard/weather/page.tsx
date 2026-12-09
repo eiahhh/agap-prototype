@@ -52,7 +52,7 @@ async function Weather_monitoring({
     // One clock for the whole render, so every section agrees on what "now" is.
     const now = snapshot.observed_at;
     const risk = snapshot_risk(snapshot);
-    const advisories = list_advisories();
+    const advisories = await list_advisories();
     const { recommendation, active } = recommend_advisory(risk, advisories, now);
     const history = get_weather_history(30, now);
     const range_days = with_suspensions(history.slice(-range), advisories);
@@ -78,7 +78,7 @@ async function Weather_monitoring({
                 active_titles={active.map((item) => item.title)}
                 correlated={correlate_advisories(advisories, now)}
                 missed={missed_days(history, advisories, now)}
-                can_draft={has_permission(user.role, "announcements.draft")}
+                can_draft={await has_permission(user.role, "announcements.draft")}
             />
 
             <Weather_history_analysis range={range} days={range_days} summary={summarize_history(range_days)} />

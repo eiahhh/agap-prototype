@@ -1,13 +1,12 @@
 // Health checks for the services AGAP depends on, for the IT Staff System Monitoring page.
 //
-// PROTOTYPE ONLY: the "database" is the in-memory stores and the SMS gateway is simulated by the
-// announcement delivery tracker, so these checks probe those. Check history is kept in server memory
-// and is lost on restart. Point each check at the real service before production.
+// The database check runs a real query against Postgres. The SMS gateway is still simulated by the
+// announcement delivery tracker, so that check probes it. Check history is kept in server memory
+// and starts over on restart.
 
-import { list_all_activity } from "@/lib/admin/system_activity";
-import { list_users } from "@/lib/auth/demo_users";
 import { sign_session, verify_session } from "@/lib/auth/session_token";
 import { list_advisories } from "@/lib/cdrrmo/advisories";
+import { db } from "@/lib/db/client";
 import { channel_deliveries } from "@/lib/cdrrmo/announcement_tracker";
 import { get_station_readings, get_weather_snapshot } from "@/lib/cdrrmo/weather";
 import { get_system_health, slow_response_ms } from "./system_health";
@@ -84,7 +83,12 @@ function check_web(now: number): service_check {
 
 async function check_database(): Promise<service_check> {
     try {
-        const { value, ms } = await timed(() => list_users().length + list_advisories().length + list_all_activity().length);
+        const { value, ms } = await timed(async () => {
+            const [row] = await db().query<{ count: number }>(
+                "select (select count(*) from users) + (select count(*) from advisories) + (select count(*) from system_activity) as count",
+            );
+            return Number(row.count);
+        });
         return from_probe("database", ms, `${value} records readable`);
     } catch (error) {
         return failed("database", error);
@@ -93,8 +97,8 @@ async function check_database(): Promise<service_check> {
 
 // SMS goes out with each published advisory. The latest send failing means the gateway is down;
 // an older failure in the last 24 hours means it is unreliable.
-function check_sms(now: number): service_check {
-    const sends = list_advisories()
+async function check_sms(now: number): Promise<service_check> {
+    const sends = (await list_advisories())
         .filter((item) => item.status === "published")
         .map((item) => ({ at: item.last_sent_at ?? item.published_at ?? 0, sms: channel_deliveries(item, now).find((d) => d.channel === "sms") }))
         .filter((send) => send.sms && send.at > now - day)
@@ -141,7 +145,7 @@ async function check_weather(now: number): Promise<service_check> {
 
 // Runs every check once and keeps the result for the uptime figures.
 export async function run_service_checks(now = Date.now()): Promise<service_check[]> {
-    const checks = [check_web(now), await check_database(), check_sms(now), await check_auth(), await check_weather(now)];
+    const checks = [check_web(now), await check_database(), await check_sms(now), await check_auth(), await check_weather(now)];
     const runs = history();
     runs.push({ at: now, checks });
     while (runs.length > 0 && runs[0].at < now - 30 * day) runs.shift();

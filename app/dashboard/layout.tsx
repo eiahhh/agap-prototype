@@ -4,7 +4,7 @@ import { Agap_logo } from "@/components/login/agap_logo";
 import { logout } from "@/app/login/actions";
 import { require_user } from "@/lib/auth/current_user";
 import { role_labels } from "@/lib/auth/demo_users";
-import { has_permission, type permission } from "@/lib/auth/permissions";
+import { get_permissions, type permission } from "@/lib/auth/permissions";
 import { count_inbox_unread } from "@/lib/cdrrmo/notification_preferences";
 
 // Each link shows only to roles holding the permission its page needs (see lib/auth/route_access.ts).
@@ -47,6 +47,7 @@ export default function dashboard_layout({ children }: { children: React.ReactNo
 // Reads the session, so it streams in behind the Suspense boundary.
 async function Account_nav() {
     const user = await require_user();
+    const permissions = (await get_permissions())[user.role];
 
     return (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -58,7 +59,7 @@ async function Account_nav() {
                         </Link>
                     </li>
                     {nav_links
-                        .filter((link) => has_permission(user.role, link.permission))
+                        .filter((link) => permissions.includes(link.permission))
                         .map((link) => (
                             <li key={link.href}>
                                 {link.href === "/dashboard/notifications" ? (
@@ -90,8 +91,8 @@ async function Account_nav() {
     );
 }
 
-function Notifications_link({ user_id }: { user_id: string }) {
-    const unread = count_inbox_unread(user_id);
+async function Notifications_link({ user_id }: { user_id: string }) {
+    const unread = await count_inbox_unread(user_id);
     return (
         <Link href="/dashboard/notifications" className="inline-flex items-center gap-1.5 text-agap-700 hover:underline">
             Notifications

@@ -23,15 +23,15 @@ function to_state(result: maintenance_result): maintenance_action_state {
 
 export async function set_maintenance_action(is_on: boolean, message: string): Promise<maintenance_action_state> {
     const staff = await require_permission("system.maintenance");
-    return to_state(change_maintenance(is_on, typeof message === "string" ? message : "", staff.id));
+    return to_state(await change_maintenance(is_on, typeof message === "string" ? message : "", staff.id));
 }
 
 export async function run_backup_action(): Promise<maintenance_action_state> {
     const staff = await require_permission("system.maintenance");
-    return to_state(run_backup(staff.id));
+    return to_state(await run_backup(staff.id));
 }
 
 export async function restore_backup_action(backup_id: string): Promise<maintenance_action_state> {
     const staff = await require_permission("system.maintenance");
-    return to_state(restore_from_backup(String(backup_id), staff.id));
+    return to_state(await restore_from_backup(String(backup_id), staff.id));
 }

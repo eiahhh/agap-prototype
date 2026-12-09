@@ -14,7 +14,7 @@ vi.mock("next/cache", () => ({ refresh: refresh_mock }));
 
 import { approve_user_action, deactivate_user_action, reactivate_user_action, reset_password_action } from "@/app/dashboard/users/actions";
 import { approve_user, create_user_account, deactivate_user } from "@/lib/admin/user_management";
-import { find_user_by_credentials, find_user_by_id, reset_users, type user_role } from "@/lib/auth/demo_users";
+import { find_user_by_credentials, find_user_by_id, type user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 
 async function sign_in_as(user_id: string, role: user_role) {
@@ -22,11 +22,10 @@ async function sign_in_as(user_id: string, role: user_role) {
     cookie_jar.store.set(session_cookie_name, { value: token });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
     refresh_mock.mockClear();
-    reset_users();
 });
 
 describe("account actions: Super Admin", () => {
@@ -36,30 +35,29 @@ describe("account actions: Super Admin", () => {
 
     it("deactivates and reactivates an account", async () => {
         expect(await deactivate_user_action("u_it")).toEqual({ notice: "IT Staff deactivated." });
-        expect(find_user_by_id("u_it")!.status).toBe("deactivated");
+        expect((await find_user_by_id("u_it"))!.status).toBe("deactivated");
 
         expect(await reactivate_user_action("u_it")).toEqual({ notice: "IT Staff activated." });
-        expect(find_user_by_id("u_it")!.status).toBe("active");
+        expect((await find_user_by_id("u_it"))!.status).toBe("active");
         expect(refresh_mock).toHaveBeenCalledTimes(2);
     });
 
     it("approves an invited account", async () => {
-        const invited = create_user_account(
+        const invited = await create_user_account(
             { name: "Belle Mariano", email: "belle@cdrrmo.gov.ph", role: "cdrrmo", employee_id: "" },
             "u_admin",
         );
         if (!invited.ok) throw new Error("setup failed");
 
         expect(await approve_user_action(invited.value.user.id)).toEqual({ notice: "Belle Mariano approved and activated." });
-        expect(find_user_by_id(invited.value.user.id)!.status).toBe("active");
+        expect((await find_user_by_id(invited.value.user.id))!.status).toBe("active");
         expect(await approve_user_action(invited.value.user.id)).toEqual({ error: "This account is already in that state." });
     });
 
     it("explains why an admin can't deactivate themselves", async () => {
         expect(await deactivate_user_action("u_admin")).toEqual({
-            error: "You can't deactivate your own account or change your own role.",
-        });
-        expect(find_user_by_id("u_admin")!.status).toBe("active");
+            error: "You can't deactivate your own account or change your own role." });
+        expect((await find_user_by_id("u_admin"))!.status).toBe("active");
         expect(refresh_mock).not.toHaveBeenCalled();
     });
 
@@ -67,7 +65,7 @@ describe("account actions: Super Admin", () => {
         const state = await reset_password_action("u_it");
 
         expect(state.temporary_password).toMatch(/^.{12}$/);
-        expect(find_user_by_credentials("it@cdrrmo.gov.ph", state.temporary_password!)?.id).toBe("u_it");
+        expect((await find_user_by_credentials("it@cdrrmo.gov.ph", state.temporary_password!))?.id).toBe("u_it");
     });
 
     it("reports an account that no longer exists", async () => {
@@ -85,8 +83,8 @@ describe("account actions: role checks", () => {
         await expect(deactivate_user_action("u_cdrrmo_head")).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
         await expect(approve_user_action("u_cdrrmo_head")).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
         await expect(reset_password_action("u_cdrrmo_head")).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
-        expect(find_user_by_id("u_cdrrmo_head")!.status).toBe("active");
-        expect(find_user_by_credentials("head@cdrrmo.gov.ph", "Head@2026")).not.toBeNull();
+        expect((await find_user_by_id("u_cdrrmo_head"))!.status).toBe("active");
+        expect(await find_user_by_credentials("head@cdrrmo.gov.ph", "Head@2026")).not.toBeNull();
     });
 
     it("sends signed-out visitors to /login", async () => {
@@ -95,15 +93,15 @@ describe("account actions: role checks", () => {
 
     it("stops a deactivated Super Admin's open session from acting", async () => {
         await sign_in_as("u_admin", "super_admin");
-        const second = create_user_account(
+        const second = await create_user_account(
             { name: "Second Admin", email: "second@cdrrmo.gov.ph", role: "super_admin", employee_id: "" },
             "u_admin",
         );
         if (!second.ok) throw new Error("setup failed");
-        approve_user(second.value.user.id, "u_admin");
-        deactivate_user("u_admin", second.value.user.id);
+        await approve_user(second.value.user.id, "u_admin");
+        await deactivate_user("u_admin", second.value.user.id);
 
         await expect(deactivate_user_action("u_it")).rejects.toThrow("NEXT_REDIRECT:/login");
-        expect(find_user_by_id("u_it")!.status).toBe("active");
+        expect((await find_user_by_id("u_it"))!.status).toBe("active");
     });
 });

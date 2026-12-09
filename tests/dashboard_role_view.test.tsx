@@ -11,7 +11,7 @@ vi.mock("next/headers", () => ({ cookies: async () => cookie_jar.api }));
 vi.mock("next/navigation", () => ({ redirect: redirect_mock, useRouter: () => ({ refresh: () => {} }) }));
 
 import { Role_view } from "@/components/dashboard/role_view";
-import { clear_account_requests, submit_account_request } from "@/lib/auth/account_requests";
+import { submit_account_request } from "@/lib/auth/account_requests";
 import { require_user } from "@/lib/auth/current_user";
 import type { user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
@@ -24,22 +24,20 @@ async function sign_in_as(user_id: string, role: user_role, expires_in_ms = 60_0
 // Same steps as the dashboard page: read the session, then pick the view for its role.
 async function render_dashboard() {
     const user = await require_user();
-    render(<Role_view user={user} />);
+    render(await Role_view({ user }));
 }
 
 const view_markers = {
     cdrrmo: "Live weather & risk monitoring",
     super_admin: "Pending account requests",
-    it_staff: "System health",
-} as const;
+    it_staff: "System health" } as const;
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
-    clear_account_requests();
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -68,8 +66,7 @@ describe("dashboard: each role gets its own view", () => {
             email: "maria.cruz@cdrrmo.gov.ph",
             role: "cdrrmo",
             employee_id: "CDRRMO-0123",
-            password: "SafePass123",
-        });
+            password: "SafePass123" });
         await sign_in_as("u_admin", "super_admin");
 
         await render_dashboard();

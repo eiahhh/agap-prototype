@@ -12,10 +12,11 @@ export type activity_entry = {
     advisory_title: string;
 };
 
-export function activity_log(items: readonly advisory[]): activity_entry[] {
-    return items
-        .flatMap((item) =>
-            announcement_history(item).map((entry) => ({
+export async function activity_log(items: readonly advisory[]): Promise<activity_entry[]> {
+    const histories = await Promise.all(items.map(async (item) => ({ item, history: await announcement_history(item) })));
+    return histories
+        .flatMap(({ item, history }) =>
+            history.map((entry) => ({
                 at: entry.at,
                 action: entry.label,
                 by: entry.by,

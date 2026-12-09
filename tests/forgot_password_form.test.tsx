@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Forgot_password_form } from "@/components/forgot_password/forgot_password_form";
-import { clear_password_reset_requests, list_password_reset_requests } from "@/lib/auth/password_reset_requests";
+import { list_password_reset_requests } from "@/lib/auth/password_reset_requests";
 
-beforeEach(() => {
-    clear_password_reset_requests();
+beforeEach(async () => {
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -57,10 +56,10 @@ describe("forgot password form", () => {
         expect(screen.getByText(/sent to IT Staff/)).toBeTruthy();
         expect(screen.getByRole("link", { name: /back to sign in/i }).getAttribute("href")).toBe("/login");
         expect(screen.queryByLabelText("Email address")).toBeNull();
-        expect(list_password_reset_requests()).toHaveLength(1);
+        expect(await list_password_reset_requests()).toHaveLength(1);
     });
 
-    it("links back to sign in", () => {
+    it("links back to sign in", async () => {
         render(<Forgot_password_form />);
 
         expect(screen.getByRole("link", { name: /back to sign in/i }).getAttribute("href")).toBe("/login");

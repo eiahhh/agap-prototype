@@ -50,7 +50,7 @@ export default function announcement_page({ params }: PageProps<"/dashboard/anno
 async function Announcement({ params }: { params: Promise<{ id: string }> }) {
     const user = await require_permission("announcements.draft");
     const { id } = await params;
-    const item = find_advisory(id);
+    const item = await find_advisory(id);
 
     if (!item) {
         return (
@@ -105,7 +105,7 @@ async function Announcement({ params }: { params: Promise<{ id: string }> }) {
                             <Advisory_action_buttons
                                 title={item.title}
                                 review_state={item.review?.state}
-                                can_publish={has_permission(user.role, "announcements.publish")}
+                                can_publish={await has_permission(user.role, "announcements.publish")}
                             />
                         </form>
                     </>
@@ -150,7 +150,7 @@ async function Announcement({ params }: { params: Promise<{ id: string }> }) {
                     History
                 </h2>
                 <ol className="mt-3 flex flex-col gap-3 border-l-[0.8px] border-agap-line pl-4">
-                    {announcement_history(item).map((entry) => (
+                    {(await announcement_history(item)).map((entry) => (
                         <li key={`${entry.at}-${entry.label}`} className="relative">
                             <span aria-hidden className="absolute -left-[20.5px] top-1.5 size-2 rounded-full bg-agap-500" />
                             <p className="text-xs font-medium text-agap-ink">{entry.label}</p>

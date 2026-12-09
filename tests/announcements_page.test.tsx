@@ -7,16 +7,15 @@ import {
     count_by_tab,
     filter_announcements,
     parse_announcement_tab,
-    parse_search_query,
-} from "@/lib/cdrrmo/announcement_filters";
+    parse_search_query } from "@/lib/cdrrmo/announcement_filters";
 
 const now = Date.UTC(2026, 10, 26, 2, 0);
 
-beforeEach(() => {
-    reset_advisories(now);
+beforeEach(async () => {
+    await reset_advisories(now);
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -31,7 +30,7 @@ describe("parsing the URL", () => {
         expect(parse_announcement_tab(value as string | string[] | undefined)).toBe(expected);
     });
 
-    it("trims the search and caps its length", () => {
+    it("trims the search and caps its length", async () => {
         expect(parse_search_query("  rain  ")).toBe("rain");
         expect(parse_search_query("x".repeat(500))).toHaveLength(100);
         expect(parse_search_query(undefined)).toBe("");
@@ -39,33 +38,33 @@ describe("parsing the URL", () => {
 });
 
 describe("filter_announcements", () => {
-    it("shows only the selected status", () => {
+    it("shows only the selected status", async () => {
         for (const status of ["draft", "scheduled", "published", "cancelled"] as const) {
-            const items = filter_announcements(list_advisories(), status, "");
+            const items = filter_announcements(await list_advisories(), status, "");
             expect(items.length).toBeGreaterThan(0);
             expect(items.every((item) => item.status === status)).toBe(true);
         }
     });
 
-    it("lists everything newest first on the All tab", () => {
-        const items = filter_announcements(list_advisories(), "all", "");
+    it("lists everything newest first on the All tab", async () => {
+        const items = filter_announcements(await list_advisories(), "all", "");
 
-        expect(items).toHaveLength(list_advisories().filter((item) => item.archived_at === undefined).length);
+        expect(items).toHaveLength((await list_advisories()).filter((item) => item.archived_at === undefined).length);
         expect(items.map((item) => item.updated_at)).toEqual([...items.map((item) => item.updated_at)].sort((a, b) => b - a));
     });
 
-    it("searches title, coverage and message, ignoring case", () => {
-        expect(filter_announcements(list_advisories(), "all", "SAMPALOC").map((item) => item.coverage)).toEqual(["Sampaloc IV"]);
-        expect(filter_announcements(list_advisories(), "all", "julian river")).toHaveLength(1);
-        expect(filter_announcements(list_advisories(), "all", "no such words")).toEqual([]);
+    it("searches title, coverage and message, ignoring case", async () => {
+        expect(filter_announcements(await list_advisories(), "all", "SAMPALOC").map((item) => item.coverage)).toEqual(["Sampaloc IV"]);
+        expect(filter_announcements(await list_advisories(), "all", "julian river")).toHaveLength(1);
+        expect(filter_announcements(await list_advisories(), "all", "no such words")).toEqual([]);
     });
 
-    it("counts each tab for the current search", () => {
-        const counts = count_by_tab(list_advisories(), "");
+    it("counts each tab for the current search", async () => {
+        const counts = count_by_tab(await list_advisories(), "");
 
-        expect(counts.all + counts.archived).toBe(list_advisories().length);
+        expect(counts.all + counts.archived).toBe((await list_advisories()).length);
         expect(counts.draft + counts.scheduled + counts.published + counts.cancelled).toBe(counts.all);
-        expect(count_by_tab(list_advisories(), "heat index")).toMatchObject({ all: 1, draft: 1 });
+        expect(count_by_tab(await list_advisories(), "heat index")).toMatchObject({ all: 1, draft: 1 });
     });
 });
 
@@ -84,8 +83,8 @@ describe("safe_return_path", () => {
 });
 
 describe("Announcement_list", () => {
-    it("shows status, timing and edit/publish/cancel only for pending notices", () => {
-        const items = filter_announcements(list_advisories(), "all", "");
+    it("shows status, timing and edit/publish/cancel only for pending notices", async () => {
+        const items = filter_announcements(await list_advisories(), "all", "");
         render(<Announcement_list items={items} empty_label="None" />);
 
         const cards = screen.getAllByRole("listitem");
@@ -108,7 +107,7 @@ describe("Announcement_list", () => {
         ).toBe(`/dashboard/advisories/${items[scheduled].id}/edit?return_to=/dashboard/announcements`);
     });
 
-    it("shows the empty message", () => {
+    it("shows the empty message", async () => {
         render(<Announcement_list items={[]} empty_label="No announcements match your search." />);
 
         expect(screen.getByText("No announcements match your search.")).toBeTruthy();

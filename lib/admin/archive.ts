@@ -2,7 +2,7 @@
 // and account changes as one kind of row, with search, a from-date filter, paging and CSV export.
 
 import { list_all_activity, type system_activity_entry, type system_activity_kind } from "./system_activity";
-import { find_user_by_id } from "@/lib/auth/demo_users";
+import { list_users, type demo_user } from "@/lib/auth/demo_users";
 import type { advisory } from "@/lib/cdrrmo/advisories";
 import { csv_cell } from "@/lib/cdrrmo/records_csv";
 import { get_weather_history, manila_date, type daily_weather } from "@/lib/cdrrmo/weather_history";
@@ -79,8 +79,8 @@ export function archive_href(filter: archive_filter, path = "/dashboard/records"
     return search ? `${path}?${search}` : path;
 }
 
-function user_name(user_id: string | undefined): string {
-    return (user_id && find_user_by_id(user_id)?.name) || "CDRRMO";
+function user_name(users: ReadonlyMap<string, demo_user>, user_id: string | undefined): string {
+    return (user_id && users.get(user_id)?.name) || "CDRRMO";
 }
 
 function announcement_status(item: advisory): { status: string; tone: archive_tone } {
@@ -93,13 +93,14 @@ function announcement_status(item: advisory): { status: string; tone: archive_to
 }
 
 // Every notice, newest activity first. IDs count up in the order notices were created.
-export function announcement_rows(items: readonly advisory[]): archive_row[] {
+// `users` puts names to the officers who recorded each notice.
+export function announcement_rows(items: readonly advisory[], users: ReadonlyMap<string, demo_user>): archive_row[] {
     const by_creation = [...items].sort((first_item, second_item) => first_item.created_at - second_item.created_at);
     return by_creation
         .map((item, index) => ({
             id: `AGP-${manila_date(item.created_at).slice(0, 4)}-${String(index + 1).padStart(3, "0")}`,
             title: item.title,
-            recorded_by: user_name(item.updated_by ?? item.review?.submitted_by),
+            recorded_by: user_name(users, item.updated_by ?? item.review?.submitted_by),
             at: item.published_at ?? item.cancelled_at ?? item.updated_at,
             ...announcement_status(item),
         }))
@@ -155,10 +156,10 @@ export function account_change_rows(entries: readonly system_activity_entry[]): 
         .sort((first_row, second_row) => second_row.at - first_row.at || second_row.id.localeCompare(first_row.id));
 }
 
-export function rows_for_tab(tab: archive_tab, advisories: readonly advisory[], now = Date.now()): archive_row[] {
-    if (tab === "announcements") return announcement_rows(advisories);
+export async function rows_for_tab(tab: archive_tab, advisories: readonly advisory[], now = Date.now()): Promise<archive_row[]> {
+    if (tab === "announcements") return announcement_rows(advisories, new Map((await list_users()).map((user) => [user.id, user])));
     if (tab === "weather") return weather_rows(get_weather_history(weather_archive_days, now));
-    return account_change_rows(list_all_activity());
+    return account_change_rows(await list_all_activity());
 }
 
 // Search looks at the title, ID, who recorded it and the status. The from-date is inclusive, in Manila time.

@@ -14,10 +14,8 @@ vi.mock("next/cache", () => ({ refresh: refresh_mock }));
 
 import { approve_request, reject_request } from "@/app/dashboard/requests/actions";
 import {
-    clear_account_requests,
     list_account_requests,
-    submit_account_request,
-} from "@/lib/auth/account_requests";
+    submit_account_request } from "@/lib/auth/account_requests";
 import type { user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { make_form_data } from "./helpers/mock_next";
@@ -33,19 +31,22 @@ async function add_request(email = "maria.cruz@cdrrmo.gov.ph") {
         email,
         role: "cdrrmo",
         employee_id: "CDRRMO-0123",
-        password: "SafePass123",
-    });
-    return list_account_requests().find((request) => request.email === email)!;
+        password: "SafePass123" });
+    return (await list_account_requests()).find((request) => request.email === email)!;
 }
 
 const form_for = (request_id: string) => make_form_data({ request_id });
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
     refresh_mock.mockClear();
-    clear_account_requests();
 });
+
+// Requests live in the database, so read the stored copy again after a change.
+async function reread(id: string) {
+    return (await list_account_requests()).find((candidate) => candidate.id === id)!;
+}
 
 describe("review actions: Super Admin", () => {
     beforeEach(async () => {
@@ -57,8 +58,8 @@ describe("review actions: Super Admin", () => {
 
         await approve_request(form_for(request.id));
 
-        expect(request).toMatchObject({ status: "approved", reviewed_by: "u_admin" });
-        expect(request.reviewed_at).toEqual(expect.any(Number));
+        expect(await reread(request.id)).toMatchObject({ status: "approved", reviewed_by: "u_admin" });
+        expect((await reread(request.id)).reviewed_at).toEqual(expect.any(Number));
         expect(refresh_mock).toHaveBeenCalledOnce();
         expect(redirect_mock).not.toHaveBeenCalled();
     });
@@ -68,7 +69,7 @@ describe("review actions: Super Admin", () => {
 
         await reject_request(form_for(request.id));
 
-        expect(request).toMatchObject({ status: "rejected", reviewed_by: "u_admin" });
+        expect(await reread(request.id)).toMatchObject({ status: "rejected", reviewed_by: "u_admin" });
         expect(refresh_mock).toHaveBeenCalledOnce();
     });
 
@@ -78,19 +79,19 @@ describe("review actions: Super Admin", () => {
 
         await approve_request(form_for(first.id));
 
-        expect(first.status).toBe("approved");
-        expect(second.status).toBe("pending");
+        expect((await reread(first.id)).status).toBe("approved");
+        expect((await reread(second.id)).status).toBe("pending");
     });
 
     it("can't change a decision once it is made", async () => {
         const request = await add_request();
 
         await approve_request(form_for(request.id));
-        const reviewed_at = request.reviewed_at;
+        const reviewed_at = (await reread(request.id)).reviewed_at;
         await reject_request(form_for(request.id));
 
-        expect(request.status).toBe("approved");
-        expect(request.reviewed_at).toBe(reviewed_at);
+        expect((await reread(request.id)).status).toBe("approved");
+        expect((await reread(request.id)).reviewed_at).toBe(reviewed_at);
     });
 
     it.each([
@@ -101,7 +102,7 @@ describe("review actions: Super Admin", () => {
 
         await approve_request(request_id === null ? new FormData() : form_for(request_id));
 
-        expect(request.status).toBe("pending");
+        expect((await reread(request.id)).status).toBe("pending");
     });
 });
 
@@ -116,7 +117,7 @@ describe("review actions: role check", () => {
         await expect(approve_request(form_for(request.id))).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
         await expect(reject_request(form_for(request.id))).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
 
-        expect(request.status).toBe("pending");
+        expect((await reread(request.id)).status).toBe("pending");
         expect(refresh_mock).not.toHaveBeenCalled();
     });
 
@@ -125,7 +126,7 @@ describe("review actions: role check", () => {
 
         await expect(approve_request(form_for(request.id))).rejects.toThrow("NEXT_REDIRECT:/login");
 
-        expect(request.status).toBe("pending");
+        expect((await reread(request.id)).status).toBe("pending");
     });
 
     it("treats an expired session as signed out", async () => {
@@ -134,7 +135,7 @@ describe("review actions: role check", () => {
 
         await expect(approve_request(form_for(request.id))).rejects.toThrow("NEXT_REDIRECT:/login");
 
-        expect(request.status).toBe("pending");
+        expect((await reread(request.id)).status).toBe("pending");
     });
 
     it("rejects a session cookie that was tampered with", async () => {
@@ -149,7 +150,7 @@ describe("review actions: role check", () => {
 
         await expect(approve_request(form_for(request.id))).rejects.toThrow("NEXT_REDIRECT:/login");
 
-        expect(request.status).toBe("pending");
+        expect((await reread(request.id)).status).toBe("pending");
     });
 
     it("sends a session whose role doesn't match the user back to login", async () => {
@@ -159,6 +160,6 @@ describe("review actions: role check", () => {
 
         await expect(approve_request(form_for(request.id))).rejects.toThrow("NEXT_REDIRECT:/login");
 
-        expect(request.status).toBe("pending");
+        expect((await reread(request.id)).status).toBe("pending");
     });
 });

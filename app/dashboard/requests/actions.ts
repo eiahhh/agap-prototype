@@ -19,6 +19,6 @@ async function review(form_data: FormData, decision: review_decision) {
     const request_id = String(form_data.get("request_id") ?? "");
     if (!request_id) return;
 
-    review_account_request(request_id, decision, admin.id);
+    await review_account_request(request_id, decision, admin.id);
     refresh();
 }

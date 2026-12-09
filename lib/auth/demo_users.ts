@@ -1,131 +1,163 @@
-// PROTOTYPE ONLY: demo accounts kept in server memory (plain-text passwords, lost on restart).
-// Replace this module with a real user store / auth provider before production.
+// Portal accounts, stored in the users table. Passwords are only kept as scrypt hashes
+// (lib/auth/passwords.ts). No Next.js imports, so proxy.ts can use it.
 
-export const user_roles = ["cdrrmo", "super_admin", "it_staff"] as const;
+import { db, to_ms, to_ms_or_undefined, to_timestamp, type db_row, type db_runner } from "@/lib/db/client";
+import { decoy_password_hash, hash_password, verify_password } from "./passwords";
 
-export type user_role = (typeof user_roles)[number];
+export * from "./roles";
+import type { demo_user, user_role, user_status } from "./roles";
 
-export function is_user_role(value: unknown): value is user_role {
-    return typeof value === "string" && (user_roles as readonly string[]).includes(value);
-}
-
-export const user_statuses = ["active", "pending", "deactivated"] as const;
-export type user_status = (typeof user_statuses)[number];
-
-export type demo_user = {
-    id: string;
-    email: string;
-    password: string;
-    name: string;
-    role: user_role;
-    employee_id: string; // may be empty for invited accounts
-    status: user_status; // only active accounts can sign in; pending ones wait for a Super Admin's approval
-    created_at: number;
-    last_signed_in_at?: number;
-};
+// An account as a backup saves it, password hash included.
+export type stored_user = demo_user & { password_hash: string };
 
 export type user_details = Pick<demo_user, "name" | "email" | "role" | "employee_id">;
 
-export const role_labels: Record<user_role, string> = {
-    cdrrmo: "CDRRMO Personnel",
-    super_admin: "Super Administrator",
-    it_staff: "IT Staff",
-};
+const columns = "id, email, name, role, employee_id, status, created_at, last_signed_in_at";
 
-const seed_created_at = Date.UTC(2026, 0, 5, 0, 0);
-
-function seed_users(): demo_user[] {
-    const account = (user: Omit<demo_user, "status" | "created_at">): demo_user => ({
-        ...user,
-        status: "active",
-        created_at: seed_created_at,
-    });
-    return [
-        account({ id: "u_cdrrmo", email: "cdrrmo@cdrrmo.gov.ph", password: "Cdrrmo@2026", name: "CDRRMO Officer", role: "cdrrmo", employee_id: "CDRRMO-0001" }),
-        // A second CDRRMO account, so notices can be reviewed by someone other than their author.
-        account({ id: "u_cdrrmo_head", email: "head@cdrrmo.gov.ph", password: "Head@2026", name: "CDRRMO Head", role: "cdrrmo", employee_id: "CDRRMO-0002" }),
-        account({ id: "u_admin", email: "admin@cdrrmo.gov.ph", password: "Admin@2026", name: "System Administrator", role: "super_admin", employee_id: "CDRRMO-0003" }),
-        account({ id: "u_it", email: "it@cdrrmo.gov.ph", password: "ItStaff@2026", name: "IT Staff", role: "it_staff", employee_id: "CDRRMO-0004" }),
-    ];
+function from_row(row: db_row): demo_user {
+    const user: demo_user = {
+        id: String(row.id),
+        email: String(row.email),
+        name: String(row.name),
+        role: row.role as user_role,
+        employee_id: String(row.employee_id),
+        status: row.status as user_status,
+        created_at: to_ms(row.created_at),
+    };
+    const last = to_ms_or_undefined(row.last_signed_in_at);
+    if (last !== undefined) user.last_signed_in_at = last;
+    return user;
 }
 
-// Kept on globalThis because the proxy and the pages can load separate copies of this module;
-// a module-level array left the proxy blind to accounts added after start-up.
-const global_store = globalThis as typeof globalThis & { __agap_demo_users?: demo_user[] };
-
-function users(): demo_user[] {
-    global_store.__agap_demo_users ??= seed_users();
-    return global_store.__agap_demo_users;
+function normalize_email(email: string): string {
+    return email.trim().toLowerCase();
 }
 
-export function list_users(): readonly demo_user[] {
-    return users();
+// Oldest account first.
+export async function list_users(): Promise<demo_user[]> {
+    return (await db().query(`select ${columns} from users order by created_at, id`)).map(from_row);
 }
 
-export function find_user_by_email(email: string): demo_user | null {
-    const normalized_email = email.trim().toLowerCase();
-    return users().find((candidate) => candidate.email === normalized_email) ?? null;
+export async function find_user_by_email(email: string): Promise<demo_user | null> {
+    const [row] = await db().query(`select ${columns} from users where email = $1`, [normalize_email(email)]);
+    return row ? from_row(row) : null;
 }
 
-// Deactivated accounts never match, so they can't sign in.
-export function find_user_by_credentials(email: string, password: string): demo_user | null {
-    const user = find_user_by_email(email);
-    return user && user.status === "active" && user.password === password ? user : null;
+// Deactivated and pending accounts never match, so they can't sign in.
+export async function find_user_by_credentials(email: string, password: string): Promise<demo_user | null> {
+    const [row] = await db().query(`select ${columns}, password_hash from users where email = $1`, [normalize_email(email)]);
+    // Unknown emails still check a password, so they take as long as a wrong password.
+    const is_match = await verify_password(password, row ? String(row.password_hash) : await decoy_password_hash());
+    return row && is_match && row.status === "active" ? from_row(row) : null;
 }
 
-export function find_user_by_id(user_id: string): demo_user | null {
-    return users().find((candidate) => candidate.id === user_id) ?? null;
+export async function find_user_by_id(user_id: string): Promise<demo_user | null> {
+    const [row] = await db().query(`select ${columns} from users where id = $1`, [user_id]);
+    return row ? from_row(row) : null;
+}
+
+// Many users at once, by id, for lists that show names.
+export async function find_users_by_ids(user_ids: readonly string[]): Promise<Map<string, demo_user>> {
+    if (user_ids.length === 0) return new Map();
+    const rows = await db().query(`select ${columns} from users where id = any($1::text[])`, [[...new Set(user_ids)]]);
+    return new Map(rows.map((row) => [String(row.id), from_row(row)]));
 }
 
 // Low-level writes. Permission and safety rules (who may do what) live in lib/admin/user_management.ts.
 
 // New accounts start as pending. Returns null when the email already belongs to an account.
-export function add_user(details: user_details & { password: string }, now = Date.now()): demo_user | null {
-    const email = details.email.trim().toLowerCase();
-    if (find_user_by_email(email)) return null;
-
-    const user: demo_user = {
-        id: `u_${crypto.randomUUID()}`,
-        email,
-        password: details.password,
-        name: details.name,
-        role: details.role,
-        employee_id: details.employee_id,
-        status: "pending",
-        created_at: now,
-    };
-    users().push(user);
-    return user;
+export async function add_user(
+    details: user_details & { password: string; status?: user_status },
+    now = Date.now(),
+): Promise<demo_user | null> {
+    const password_hash = await hash_password(details.password);
+    const [row] = await db().query(
+        `insert into users (id, email, password_hash, name, role, employee_id, status, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)
+         on conflict (email) do nothing
+         returning ${columns}`,
+        [
+            `u_${crypto.randomUUID()}`,
+            normalize_email(details.email),
+            password_hash,
+            details.name,
+            details.role,
+            details.employee_id,
+            details.status ?? "pending",
+            to_timestamp(now),
+        ],
+    );
+    return row ? from_row(row) : null;
 }
 
-// Returns false when the email belongs to a different account.
-export function change_user_details(user: demo_user, details: user_details): boolean {
-    const email = details.email.trim().toLowerCase();
-    const owner = find_user_by_email(email);
-    if (owner && owner.id !== user.id) return false;
-
+// Returns false when the email belongs to a different account. Updates `user` in place too.
+export async function change_user_details(user: demo_user, details: user_details): Promise<boolean> {
+    const email = normalize_email(details.email);
+    try {
+        await db().query("update users set name = $2, email = $3, role = $4, employee_id = $5 where id = $1", [
+            user.id,
+            details.name,
+            email,
+            details.role,
+            details.employee_id,
+        ]);
+    } catch (error) {
+        if (is_unique_violation(error)) return false;
+        throw error;
+    }
     Object.assign(user, { ...details, email });
     return true;
 }
 
-export function change_user_status(user: demo_user, status: user_status) {
+export async function change_user_status(user: demo_user, status: user_status) {
+    await db().query("update users set status = $2 where id = $1", [user.id, status]);
     user.status = status;
 }
 
-export function change_user_password(user: demo_user, password: string) {
-    user.password = password;
+export async function change_user_password(user: demo_user, password: string) {
+    await db().query("update users set password_hash = $2 where id = $1", [user.id, await hash_password(password)]);
 }
 
-export function record_user_sign_in(user: demo_user, at = Date.now()) {
+export async function record_user_sign_in(user: demo_user, at = Date.now()) {
+    await db().query("update users set last_signed_in_at = $2 where id = $1", [user.id, to_timestamp(at)]);
     user.last_signed_in_at = at;
 }
 
-// Used by a backup restore (lib/it/backups.ts): swaps in a saved copy of every account.
-export function replace_users(saved: readonly demo_user[]) {
-    users().splice(0, users().length, ...saved.map((user) => ({ ...user })));
+// For backups (lib/it/backups.ts): every account with its password hash.
+export async function list_stored_users(): Promise<stored_user[]> {
+    return (await db().query(`select ${columns}, password_hash from users order by created_at, id`)).map((row) => ({
+        ...from_row(row),
+        password_hash: String(row.password_hash),
+    }));
 }
 
-// Test helper: back to the four demo accounts.
-export function reset_users() {
-    users().splice(0, users().length, ...seed_users());
+// Used by a backup restore: puts the saved accounts back and removes accounts made since.
+// Runs inside the restore's transaction.
+export async function replace_users(saved: readonly stored_user[], tx: db_runner = db()) {
+    const ids = saved.map((user) => user.id);
+    await tx.query("delete from users where not (id = any($1::text[]))", [ids]);
+    for (const user of saved) {
+        await tx.query(
+            `insert into users (id, email, password_hash, name, role, employee_id, status, created_at, last_signed_in_at)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             on conflict (id) do update set email = excluded.email, password_hash = excluded.password_hash, name = excluded.name,
+                 role = excluded.role, employee_id = excluded.employee_id, status = excluded.status,
+                 created_at = excluded.created_at, last_signed_in_at = excluded.last_signed_in_at`,
+            [
+                user.id,
+                user.email,
+                user.password_hash,
+                user.name,
+                user.role,
+                user.employee_id,
+                user.status,
+                to_timestamp(user.created_at),
+                to_timestamp(user.last_signed_in_at),
+            ],
+        );
+    }
+}
+
+export function is_unique_violation(error: unknown): boolean {
+    return typeof error === "object" && error !== null && "code" in error && (error as { code: unknown }).code === "23505";
 }

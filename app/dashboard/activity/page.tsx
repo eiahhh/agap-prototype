@@ -55,7 +55,7 @@ export default function activity_page({ searchParams }: PageProps<"/dashboard/ac
 async function Activity({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
     await require_permission("system.logs");
     const filter = parse_activity_filter(await search_params);
-    const entries = list_all_activity();
+    const entries = await list_all_activity();
     const stats = activity_stats(entries);
     const matching = filter_activity(entries, filter);
     const { rows, page, pages } = paginate(matching, filter.page, activity_per_page);

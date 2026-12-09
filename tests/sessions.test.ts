@@ -11,9 +11,7 @@ vi.mock("next/navigation", () => ({ redirect: redirect_mock }));
 
 import { NextRequest } from "next/server";
 import { login, logout } from "@/app/login/actions";
-import { clear_system_activity } from "@/lib/admin/system_activity";
-import { reset_lockouts } from "@/lib/auth/lockout";
-import { close_session, device_from_user_agent, list_open_sessions, reset_sessions, touch_session } from "@/lib/auth/sessions";
+import { close_session, device_from_user_agent, list_open_sessions, touch_session } from "@/lib/auth/sessions";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
 import { proxy } from "@/proxy";
 import { make_form_data } from "./helpers/mock_next";
@@ -21,17 +19,14 @@ import { make_form_data } from "./helpers/mock_next";
 const chrome_windows =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
     request_headers.set("user-agent", chrome_windows);
     request_headers.set("x-forwarded-for", "112.205.14.9");
 });
 
-afterEach(() => {
-    reset_sessions();
-    reset_lockouts();
-    clear_system_activity();
+afterEach(async () => {
 });
 
 async function sign_in_as_it_staff() {
@@ -64,7 +59,7 @@ describe("sessions: sign-in and sign-out", () => {
     it("opens a session with the device and IP, and puts its id in the cookie", async () => {
         const cookie = await sign_in_as_it_staff();
 
-        const [session] = list_open_sessions();
+        const [session] = await list_open_sessions();
         expect(session).toMatchObject({ user_id: "u_it", device: "Chrome · Windows", ip: "112.205.14.9" });
         expect((await verify_session(cookie))?.session_id).toBe(session.id);
     });
@@ -73,14 +68,14 @@ describe("sessions: sign-in and sign-out", () => {
         await sign_in_as_it_staff();
         await expect(logout()).rejects.toThrow("NEXT_REDIRECT:/login");
 
-        expect(list_open_sessions()).toEqual([]);
+        expect(await list_open_sessions()).toEqual([]);
     });
 
     it("signs a closed session out on its next request and clears the cookie", async () => {
         const cookie = await sign_in_as_it_staff();
         expect(await open_dashboard(cookie)).toBeNull();
 
-        close_session(list_open_sessions()[0].id);
+        await close_session((await list_open_sessions())[0].id);
 
         const request = new NextRequest(new URL("/dashboard", "http://localhost:3000"));
         request.cookies.set(session_cookie_name, cookie);
@@ -91,16 +86,16 @@ describe("sessions: sign-in and sign-out", () => {
 
     it("updates last active when the user opens a page", async () => {
         const cookie = await sign_in_as_it_staff();
-        const [session] = list_open_sessions();
+        const [session] = await list_open_sessions();
         session.last_active_at = 0;
 
         await open_dashboard(cookie);
 
-        expect(list_open_sessions()[0].last_active_at).toBeGreaterThan(0);
+        expect((await list_open_sessions())[0].last_active_at).toBeGreaterThan(0);
     });
 
-    it("ignores a session that no longer exists", () => {
-        touch_session("missing");
-        expect(list_open_sessions()).toEqual([]);
+    it("ignores a session that no longer exists", async () => {
+        await touch_session("missing");
+        expect(await list_open_sessions()).toEqual([]);
     });
 });
