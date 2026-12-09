@@ -80,3 +80,28 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 **Notes**
 - The database is the in-memory store and the SMS gateway is simulated by the delivery tracker, so those checks probe them. Check history resets when the server restarts.
 - Branch: `system-monitoring`.
+
+## User Logs
+
+Sign-ins, sign-outs, failed sign-ins and the pages each account opens, at `/dashboard/logs`. Styled after the AGAP Figma frame "IT - SECURITY LOGS".
+
+**Log table**
+- One row per event: event badge, account and role, details and time ("Today · 9:42 AM").
+- Events: Sign-in, Sign-out, Failed sign-in (wrong password or no account with that email), Page visit and Action (account changes, approvals, exports and the rest of the activity log).
+- Page visits are recorded by `proxy.ts` for signed-in users opening protected pages. Prefetches, server actions and reopening the same page within 5 minutes (such as the monitoring page's auto-refresh) don't count.
+- Four cards for the last 24 hours: sign-ins, failed sign-ins, page visits and active users.
+
+**Filters**
+- User, role, action and a From–To date range (Manila time). They apply right away and are kept in the URL. A range entered backwards is swapped.
+
+**Paging and CSV**
+- 25 entries a page.
+- "Export CSV" downloads every matching entry (all pages) with the same filters, and the export is logged.
+
+**Access**
+- Needs the "View error and security logs" permission: IT Staff and the Super Admin by default. A "User logs" link shows in the nav for those roles. The CSV route checks the permission again.
+
+**Notes**
+- Logs are kept in memory and clear when the server restarts.
+- No IP addresses are recorded, so the Figma frame's IP column is left out.
+- Branch: `user-logs`.

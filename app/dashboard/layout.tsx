@@ -19,6 +19,7 @@ const nav_links: { href: string; label: string; permission: permission }[] = [
     { href: "/dashboard/roles", label: "Roles", permission: "roles.manage" },
     { href: "/dashboard/monitoring", label: "Monitoring", permission: "system.health" },
     { href: "/dashboard/activity", label: "Activity", permission: "system.logs" },
+    { href: "/dashboard/logs", label: "User logs", permission: "system.logs" },
 ];
 
 // Shared shell for every /dashboard page: logo, nav, signed-in user and sign out.
@@ -46,8 +47,8 @@ async function Account_nav() {
 
     return (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <nav aria-label="Dashboard">
-                <ul className="flex items-center gap-4 text-[11px] font-semibold leading-[16.5px]">
+            <nav aria-label="Dashboard" className="min-w-0 max-w-full">
+                <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold leading-[16.5px]">
                     <li>
                         <Link href="/dashboard" className="text-agap-700 hover:underline">
                             Dashboard

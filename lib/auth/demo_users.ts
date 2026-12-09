@@ -49,15 +49,22 @@ function seed_users(): demo_user[] {
     ];
 }
 
-const demo_users: demo_user[] = seed_users();
+// Kept on globalThis because the proxy and the pages can load separate copies of this module;
+// a module-level array left the proxy blind to accounts added after start-up.
+const global_store = globalThis as typeof globalThis & { __agap_demo_users?: demo_user[] };
+
+function users(): demo_user[] {
+    global_store.__agap_demo_users ??= seed_users();
+    return global_store.__agap_demo_users;
+}
 
 export function list_users(): readonly demo_user[] {
-    return demo_users;
+    return users();
 }
 
 export function find_user_by_email(email: string): demo_user | null {
     const normalized_email = email.trim().toLowerCase();
-    return demo_users.find((candidate) => candidate.email === normalized_email) ?? null;
+    return users().find((candidate) => candidate.email === normalized_email) ?? null;
 }
 
 // Deactivated accounts never match, so they can't sign in.
@@ -67,7 +74,7 @@ export function find_user_by_credentials(email: string, password: string): demo_
 }
 
 export function find_user_by_id(user_id: string): demo_user | null {
-    return demo_users.find((candidate) => candidate.id === user_id) ?? null;
+    return users().find((candidate) => candidate.id === user_id) ?? null;
 }
 
 // Low-level writes. Permission and safety rules (who may do what) live in lib/admin/user_management.ts.
@@ -87,7 +94,7 @@ export function add_user(details: user_details & { password: string }, now = Dat
         status: "pending",
         created_at: now,
     };
-    demo_users.push(user);
+    users().push(user);
     return user;
 }
 
@@ -115,5 +122,5 @@ export function record_user_sign_in(user: demo_user, at = Date.now()) {
 
 // Test helper: back to the four demo accounts.
 export function reset_users() {
-    demo_users.splice(0, demo_users.length, ...seed_users());
+    users().splice(0, users().length, ...seed_users());
 }

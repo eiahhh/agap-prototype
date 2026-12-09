@@ -54,51 +54,60 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     records_exported: "Exported records",
 };
 
-const activity: system_activity_entry[] = [];
-let next_id = 1;
+// Kept on globalThis because route handlers (like the CSV exports) and the pages can load separate
+// copies of this module; a module-level array hid route handler entries from the activity page.
+type activity_store = {
+    entries: system_activity_entry[];
+    next_id: number;
+    // Signed-in users and when each session ends. Sessions are signed cookies with no server record,
+    // so this is the only place the portal can count who is signed in.
+    open_sessions: Map<string, number>;
+};
 
-// Signed-in users and when each session ends. Sessions are signed cookies with no server record,
-// so this is the only place the portal can count who is signed in.
-const open_sessions = new Map<string, number>();
+const global_store = globalThis as typeof globalThis & { __agap_system_activity?: activity_store };
+
+function store(): activity_store {
+    global_store.__agap_system_activity ??= { entries: [], next_id: 1, open_sessions: new Map() };
+    return global_store.__agap_system_activity;
+}
 
 export function record_activity(entry: Omit<system_activity_entry, "at" | "id">, at = Date.now()) {
-    activity.push({ ...entry, id: next_id++, at });
+    const current = store();
+    current.entries.push({ ...entry, id: current.next_id++, at });
 }
 
 // Every entry, oldest first, for the Super Admin's historical records.
 export function list_all_activity(): readonly system_activity_entry[] {
-    return activity;
+    return store().entries;
 }
 
 export function find_activity(id: number): system_activity_entry | null {
-    return activity.find((entry) => entry.id === id) ?? null;
+    return store().entries.find((entry) => entry.id === id) ?? null;
 }
 
 // Newest first. Entries from the same millisecond keep the order they were recorded in, latest first.
 export function list_recent_activity(limit: number): system_activity_entry[] {
-    return [...activity]
+    return [...store().entries]
         .reverse()
         .sort((first, second) => second.at - first.at)
         .slice(0, limit);
 }
 
 export function record_sign_in(user_id: string, expires_at: number) {
-    open_sessions.set(user_id, Math.max(expires_at, open_sessions.get(user_id) ?? 0));
+    store().open_sessions.set(user_id, Math.max(expires_at, store().open_sessions.get(user_id) ?? 0));
 }
 
 export function record_sign_out(user_id: string) {
-    open_sessions.delete(user_id);
+    store().open_sessions.delete(user_id);
 }
 
 export function count_signed_in_users(now = Date.now()): number {
     let count = 0;
-    for (const expires_at of open_sessions.values()) if (expires_at > now) count += 1;
+    for (const expires_at of store().open_sessions.values()) if (expires_at > now) count += 1;
     return count;
 }
 
 // Test helper.
 export function clear_system_activity() {
-    activity.length = 0;
-    next_id = 1;
-    open_sessions.clear();
+    global_store.__agap_system_activity = undefined;
 }
