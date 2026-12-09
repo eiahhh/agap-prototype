@@ -4,7 +4,7 @@
 import { system_activity_labels, type system_activity_entry, type system_activity_kind } from "./system_activity";
 import { manila_date } from "@/lib/cdrrmo/weather_history";
 
-export const activity_categories = ["accounts", "roles", "records", "sign_ins"] as const;
+export const activity_categories = ["accounts", "roles", "records", "sign_ins", "system"] as const;
 export type activity_category = (typeof activity_categories)[number];
 
 export const activity_category_labels: Record<activity_category, string> = {
@@ -12,6 +12,7 @@ export const activity_category_labels: Record<activity_category, string> = {
     roles: "Roles",
     records: "Records",
     sign_ins: "Sign-ins",
+    system: "System",
 };
 
 export const activity_category_of: Record<system_activity_kind, activity_category> = {
@@ -40,6 +41,11 @@ export const activity_category_of: Record<system_activity_kind, activity_categor
     announcement_approved: "records",
     announcement_changes_requested: "records",
     records_exported: "records",
+    maintenance_started: "system",
+    maintenance_ended: "system",
+    maintenance_message_updated: "system",
+    backup_created: "system",
+    backup_restored: "system",
 };
 
 // A one-line headline, e.g. "Mariel Santos activated" or "Maria Cruz signed in".
@@ -96,6 +102,16 @@ export function activity_title(entry: system_activity_entry): string {
             return `“${detail}” sent back for changes`;
         case "records_exported":
             return `${detail.split(" · ")[0]} exported`;
+        case "maintenance_started":
+            return "Maintenance mode turned on";
+        case "maintenance_ended":
+            return "Maintenance mode turned off";
+        case "maintenance_message_updated":
+            return "Maintenance message updated";
+        case "backup_created":
+            return "Backup completed";
+        case "backup_restored":
+            return `Backup ${detail.split(" · ")[1] ?? ""} restored`.replace(/\s+/g, " "); // "Backup from Dec 8, 2:00 AM restored"
     }
 }
 

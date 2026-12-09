@@ -26,7 +26,12 @@ export type system_activity_kind =
     | "session_revoked"
     | "user_locked"
     | "user_unlocked"
-    | "unlock_denied";
+    | "unlock_denied"
+    | "maintenance_started"
+    | "maintenance_ended"
+    | "maintenance_message_updated"
+    | "backup_created"
+    | "backup_restored";
 
 export type system_activity_entry = {
     id: number; // 1, 2, 3… in the order things happened
@@ -65,6 +70,11 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     user_locked: "Locked an account",
     user_unlocked: "Unlocked an account",
     unlock_denied: "Denied an unlock request",
+    maintenance_started: "Turned on maintenance mode",
+    maintenance_ended: "Turned off maintenance mode",
+    maintenance_message_updated: "Updated the maintenance message",
+    backup_created: "Ran a backup",
+    backup_restored: "Restored a backup",
 };
 
 // Kept on globalThis because route handlers (like the CSV exports) and the pages can load separate

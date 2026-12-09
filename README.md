@@ -40,8 +40,7 @@ Replaces the "coming soon" placeholder with a working dashboard for IT Staff, th
 - **Failed sign-ins:** the last 24 hours, grouped by email, with the number of attempts and the time of the last one. "View all" opens the sign-in log.
 
 **Quick links**
-- **Security Logs:** opens the system activity page.
-- **System Monitoring and Maintenance:** shown as "Coming soon" until those pages are built.
+- System Monitoring, Security Logs, User Access and Maintenance, each opening its page.
 
 **Access**
 - Only IT Staff see these widgets. CDRRMO and Super Admin accounts each get their own dashboard.
@@ -160,3 +159,28 @@ Who is signed in where, and the actions to sign a session out or lock an account
 - The Accounts tab isn't in the frames. Without it, a locked account that isn't signed in couldn't be unlocked.
 - Sessions, locks and requests are kept in memory and clear when the server restarts, which signs everyone out.
 - Branch: `user-access`.
+
+## Maintenance
+
+Maintenance mode, backups and restores for IT Staff at `/dashboard/maintenance`. Built from the AGAP Figma frames "IT - MAINTENANCE", "IT - M (MAINTENANCE MODE)" and "IT - M (TURNED ON)".
+
+**Maintenance mode**
+- The switch turns it on after a confirm. The header changes from "System live" to "Maintenance mode on", and a banner says who turned it on and when.
+- While it is on, everyone without the "Run maintenance tasks" permission (everyone but IT Staff by default) is sent to `/maintenance` from any page, and sign-in refuses them with "AGAP is under maintenance. Only IT Staff can sign in right now."
+- `/login` stays open so IT Staff can still sign in. Register and forgot password go to the maintenance screen.
+- The message on the maintenance screen is set on the page (up to 280 characters; empty uses a default). It can be updated while maintenance mode is on.
+- Once it is off, `/maintenance` sends people back to the portal.
+
+**Backups**
+- "Run backup now" copies user accounts, role permissions and announcements. The last 10 are kept, newest first, with who ran it, the counts and the size.
+- The Backups card shows the last backup, and is "Healthy" when it is under a day old.
+- Restore (after a confirm) puts accounts, permissions and announcements back. It only works while maintenance mode is on, so nobody is working while the data changes. Logs and sessions are left as they are; anyone whose account the restore removes or deactivates is signed out.
+
+**Logging**
+- Turning maintenance mode on or off, changing the message, backups and restores are logged in System Activity under a new "System" category.
+
+**Notes**
+- The frames' Scheduled windows cards aren't on the task card, so the left column lists past backups instead, and the schedule reads "Manual": the prototype has no scheduled jobs.
+- Backups are kept in memory and clear when the server restarts, along with the data they copy.
+- The Figma file has no maintenance screen frame, so it uses the layout of the 403 and 404 pages.
+- Branch: `maintenance`.

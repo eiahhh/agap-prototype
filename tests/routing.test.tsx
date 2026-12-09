@@ -133,6 +133,13 @@ describe("routing: wrong role", () => {
         expect(await visit("/dashboard/security")).toBe("/login");
     });
 
+    it("lets only IT Staff open the maintenance page by default", async () => {
+        expect(await visit("/dashboard/maintenance", "it_staff")).toBeNull();
+        expect(await visit("/dashboard/maintenance", "super_admin")).toBe("/unauthorized");
+        expect(await visit("/dashboard/maintenance", "cdrrmo")).toBe("/unauthorized");
+        expect(await visit("/dashboard/maintenance")).toBe("/login");
+    });
+
     it("lets IT Staff and the Super Admin open user access, but not CDRRMO personnel or signed-out visitors", async () => {
         expect(await visit("/dashboard/access", "it_staff")).toBeNull();
         expect(await visit("/dashboard/access?tab=sessions", "super_admin")).toBeNull();

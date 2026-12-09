@@ -4,16 +4,15 @@ import { admin_card_class, eyebrow_class } from "@/components/admin/admin_styles
 type it_quick_link = {
     label: string;
     icon: string; // from the Figma "IT - DASHBOARD" sidebar
-    href?: string; // left out for pages that aren't built yet
+    href: string;
 };
 
-// Shortcuts styled like the sidebar items in the Figma "IT - DASHBOARD" frame. The Maintenance page
-// isn't built yet, so it shows as "Coming soon" instead of a broken link.
+// Shortcuts styled like the sidebar items in the Figma "IT - DASHBOARD" frame.
 export const it_quick_links: readonly it_quick_link[] = [
     { label: "System Monitoring", icon: "/it/icon_monitoring.svg", href: "/dashboard/monitoring" },
     { label: "Security Logs", icon: "/it/icon_security_logs.svg", href: "/dashboard/security" },
     { label: "User Access", icon: "/it/icon_user_access.svg", href: "/dashboard/access" },
-    { label: "Maintenance", icon: "/it/icon_maintenance.svg" },
+    { label: "Maintenance", icon: "/it/icon_maintenance.svg", href: "/dashboard/maintenance" },
 ];
 
 const item_class = "flex items-center gap-3 rounded-[12px] px-[13px] py-[11px] text-xs leading-[18px]";
@@ -28,21 +27,13 @@ export function It_quick_links({ links = it_quick_links }: { links?: readonly it
             <ul className="grid grid-cols-1 gap-[5px] pt-4 sm:grid-cols-2 lg:grid-cols-4">
                 {links.map((link) => (
                     <li key={link.label}>
-                        {link.href ? (
-                            <Link
-                                href={link.href}
-                                className={`${item_class} bg-agap-50 font-semibold text-agap-700 outline-none transition hover:bg-agap-100 focus-visible:ring-2 focus-visible:ring-agap-700/30`}
-                            >
-                                <Icon src={link.icon} />
-                                {link.label}
-                            </Link>
-                        ) : (
-                            <div aria-disabled className={`${item_class} font-medium text-agap-muted`}>
-                                <Icon src={link.icon} />
-                                <span className="flex-1">{link.label}</span>
-                                <span className="text-[9px] font-semibold uppercase tracking-[0.5px]">Coming soon</span>
-                            </div>
-                        )}
+                        <Link
+                            href={link.href}
+                            className={`${item_class} bg-agap-50 font-semibold text-agap-700 outline-none transition hover:bg-agap-100 focus-visible:ring-2 focus-visible:ring-agap-700/30`}
+                        >
+                            <Icon src={link.icon} />
+                            {link.label}
+                        </Link>
                     </li>
                 ))}
             </ul>

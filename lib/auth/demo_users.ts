@@ -120,6 +120,11 @@ export function record_user_sign_in(user: demo_user, at = Date.now()) {
     user.last_signed_in_at = at;
 }
 
+// Used by a backup restore (lib/it/backups.ts): swaps in a saved copy of every account.
+export function replace_users(saved: readonly demo_user[]) {
+    users().splice(0, users().length, ...saved.map((user) => ({ ...user })));
+}
+
 // Test helper: back to the four demo accounts.
 export function reset_users() {
     users().splice(0, users().length, ...seed_users());

@@ -22,6 +22,7 @@ const nav_links: { href: string; label: string; permission: permission }[] = [
     { href: "/dashboard/logs", label: "User logs", permission: "system.logs" },
     { href: "/dashboard/security", label: "Security", permission: "system.logs" },
     { href: "/dashboard/access", label: "Access", permission: "system.logs" },
+    { href: "/dashboard/maintenance", label: "Maintenance", permission: "system.maintenance" },
 ];
 
 // Shared shell for every /dashboard page: logo, nav, signed-in user and sign out.

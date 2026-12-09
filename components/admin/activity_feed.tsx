@@ -17,9 +17,10 @@ export const category_dot_class: Record<activity_category, string> = {
     roles: "bg-amber-500",
     records: "bg-agap-500",
     sign_ins: "bg-agap-muted",
+    system: "bg-agap-warn",
 };
 
-// "All / Accounts / Roles / Records / Sign-ins" chips. Each keeps the other filters and goes back to page 1.
+// "All / Accounts / Roles / Records / Sign-ins / System" chips. Each keeps the other filters and goes back to page 1.
 export function Category_chips({ filter }: { filter: activity_filter }) {
     const chip = (category: activity_category | null, label: string) => {
         const is_active = filter.category === category;

@@ -211,6 +211,11 @@ export function reset_advisories(now: number = Date.now()) {
 
 reset_advisories();
 
+// Used by a backup restore (lib/it/backups.ts): swaps in a saved copy of every advisory.
+export function replace_advisories(saved: readonly advisory[]) {
+    advisories.splice(0, advisories.length, ...structuredClone(saved));
+}
+
 export function is_pending(item: advisory): boolean {
     return item.status === "draft" || item.status === "scheduled";
 }
