@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { find_user_by_credentials, record_user_sign_in } from "@/lib/auth/demo_users";
 import { record_activity, record_sign_in, record_sign_out } from "@/lib/admin/system_activity";
-import { request_ip } from "@/lib/auth/client_ip";
+import { request_ip, request_user_agent } from "@/lib/auth/client_ip";
 import { clear_failed_attempts, locked_until, record_failed_attempt } from "@/lib/auth/lockout";
 import { find_session_user } from "@/lib/auth/session_user";
 import { create_session, delete_session, get_session } from "@/lib/auth/session";
@@ -57,7 +57,7 @@ export async function login(_previous_state: login_form_state, form_data: FormDa
 
     clear_failed_attempts(email);
 
-    const expires_at = await create_session(user.id, user.role, is_remembered);
+    const expires_at = await create_session(user.id, user.role, is_remembered, { user_agent: await request_user_agent(), ip });
     record_sign_in(user.id, expires_at);
     record_user_sign_in(user);
     record_activity({ kind: "signed_in", actor: user.name, actor_id: user.id, ip });
@@ -75,6 +75,7 @@ export async function logout() {
 }
 
 function locked_message(lock_ends_at: number): string {
+    if (lock_ends_at === Number.POSITIVE_INFINITY) return "This account is locked. Contact IT Staff to unlock it.";
     const minutes = Math.max(1, Math.ceil((lock_ends_at - Date.now()) / 60_000));
     return `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }

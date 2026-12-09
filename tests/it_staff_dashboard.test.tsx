@@ -17,6 +17,13 @@ describe("IT Staff dashboard: quick links", () => {
         expect(within(links).getByRole("link", { name: "Security Logs" }).getAttribute("href")).toBe("/dashboard/security");
     });
 
+    it("links User Access to the user access page", () => {
+        render(<It_staff_view user={it_staff} />);
+
+        const links = screen.getByRole("region", { name: "Quick links" });
+        expect(within(links).getByRole("link", { name: "User Access" }).getAttribute("href")).toBe("/dashboard/access");
+    });
+
     it("links System Monitoring to the monitoring page", () => {
         render(<It_staff_view user={it_staff} />);
 

@@ -19,6 +19,7 @@ export const route_permissions: Record<string, permission | null> = {
     "/dashboard/monitoring": "system.health",
     "/dashboard/logs": "system.logs",
     "/dashboard/security": "system.logs",
+    "/dashboard/access": "system.logs",
 };
 
 function matches_prefix(pathname: string, prefix: string): boolean {

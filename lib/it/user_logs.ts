@@ -46,6 +46,7 @@ const page_names: Record<string, string> = {
     "/dashboard/monitoring": "System monitoring",
     "/dashboard/logs": "User logs",
     "/dashboard/security": "Security logs",
+    "/dashboard/access": "User access",
     "/dashboard/logs/export": "User logs CSV download",
     "/dashboard/records/export": "Records CSV download",
     "/dashboard/records/archive": "Records archive download",

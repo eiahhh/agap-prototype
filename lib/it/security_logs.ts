@@ -31,6 +31,10 @@ const events: Partial<Record<system_activity_kind, { event: string; severity: se
     permissions_updated: { event: "Permission change", severity: "info", result: "Recorded" },
     password_reset: { event: "Password changed", severity: "info", result: "Allowed" },
     password_reset_requested: { event: "Password reset request", severity: "info", result: "Recorded" },
+    session_revoked: { event: "Session signed out", severity: "warning", result: "Recorded" },
+    user_locked: { event: "Account locked by staff", severity: "critical", result: "Account locked" },
+    user_unlocked: { event: "Account unlocked", severity: "info", result: "Allowed" },
+    unlock_denied: { event: "Unlock request denied", severity: "warning", result: "Account locked" },
 };
 
 const failed_kinds: system_activity_kind[] = ["sign_in_failed", "account_locked"];
