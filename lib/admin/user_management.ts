@@ -12,6 +12,7 @@ import {
     type demo_user,
     type user_details,
 } from "@/lib/auth/demo_users";
+import { clear_failed_attempts } from "@/lib/auth/lockout";
 import { resolve_password_reset_requests } from "@/lib/auth/password_reset_requests";
 
 export type user_action_error =
@@ -117,6 +118,7 @@ export function reset_user_password(user_id: string, actor_id: string): user_act
     const password = generate_temporary_password();
     change_user_password(user, password);
     resolve_password_reset_requests(user.email);
+    clear_failed_attempts(user.email); // a reset unlocks a locked account
     record_activity({ kind: "password_reset", ...by(actor_id), detail: user.name, target: { type: "user", id: user.id } });
     return ok(password);
 }

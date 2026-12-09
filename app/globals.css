@@ -37,4 +37,5 @@
   /* inactive badge */
 
   --font-sans: var(--font_poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font_cousine), ui-monospace, monospace;
 }

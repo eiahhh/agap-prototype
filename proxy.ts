@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { record_activity } from "@/lib/admin/system_activity";
+import { ip_from_headers } from "@/lib/auth/client_ip";
 import { allowed_roles_for } from "@/lib/auth/route_access";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
 import { find_session_user } from "@/lib/auth/session_user";
@@ -23,6 +25,16 @@ export async function proxy(request: NextRequest) {
         response = NextResponse.redirect(new URL("/login", request.nextUrl));
     } else if (allowed_roles && user && !allowed_roles.includes(user.role)) {
         response = NextResponse.redirect(new URL("/unauthorized", request.nextUrl));
+        // Real visits only: prefetches of links the role can't open aren't attempts.
+        if (is_page_visit(request.method, request.headers)) {
+            record_activity({
+                kind: "unauthorized_access",
+                actor: user.name,
+                actor_id: user.id,
+                ip: ip_from_headers(request.headers),
+                detail: pathname,
+            });
+        }
     } else if (user && guest_only_paths.includes(pathname)) {
         response = NextResponse.redirect(new URL("/dashboard", request.nextUrl));
     } else {

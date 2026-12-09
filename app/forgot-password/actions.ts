@@ -1,5 +1,6 @@
 "use server";
 
+import { request_ip } from "@/lib/auth/client_ip";
 import { submit_password_reset_request } from "@/lib/auth/password_reset_requests";
 
 export type forgot_password_field = "email" | "employee_id";
@@ -37,6 +38,6 @@ export async function request_password_reset(
     }
 
     // Same result whether or not a request already exists, so accounts can't be probed.
-    submit_password_reset_request({ email, employee_id });
+    submit_password_reset_request({ email, employee_id }, await request_ip());
     return { is_submitted: true };
 }

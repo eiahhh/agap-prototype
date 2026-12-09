@@ -18,6 +18,8 @@ export const activity_category_of: Record<system_activity_kind, activity_categor
     signed_in: "sign_ins",
     signed_out: "sign_ins",
     sign_in_failed: "sign_ins",
+    account_locked: "sign_ins",
+    unauthorized_access: "sign_ins",
     account_requested: "accounts",
     account_approved: "accounts",
     account_rejected: "accounts",
@@ -46,6 +48,10 @@ export function activity_title(entry: system_activity_entry): string {
             return `${entry.actor} signed out`;
         case "sign_in_failed":
             return "Failed sign-in attempt";
+        case "account_locked":
+            return `${entry.actor} locked after failed sign-ins`;
+        case "unauthorized_access":
+            return `${entry.actor} was refused ${detail}`;
         case "account_requested":
             return `${entry.actor} requested a ${detail} account`;
         case "account_approved":

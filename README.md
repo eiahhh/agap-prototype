@@ -103,5 +103,33 @@ Sign-ins, sign-outs, failed sign-ins and the pages each account opens, at `/dash
 
 **Notes**
 - Logs are kept in memory and clear when the server restarts.
-- No IP addresses are recorded, so the Figma frame's IP column is left out.
+- IP addresses are shown on the Security Logs page instead, so this table leaves out the Figma frame's IP column.
 - Branch: `user-logs`.
+
+## Security Logs
+
+Authentication and access events for IT Staff, at `/dashboard/security`. Built from the AGAP Figma frame "IT - SECURITY LOGS" and its Critical, Warning, Info and Success states.
+
+**What is logged**
+- Failed sign-ins, with the email that was typed and the IP address.
+- Lockouts: a third failed sign-in within 15 minutes locks the email for 15 minutes, and even the right password is refused while it lasts. A Super Admin's password reset lifts the lock straight away.
+- Unauthorized access: a signed-in user sent to `/unauthorized`, with the page they tried. Link prefetches don't count.
+- Successful sign-ins, password resets and reset requests, and role permission changes.
+
+**Log table**
+- Event with its severity badge, account, IP address, result (Blocked, Account locked, Allowed or Recorded) and time.
+- Severity: Critical for lockouts, Warning for failed sign-ins and unauthorized access, Info for password and permission changes, Success for sign-ins.
+- IP addresses are partly masked (`112.205.xx.xx`). Local development shows "This computer", and requests without an address show "Unknown".
+- Three or more failed sign-ins within 15 minutes from one account or one IP address are tinted and labelled "Repeated".
+- Four cards: failed sign-ins in the last 24 hours (with the most from one account), blocked attempts, accounts locked right now and successful sign-ins.
+
+**Filters**
+- Search matches the event, account, result or masked IP. Severity chips: All, Critical, Warning, Info and Success. Both are kept in the URL, 25 rows a page.
+
+**Access**
+- Needs the "View error and security logs" permission: IT Staff and the Super Admin by default. A "Security" link shows in the nav for those roles, and the IT Staff dashboard's "Security Logs" quick link opens it.
+
+**Notes**
+- The IP comes from the `x-forwarded-for` header set by the host's proxy.
+- Logs and lockouts are kept in memory and clear when the server restarts.
+- Branch: `security-logs`.

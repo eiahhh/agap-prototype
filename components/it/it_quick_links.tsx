@@ -11,7 +11,7 @@ type it_quick_link = {
 // isn't built yet, so it shows as "Coming soon" instead of a broken link.
 export const it_quick_links: readonly it_quick_link[] = [
     { label: "System Monitoring", icon: "/it/icon_monitoring.svg", href: "/dashboard/monitoring" },
-    { label: "Security Logs", icon: "/it/icon_security_logs.svg", href: "/dashboard/activity" },
+    { label: "Security Logs", icon: "/it/icon_security_logs.svg", href: "/dashboard/security" },
     { label: "Maintenance", icon: "/it/icon_maintenance.svg" },
 ];
 
