@@ -41,23 +41,23 @@ function blob_storage(): backup_storage {
 
 export const local_backup_folder = join(process.cwd(), ".backups");
 
-function folder_storage(folder = local_backup_folder): backup_storage {
+export function folder_storage(folder = local_backup_folder): backup_storage {
     return {
         name: "Local folder (.backups)",
         async put(key, bytes) {
-            await mkdir(folder, { recursive: true });
-            await writeFile(join(folder, key), bytes, { flag: "wx" });
+            await mkdir(/*turbopackIgnore: true*/ folder, { recursive: true });
+            await writeFile(join(/*turbopackIgnore: true*/ folder, key), bytes, { flag: "wx" });
         },
         async get(key) {
             try {
-                return new Uint8Array(await readFile(join(folder, key)));
+                return new Uint8Array(await readFile(join(/*turbopackIgnore: true*/ folder, key)));
             } catch (error) {
                 if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
                 throw error;
             }
         },
         async remove(key) {
-            await rm(join(folder, key), { force: true });
+            await rm(join(/*turbopackIgnore: true*/ folder, key), { force: true });
         },
     };
 }

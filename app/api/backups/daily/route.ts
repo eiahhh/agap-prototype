@@ -4,8 +4,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { run_scheduled_backup } from "@/lib/it/maintenance_tasks";
 
-export const dynamic = "force-dynamic";
-
 function authorized(header: string | null): boolean {
     const secret = process.env.CRON_SECRET;
     if (!secret || secret.length < 16 || !header) return false;
