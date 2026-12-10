@@ -74,11 +74,12 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 
 **Services**
 - **Web server:** degraded after a server error in the last hour, or when the slowest pages take over 1 second.
-- **Database:** runs a query against Postgres and times it.
+- **Database:** queries the real Postgres and times it, and reports its size and open connections.
 - **SMS notification service:** down when the latest advisory's SMS blast failed, degraded when an older one in the last 24 hours failed.
 - **Authentication:** signs and verifies a session token and times it.
 - **Weather data service:** down when no readings were ever saved, degraded when the newest is over an hour old or the last fetch failed.
-- Each row shows status, latency and uptime since the server started.
+- **Backups:** down when backup storage isn't set up, degraded when the last backup failed, there are none, or the daily one is overdue.
+- Each row shows status, latency and uptime over the last 30 days of saved checks.
 
 **Stats**
 - Availability, services healthy, average response and open warnings.
@@ -94,7 +95,9 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 - Needs the "View system health" permission: IT Staff and the Super Admin by default. A "Monitoring" link shows in the nav for those roles, and the IT Staff dashboard's "System Monitoring" quick link opens it.
 
 **Notes**
-- The SMS gateway is simulated by the delivery tracker, so that check probes it. Check history resets when the server restarts.
+- Response times, server errors and every check are saved in Postgres (`request_samples`, `server_errors`, `service_checks`), so the numbers survive restarts and every server instance sees the same ones. Samples and errors are kept 7 days, checks 30.
+- The IT dashboard's Uptime card counts from the last time the web server or database was down, from the saved checks.
+- The SMS gateway is simulated by the delivery tracker, so that check probes it.
 - Branch: `system-monitoring`.
 
 ## User Logs
@@ -189,18 +192,35 @@ Maintenance mode, backups and restores for IT Staff at `/dashboard/maintenance`.
 - Once it is off, `/maintenance` sends people back to the portal.
 
 **Backups**
-- "Run backup now" copies user accounts, role permissions and announcements. The last 10 are kept, newest first, with who ran it, the counts and the size.
-- The Backups card shows the last backup, and is "Healthy" when it is under a day old.
-- Restore (after a confirm) puts accounts, permissions and announcements back. It only works while maintenance mode is on, so nobody is working while the data changes. Logs and sessions are left as they are; anyone whose account the restore removes or deactivates is signed out.
+- Every backup is a full SQL dump of the database, gzipped and saved outside it: to a private Vercel Blob store when deployed, to `.backups/` when running locally. Each one records its checksum, tables, rows and size.
+- A backup runs every day at 2:00 AM Manila time, and "Run backup now" runs one on demand. The last 14 are kept; older files are deleted from storage.
+- The Backups card shows the last backup, where backups are stored, and is "Healthy" when the newest is under 26 hours old. A failed backup shows "Last backup failed" with the reason.
+- Restore (after a confirm) checks the file against its checksum, then puts back accounts, permissions, account and reset requests, announcements, notifications and saved weather days, in one transaction: if anything fails, nothing changes. It only works while maintenance mode is on. Logs and sessions are left as they are; anyone whose account the restore removes or deactivates is signed out.
+- The dump also restores into an empty database by hand: `gunzip -c file.sql.gz | psql "$DATABASE_URL"` after `npm run db:migrate`.
 
 **Logging**
 - Turning maintenance mode on or off, changing the message, backups and restores are logged in System Activity under a new "System" category.
 
 **Notes**
-- The frames' Scheduled windows cards aren't on the task card, so the left column lists past backups instead, and the schedule reads "Manual": the prototype has no scheduled jobs.
-- Backups are stored in the database as JSON copies of accounts, permissions and announcements.
+- The frames' Scheduled windows cards aren't on the task card, so the left column lists past backups instead.
+- The daily run is a Vercel Schedule (`vercel.json`) calling `/api/backups/daily`, which only runs with the project's `CRON_SECRET`, and skips if a scheduled backup already ran in the last 20 hours.
 - The Figma file has no maintenance screen frame, so it uses the layout of the 403 and 404 pages.
 - Branch: `maintenance`.
+
+## Deploying
+
+AGAP runs on Vercel, with the database on Supabase and backups in a private Vercel Blob store.
+
+1. Link the project: `npx vercel link`.
+2. Create the backup store and connect it: `npx vercel blob create-store agap-backups --access private`, then connect it to the project in the Vercel dashboard (Storage). This sets `BLOB_STORE_ID`.
+3. Set the environment variables for Production:
+   - `DATABASE_URL`: Supabase's **Session pooler** connection string (Vercel can't reach the direct `db.*.supabase.co` host, which is IPv6 only).
+   - `SESSION_SECRET`: a random string of at least 32 characters.
+   - `CRON_SECRET`: a random string of at least 16 characters, for the daily backup.
+4. Apply migrations to the database: `npm run db:migrate` (and `npm run db:seed` once, for a new database).
+5. Deploy: `npx vercel deploy --prod`. The daily backup schedule turns on with the production deployment.
+
+On Vercel, a backup with no Blob store connected fails with "Backup storage isn't set up" rather than writing to the server's temporary disk, and System Monitoring shows Backups as down.
 
 ## Automated pubmats
 
