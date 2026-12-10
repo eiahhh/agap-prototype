@@ -7,7 +7,7 @@ Alert & Guidance Portal of CDRRMO Dasmariñas City. Prototype built with Next.js
 ```bash
 npm install
 npm run db:migrate   # creates the tables
-npm run db:seed      # adds the demo accounts and sample announcements (only what is missing)
+npm run db:seed      # adds the demo accounts and sample announcements (only what is missing), and fetches the weather
 npm run dev
 ```
 
@@ -17,6 +17,16 @@ Open http://localhost:3000. Set these in `.env.local` first:
 - `DATABASE_URL`: the Postgres connection string. On Supabase use **Connect → Session pooler** (the direct `db.<project>.supabase.co` host is IPv6 only and won't resolve on most networks).
 
 All data lives in Postgres: accounts, permissions, sessions, lockouts, announcements, notifications, logs, maintenance mode and backups. Passwords are stored only as salted scrypt hashes. Tests run against an in-process Postgres (PGlite) with the same migrations, so they need no database.
+
+## Live weather (Imus)
+
+Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) for six points across Imus: Poblacion, Toclong, Alapan, Medicion, Anabu and Malagasang.
+
+- Pages fetch new readings at most every 10 minutes (2 minutes after a failure). Each fetch is saved in `weather_readings` (kept 2 days) and updates one row per day in `weather_days`, the long-term history. A finished day is never rewritten.
+- The first fetch backfills the last 31 days from Open-Meteo, so the history starts out real. Days with no saved record are left out, not made up.
+- Rainfall warnings and wind signals are estimated from the readings with PAGASA's thresholds (7.5 / 15 / 30 mm per hour; 39 / 62 / 89 / 118 / 185 km/h). PAGASA has no public feed, so the page says to check PAGASA for official warnings.
+- If Open-Meteo fails, the last reading stays on screen, marked out of date after an hour. With no reading at all, the pages say the weather is unavailable. System Monitoring shows the weather service as degraded or down.
+- Tests use a fake Open-Meteo (`tests/helpers/weather_fixture.ts`) and never call the real one.
 
 ### Demo accounts
 
@@ -67,7 +77,7 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 - **Database:** runs a query against Postgres and times it.
 - **SMS notification service:** down when the latest advisory's SMS blast failed, degraded when an older one in the last 24 hours failed.
 - **Authentication:** signs and verifies a session token and times it.
-- **Weather data service:** checks the feed is reporting and its readings are recent.
+- **Weather data service:** down when no readings were ever saved, degraded when the newest is over an hour old or the last fetch failed.
 - Each row shows status, latency and uptime since the server started.
 
 **Stats**

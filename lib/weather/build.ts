@@ -139,6 +139,7 @@ export type built_day = daily_weather & { complete: boolean };
 
 // One record per Manila day from the hours that have already happened. Each figure is the worst
 // across the points: the wettest barangay's total, the highest rate, heat index and wind.
+// Only full days and today are kept: the first day of an answer usually has just its last hour or so.
 export function build_days(points: readonly point_data[], now: number): built_day[] {
     const by_date = new Map<string, { totals: number[]; peak: number; heat: number; wind: number; hours: number }>();
     points.forEach((data, point_index) => {
@@ -156,7 +157,9 @@ export function build_days(points: readonly point_data[], now: number): built_da
         }
     });
 
+    const today = manila_date(now);
     return [...by_date.entries()]
+        .filter(([date, day]) => day.hours >= 24 || date === today)
         .map(([date, day]) => {
             const day_start = Date.parse(`${date}T00:00:00+08:00`);
             const peak = round1(day.peak);

@@ -324,4 +324,11 @@ describe("risk levels from live readings", () => {
         expect(day).toMatchObject({ peak_rainfall_mm_per_hr: 31, total_rainfall_mm: 31, rainfall_warning: "red", risk: "critical", complete: true });
         expect(build_days(points, now).at(-1)).toMatchObject({ date: "2026-12-10", complete: false });
     });
+
+    it("leaves out a past day the answer only partly covers", async () => {
+        // Open-Meteo stamps each hour at its end, so an answer starting at midnight has one hour of the day before.
+        const points = base().map((data) => ({ ...data, hours: data.hours.filter((entry) => entry.time >= Date.parse("2026-12-08T00:00:00+08:00")) }));
+
+        expect(build_days(points, now).map((entry) => entry.date)).toEqual(["2026-12-08", "2026-12-09", "2026-12-10"]);
+    });
 });
