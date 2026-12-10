@@ -229,7 +229,7 @@ On Vercel, a backup with no Blob store connected fails with "Backup storage isn'
 Every class suspension notice gets a ready-to-post image (pubmat), made from the notice itself, on its page at `/dashboard/announcements/[id]`.
 
 **What's on it**
-- Laid out like the city's own suspension posts: the City of Imus seal, "Face-to-face classes in PRESCHOOL TO ELEMENTARY citywide are", a large **SUSPENDED**, the date in a white pill ("10 SEPTEMBER 2026, THURSDAY"), the notice's message, and "CDRRMO · City of Imus" with when it was issued.
+- Laid out like the city's own suspension posts: the City of Dasmariñas seal, "Face-to-face classes in PRESCHOOL TO ELEMENTARY citywide are", a large **SUSPENDED**, the date in a white pill ("10 SEPTEMBER 2026, THURSDAY"), the notice's message, and "CDRRMO · City of Dasmariñas" with when it was issued.
 - The date is the day the notice goes out (its scheduled or published date), since notices don't have a separate effective date yet.
 - Long messages are cut at a word with "…" so they always fit. Notices updated after publishing say so in the footer.
 
@@ -249,7 +249,7 @@ Every class suspension notice gets a ready-to-post image (pubmat), made from the
 - Nothing is posted automatically. CDRRMO staff download the image and post it themselves.
 
 **Notes**
-- There is no Figma frame for pubmats; the layout follows a reference post from the team, with the Imus seal (`public/pubmat/imus_seal.png`).
+- There is no Figma frame for pubmats; the layout follows a reference post from the team, with the City of Dasmariñas seal (`public/pubmat/dasmarinas_seal.png`).
 - It uses the Geist font bundled with `next/og`, made heavier with a text stroke. A bold display font (`.ttf`) would make SUSPENDED closer to the reference.
 - The announcement list moved onto `globalThis`, like the other shared stores. Route handlers load their own copy of the module, so the pubmat route (and the CSV exports) couldn't see announcements created in the app.
 - Branch: `pubmat`.

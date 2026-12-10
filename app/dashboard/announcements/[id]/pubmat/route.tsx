@@ -10,10 +10,10 @@ import { find_session_user } from "@/lib/auth/session_user";
 import { find_advisory } from "@/lib/cdrrmo/advisories";
 import { is_pubmat_size, pubmat_content, pubmat_filename, pubmat_sizes } from "@/lib/cdrrmo/pubmat";
 
-// The City of Imus seal, read once and reused.
+// The City of Dasmariñas seal, read once and reused.
 let seal_src: Promise<string> | null = null;
 function load_seal(): Promise<string> {
-    seal_src ??= readFile(join(process.cwd(), "public/pubmat/imus_seal.png")).then((bytes) => `data:image/png;base64,${bytes.toString("base64")}`);
+    seal_src ??= readFile(join(process.cwd(), "public/pubmat/dasmarinas_seal.png")).then((bytes) => `data:image/png;base64,${bytes.toString("base64")}`);
     return seal_src;
 }
 

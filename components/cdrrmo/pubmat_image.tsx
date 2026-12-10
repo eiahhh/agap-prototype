@@ -63,10 +63,10 @@ export function Pubmat_image({ content, size, seal_src }: { content: pubmat_cont
                     padding: `${is_draft ? 34 : 52}px 70px 0`,
                 }}
             >
-                {/* City seal with a white ring */}
+                {/* City seal with a white ring; rounded so a square image with white corners still reads as a circle */}
                 <div style={{ display: "flex", padding: 8, borderRadius: 999, background: "white", boxShadow: "0 10px 28px rgba(0,0,0,0.35)" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
-                    <img src={seal_src} width={seal} height={seal} alt="" />
+                    <img src={seal_src} width={seal} height={seal} alt="" style={{ borderRadius: 999 }} />
                 </div>
 
                 {/* Lead line */}

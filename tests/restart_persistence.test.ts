@@ -85,7 +85,7 @@ it("keeps users, passwords, permissions, sessions, announcements, notifications,
     await app.lockout.lock_email("locked.out@cdrrmo.gov.ph");
 
     const advisory = await app.advisories.create_advisory(
-        { title: "Restart check advisory", level: "all", coverage: "All of Imus", message: "Classes are suspended." },
+        { title: "Restart check advisory", level: "all", coverage: "All of Dasmariñas", message: "Classes are suspended." },
         user_id,
         now,
     );
