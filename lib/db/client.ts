@@ -24,7 +24,17 @@ function connect(): db_client {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is missing. Add it to .env.local (Supabase → Connect → Session pooler).");
     // prepare: false works with both Supabase poolers (session and transaction mode).
-    const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, onnotice: () => {} });
+    const sql = postgres(url, {
+        prepare: false,
+        max: 5,
+        idle_timeout: 20,
+        onnotice: () => {},
+        types: {
+            // The stores pass JSON columns as text they already stringified (PGlite takes text too).
+            // The driver's default would stringify that text again and save a quoted string instead of an object.
+            json: { to: 114, from: [114, 3802], serialize: (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value)), parse: (text: string) => JSON.parse(text) },
+        },
+    });
     const run = async <T extends db_row>(runner: postgres.Sql | postgres.TransactionSql, text: string, params: readonly unknown[] = []) =>
         (await runner.unsafe(text, params as postgres.ParameterOrJSON<never>[])) as unknown as T[];
     return {
