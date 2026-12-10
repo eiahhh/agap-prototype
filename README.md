@@ -7,7 +7,8 @@ Alert & Guidance Portal of CDRRMO Dasmariñas City. Prototype built with Next.js
 ```bash
 npm install
 npm run db:migrate   # creates the tables
-npm run db:seed      # adds the demo accounts and sample announcements (only what is missing), and fetches the weather
+npm run db:seed      # adds the demo accounts and permissions (only what is missing), and fetches the weather
+npm run db:seed -- --samples   # also adds sample announcements and notifications, for a local demo
 npm run dev
 ```
 

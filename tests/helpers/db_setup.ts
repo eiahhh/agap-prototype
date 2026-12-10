@@ -22,7 +22,7 @@ beforeEach(async () => {
     use_weather_source(fixture_source);
     // Backup files go to memory, never to Vercel Blob or the .backups folder.
     use_backup_storage(memory_backup_storage());
-    await seed_demo_data();
+    await seed_demo_data(Date.now(), { samples: true });
 });
 
 afterAll(async () => {
