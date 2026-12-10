@@ -24,6 +24,7 @@ import {
 } from "@/lib/cdrrmo/records";
 import { chart_range, published_per_day, summarize_records } from "@/lib/cdrrmo/records_summary";
 import { weather_lookup_for_records } from "@/lib/weather/store";
+import { request_time } from "@/lib/clock";
 
 export const metadata: Metadata = {
     title: "AGAP | Historical Records",
@@ -60,7 +61,7 @@ async function Records({ search_params }: { search_params: Promise<Record<string
     }
 
     const filter = parse_record_filter(params);
-    const now = Date.now();
+    const now = request_time();
     const matching = filter_records(all_records(await list_advisories(), await weather_lookup_for_records(now)), filter);
     const { rows, page, pages } = paginate(matching, filter.page);
     const chart = chart_range(filter.from, filter.to, now);

@@ -11,10 +11,11 @@ import { count_inbox_unread, list_inbox_notifications } from "@/lib/cdrrmo/notif
 import { review_queue } from "@/lib/cdrrmo/review_queue";
 import { get_live_weather } from "@/lib/weather/store";
 import { View_shell } from "./view_shell";
+import { request_time } from "@/lib/clock";
 
 export async function Cdrrmo_view({ user }: { user: demo_user }) {
     // One clock for the whole render, so every widget agrees on what "now" is.
-    const now = Date.now();
+    const now = request_time();
     const [{ live, status }, advisories, pending, can_publish, inbox, unread_count] = await Promise.all([
         get_live_weather(now),
         list_advisories(),

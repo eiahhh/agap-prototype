@@ -13,6 +13,7 @@ import { correlate_advisories, missed_days, recommend_advisory } from "@/lib/cdr
 import { snapshot_risk } from "@/lib/cdrrmo/weather";
 import { parse_history_range, summarize_history, with_suspensions } from "@/lib/cdrrmo/weather_analysis";
 import { get_live_weather, get_weather_history, lookup_from } from "@/lib/weather/store";
+import { request_time } from "@/lib/clock";
 
 export const metadata: Metadata = {
     title: "AGAP | Weather Monitoring",
@@ -49,7 +50,7 @@ async function Weather_monitoring({
     const user = await require_permission("weather.view");
     const range = parse_history_range((await search_params).range);
     // One clock for the whole render, so every section agrees on what "now" is.
-    const now = Date.now();
+    const now = request_time();
     const { live, status } = await get_live_weather(now);
     const advisories = await list_advisories();
     const history = await get_weather_history(30, now);
