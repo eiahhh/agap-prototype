@@ -22,7 +22,9 @@ All data lives in Postgres: accounts, permissions, sessions, lockouts, announcem
 
 Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) for six points across Dasmariñas: Zone I (Poblacion), Salitran II, Burol Main, Paliparan III, Sampaloc IV and Langkaan II.
 
-- Pages fetch new readings at most every 10 minutes (2 minutes after a failure). Each fetch is saved in `weather_readings` (kept 2 days) and updates one row per day in `weather_days`, the long-term history. A finished day is never rewritten.
+- A Vercel Schedule calls `/api/weather/refresh` every 15 minutes, so readings are never more than 30 minutes apart even when nobody has the app open (the paper's Data Freshness requirement; the free plan can delay a run by up to 15 minutes). It only runs with the project's `CRON_SECRET`.
+- Pages also fetch when the last fetch is over 10 minutes old (2 minutes after a failure), so readings are at most 10 minutes old while anyone is using the app. A guaranteed 10 minutes during warnings with nobody signed in needs the Pro plan's shorter schedules.
+- Each fetch is saved in `weather_readings` (kept 2 days) and updates one row per day in `weather_days`, the long-term history. A finished day is never rewritten.
 - The first fetch backfills the last 31 days from Open-Meteo, so the history starts out real. Days with no saved record are left out, not made up.
 - Rainfall warnings and wind signals are estimated from the readings with PAGASA's thresholds (7.5 / 15 / 30 mm per hour; 39 / 62 / 89 / 118 / 185 km/h). PAGASA has no public feed, so the page says to check PAGASA for official warnings.
 - If Open-Meteo fails, the last reading stays on screen, marked out of date after an hour. With no reading at all, the pages say the weather is unavailable. System Monitoring shows the weather service as degraded or down.
@@ -75,7 +77,6 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 **Services**
 - **Web server:** degraded after a server error in the last hour, or when the slowest pages take over 1 second.
 - **Database:** queries the real Postgres and times it, and reports its size and open connections.
-- **SMS notification service:** down when the latest advisory's SMS blast failed, degraded when an older one in the last 24 hours failed.
 - **Authentication:** signs and verifies a session token and times it.
 - **Weather data service:** down when no readings were ever saved, degraded when the newest is over an hour old or the last fetch failed.
 - **Backups:** down when backup storage isn't set up, degraded when the last backup failed, there are none, or the daily one is overdue.
@@ -97,7 +98,7 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 **Notes**
 - Response times, server errors and every check are saved in Postgres (`request_samples`, `server_errors`, `service_checks`), so the numbers survive restarts and every server instance sees the same ones. Samples and errors are kept 7 days, checks 30.
 - The IT dashboard's Uptime card counts from the last time the web server or database was down, from the saved checks.
-- The SMS gateway is simulated by the delivery tracker, so that check probes it.
+- There is no SMS check: the paper keeps SMS out of scope, so AGAP is web only.
 - Branch: `system-monitoring`.
 
 ## User Logs
@@ -216,9 +217,9 @@ AGAP runs on Vercel, with the database on Supabase and backups in a private Verc
 3. Set the environment variables for Production:
    - `DATABASE_URL`: Supabase's **Session pooler** connection string (Vercel can't reach the direct `db.*.supabase.co` host, which is IPv6 only).
    - `SESSION_SECRET`: a random string of at least 32 characters.
-   - `CRON_SECRET`: a random string of at least 16 characters, for the daily backup.
+   - `CRON_SECRET`: a random string of at least 16 characters, for the daily backup and the weather refresh.
 4. Apply migrations to the database: `npm run db:migrate` (and `npm run db:seed` once, for a new database).
-5. Deploy: `npx vercel deploy --prod`. The daily backup schedule turns on with the production deployment.
+5. Deploy: `npx vercel deploy --prod`. Both schedules (daily backup, weather every 15 minutes) turn on with the production deployment.
 
 On Vercel, a backup with no Blob store connected fails with "Backup storage isn't set up" rather than writing to the server's temporary disk, and System Monitoring shows Backups as down.
 
