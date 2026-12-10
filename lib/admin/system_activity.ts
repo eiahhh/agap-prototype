@@ -31,7 +31,8 @@ export type system_activity_kind =
     | "maintenance_ended"
     | "maintenance_message_updated"
     | "backup_created"
-    | "backup_restored";
+    | "backup_restored"
+    | "pubmat_downloaded";
 
 export type system_activity_entry = {
     id: number; // 1, 2, 3… in the order things happened
@@ -75,6 +76,7 @@ export const system_activity_labels: Record<system_activity_kind, string> = {
     maintenance_message_updated: "Updated the maintenance message",
     backup_created: "Ran a backup",
     backup_restored: "Restored a backup",
+    pubmat_downloaded: "Downloaded a pubmat",
 };
 
 // Kept on globalThis because route handlers (like the CSV exports) and the pages can load separate

@@ -184,3 +184,33 @@ Maintenance mode, backups and restores for IT Staff at `/dashboard/maintenance`.
 - Backups are kept in memory and clear when the server restarts, along with the data they copy.
 - The Figma file has no maintenance screen frame, so it uses the layout of the 403 and 404 pages.
 - Branch: `maintenance`.
+
+## Automated pubmats
+
+Every class suspension notice gets a ready-to-post image (pubmat), made from the notice itself, on its page at `/dashboard/announcements/[id]`.
+
+**What's on it**
+- Laid out like the city's own suspension posts: the City of Imus seal, "Face-to-face classes in PRESCHOOL TO ELEMENTARY citywide are", a large **SUSPENDED**, the date in a white pill ("10 SEPTEMBER 2026, THURSDAY"), the notice's message, and "CDRRMO · City of Imus" with when it was issued.
+- The date is the day the notice goes out (its scheduled or published date), since notices don't have a separate effective date yet.
+- Long messages are cut at a word with "…" so they always fit. Notices updated after publishing say so in the footer.
+
+**Sizes**
+- Post: 1080 × 1080 (Facebook and Instagram feed).
+- Story: 1080 × 1920.
+
+**When**
+- Published notices: "Ready to post", with a note that it's reviewed and approved through AGAP.
+- Drafts and scheduled notices: a preview with a "Draft · not for posting" band, so an unapproved image can't pass for a real one.
+- Cancelled and archived notices: no pubmat, so an outdated image can't be downloaded and reposted.
+- It's made fresh from the notice each time, so it always matches the latest version.
+
+**How**
+- Rendered to PNG on the server with `next/og` (`app/dashboard/announcements/[id]/pubmat/route.tsx`, `?size=post|story`, `&download=1` to save). It needs the "Draft announcements" permission, like the announcement pages.
+- Downloads are logged in System Activity under Records ("Pubmat for … downloaded").
+- Nothing is posted automatically. CDRRMO staff download the image and post it themselves.
+
+**Notes**
+- There is no Figma frame for pubmats; the layout follows a reference post from the team, with the Imus seal (`public/pubmat/imus_seal.png`).
+- It uses the Geist font bundled with `next/og`, made heavier with a text stroke. A bold display font (`.ttf`) would make SUSPENDED closer to the reference.
+- The announcement list moved onto `globalThis`, like the other shared stores. Route handlers load their own copy of the module, so the pubmat route (and the CSV exports) couldn't see announcements created in the app.
+- Branch: `pubmat`.

@@ -93,3 +93,18 @@ describe("shared stores: system activity", () => {
         expect(page_copy.list_all_activity().map((entry) => entry.kind)).toEqual(["records_exported"]);
     });
 });
+
+describe("shared stores: announcements", () => {
+    it("shows a route handler the same announcements, with the same ids, as the pages", async () => {
+        const page_copy = await fresh<typeof import("@/lib/cdrrmo/advisories")>("@/lib/cdrrmo/advisories");
+        const created = page_copy.create_advisory(
+            { title: "Shared notice", level: "college", coverage: "Citywide", message: "Seen everywhere." },
+            "u_cdrrmo",
+        );
+
+        const route_copy = await fresh<typeof import("@/lib/cdrrmo/advisories")>("@/lib/cdrrmo/advisories");
+        expect(route_copy.find_advisory(created.id)?.title).toBe("Shared notice");
+        expect(route_copy.list_advisories().map((item) => item.id)).toEqual(page_copy.list_advisories().map((item) => item.id));
+        page_copy.reset_advisories();
+    });
+});

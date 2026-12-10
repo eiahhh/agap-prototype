@@ -88,7 +88,13 @@ export type advisory_input = {
     scheduled_for?: number; // set = scheduled, unset = draft
 };
 
-const advisories: advisory[] = [];
+// Kept on globalThis because route handlers (the pubmat image, the CSV exports) load a separate copy
+// of this module. A module-level array gave each copy its own seeded notices with different ids.
+// Every function below changes this one array in place.
+const global_store = globalThis as typeof globalThis & { __agap_advisories?: advisory[] };
+const is_first_load = !global_store.__agap_advisories;
+global_store.__agap_advisories ??= [];
+const advisories = global_store.__agap_advisories;
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -209,7 +215,7 @@ export function reset_advisories(now: number = Date.now()) {
     seed(now);
 }
 
-reset_advisories();
+if (is_first_load) reset_advisories();
 
 // Used by a backup restore (lib/it/backups.ts): swaps in a saved copy of every advisory.
 export function replace_advisories(saved: readonly advisory[]) {

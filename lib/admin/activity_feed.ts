@@ -46,6 +46,7 @@ export const activity_category_of: Record<system_activity_kind, activity_categor
     maintenance_message_updated: "system",
     backup_created: "system",
     backup_restored: "system",
+    pubmat_downloaded: "records",
 };
 
 // A one-line headline, e.g. "Mariel Santos activated" or "Maria Cruz signed in".
@@ -110,6 +111,8 @@ export function activity_title(entry: system_activity_entry): string {
             return "Maintenance message updated";
         case "backup_created":
             return "Backup completed";
+        case "pubmat_downloaded":
+            return `Pubmat for “${detail.split(" · ")[0]}” downloaded`;
         case "backup_restored":
             return `Backup ${detail.split(" · ")[1] ?? ""} restored`.replace(/\s+/g, " "); // "Backup from Dec 8, 2:00 AM restored"
     }
