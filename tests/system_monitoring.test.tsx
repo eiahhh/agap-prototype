@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { Monitoring_charts } from "@/components/it/monitoring_charts";
 import { Monitoring_stats } from "@/components/it/monitoring_stats";
 import { Service_table } from "@/components/it/service_table";
-import { list_advisories, record_failed_channels, reset_advisories } from "@/lib/cdrrmo/advisories";
+import { reset_advisories } from "@/lib/cdrrmo/advisories";
+import { use_backup_storage } from "@/lib/it/backup_storage";
 import { get_monitoring_overview } from "@/lib/it/service_checks";
 import { create_backup } from "@/lib/it/backups";
 import { get_hourly_trend, record_response, record_server_error } from "@/lib/it/system_health";
@@ -11,11 +12,12 @@ import { get_hourly_trend, record_response, record_server_error } from "@/lib/it
 const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
 
-async function fail_latest_sms() {
-    const latest = (await list_advisories())
-        .filter((item) => item.status === "published")
-        .sort((a, b) => (b.last_sent_at ?? b.published_at ?? 0) - (a.last_sent_at ?? a.published_at ?? 0))[0];
-    await record_failed_channels(latest.id, ["sms"]);
+// Deployed with no Blob store connected, which marks the backups service down.
+function take_down_backups() {
+    use_backup_storage(undefined);
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+    vi.stubEnv("BLOB_STORE_ID", "");
 }
 
 function stat_value(label: string): string {
@@ -29,6 +31,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
     cleanup();
+    vi.unstubAllEnvs();
 });
 
 describe("system monitoring: stats", () => {
@@ -36,29 +39,29 @@ describe("system monitoring: stats", () => {
         render(<Monitoring_stats overview={await get_monitoring_overview(now)} />);
 
         expect(stat_value("Availability")).toBe("100%");
-        expect(stat_value("Services healthy")).toBe("6/6");
+        expect(stat_value("Services healthy")).toBe("5/5");
         expect(stat_value("Open warnings")).toBe("0");
         expect(screen.getByText(/^Last check 10:00\sAM$/)).toBeTruthy();
     });
 
     it("counts warnings when services are down or degraded", async () => {
-        await fail_latest_sms();
+        take_down_backups();
         await record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
 
         render(<Monitoring_stats overview={await get_monitoring_overview(now)} />);
 
-        expect(stat_value("Services healthy")).toBe("4/6");
+        expect(stat_value("Services healthy")).toBe("3/5");
         expect(stat_value("Open warnings")).toBe("2");
         expect(screen.getByText("Needs attention")).toBeTruthy();
     });
 });
 
 describe("system monitoring: core services", () => {
-    it("lists the server, database and SMS notification service with their status", async () => {
+    it("lists the web server, database, authentication, weather and backups with their status", async () => {
         render(<Service_table overview={await get_monitoring_overview(now)} />);
 
         const table = screen.getByRole("table");
-        for (const name of ["Web server", "Database", "SMS notification service", "Authentication", "Weather data service", "Backups"]) {
+        for (const name of ["Web server", "Database", "Authentication", "Weather data service", "Backups"]) {
             const row = within(table).getByRole("rowheader", { name: new RegExp(name) }).closest("tr")!;
             expect(within(row).getByText("Operational")).toBeTruthy();
             expect(within(row).getByText("100%")).toBeTruthy();
@@ -66,14 +69,20 @@ describe("system monitoring: core services", () => {
         expect(screen.queryByText(/down|degraded/)).toBeNull();
     });
 
-    it("shows a down SMS service and badges the card", async () => {
-        await fail_latest_sms();
+    it("has no SMS row, since the paper keeps SMS out of scope", async () => {
+        render(<Service_table overview={await get_monitoring_overview(now)} />);
+
+        expect(screen.queryByText(/SMS/)).toBeNull();
+    });
+
+    it("shows a down service and badges the card", async () => {
+        take_down_backups();
 
         render(<Service_table overview={await get_monitoring_overview(now)} />);
 
-        const row = screen.getByRole("rowheader", { name: /SMS notification service/ }).closest("tr")!;
+        const row = screen.getByRole("rowheader", { name: /Backups/ }).closest("tr")!;
         expect(within(row).getByText("Down")).toBeTruthy();
-        expect(within(row).getByText(/The latest advisory's SMS blast failed/)).toBeTruthy();
+        expect(within(row).getByText(/Backup storage isn't set up/)).toBeTruthy();
         expect(screen.getByText("1 down")).toBeTruthy();
     });
 });

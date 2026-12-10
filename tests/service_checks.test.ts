@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { list_advisories, record_failed_channels, reset_advisories, type advisory } from "@/lib/cdrrmo/advisories";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { reset_advisories } from "@/lib/cdrrmo/advisories";
 import { record_response, record_server_error } from "@/lib/it/system_health";
 import { create_backup } from "@/lib/it/backups";
 import { memory_backup_storage, use_backup_storage } from "@/lib/it/backup_storage";
@@ -16,11 +16,17 @@ const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
 const hour = 60 * minute;
 
-async function published(): Promise<advisory[]> {
-    return (await list_advisories())
-        .filter((item) => item.status === "published")
-        .sort((a, b) => (b.last_sent_at ?? b.published_at ?? 0) - (a.last_sent_at ?? a.published_at ?? 0));
+// Deployed with no Blob store connected: the backups service is down until the test ends.
+function without_backup_storage() {
+    use_backup_storage(undefined);
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+    vi.stubEnv("BLOB_STORE_ID", "");
 }
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 async function status_of(id: service_id) {
     return (await run_service_checks(now)).find((check) => check.id === id)!;
@@ -33,10 +39,10 @@ beforeEach(async () => {
 });
 
 describe("service checks", () => {
-    it("checks the web server, database, SMS, authentication, weather feed and backups", async () => {
+    it("checks the web server, database, authentication, weather feed and backups", async () => {
         const checks = await run_service_checks(now);
 
-        expect(checks.map((check) => check.id)).toEqual(["web", "database", "sms", "auth", "weather", "backups"]);
+        expect(checks.map((check) => check.id)).toEqual(["web", "database", "auth", "weather", "backups"]);
         expect(checks.every((check) => check.status === "operational")).toBe(true);
     });
 
@@ -63,30 +69,6 @@ describe("service checks", () => {
         expect(database.note).toMatch(/^\d+ records readable · [\d.]+ (B|KB|MB) · \d+ connections?$/);
         expect(auth.note).toBe("Sessions sign and verify");
     });
-
-    it("marks SMS down when the latest blast failed", async () => {
-        await record_failed_channels((await published())[0].id, ["sms"]);
-
-        const sms = await status_of("sms");
-        expect(sms.status).toBe("down");
-        expect(sms.note).toBe("The latest advisory's SMS blast failed");
-    });
-
-    it("marks SMS degraded when an older blast failed", async () => {
-        const sends = (await published()).filter((item) => (item.last_sent_at ?? item.published_at ?? 0) > now - 24 * hour);
-        expect(sends.length).toBeGreaterThan(1);
-        await record_failed_channels(sends[1].id, ["sms"]);
-
-        const sms = await status_of("sms");
-        expect(sms.status).toBe("degraded");
-        expect(sms.note).toMatch(/^1 of \d+ SMS blasts failed in the last 24 hours$/);
-    });
-
-    it("ignores other channels failing", async () => {
-        await record_failed_channels((await published())[0].id, ["facebook"]);
-
-        expect((await status_of("sms")).status).toBe("operational");
-    });
 });
 
 describe("backups check", () => {
@@ -105,15 +87,8 @@ describe("backups check", () => {
         await expect(create_backup("IT Staff", now - minute)).rejects.toThrow("Backup failed: Storage is unreachable");
         expect(await status_of("backups")).toMatchObject({ status: "degraded", note: "Last backup failed: Storage is unreachable" });
 
-        use_backup_storage(undefined);
-        vi.stubEnv("VERCEL", "1");
-        vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
-        vi.stubEnv("BLOB_STORE_ID", "");
-        try {
-            expect(await status_of("backups")).toMatchObject({ status: "down", note: expect.stringMatching(/^Backup storage isn't set up/) });
-        } finally {
-            vi.unstubAllEnvs();
-        }
+        without_backup_storage();
+        expect(await status_of("backups")).toMatchObject({ status: "down", note: expect.stringMatching(/^Backup storage isn't set up/) });
     });
 
     it("is operational with a recent backup, naming where it is stored", async () => {
@@ -123,14 +98,14 @@ describe("backups check", () => {
 
 describe("monitoring overview", () => {
     it("counts healthy services and warnings", async () => {
-        await record_failed_channels((await published())[0].id, ["sms"]);
+        without_backup_storage();
         await record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
 
         const overview = await get_monitoring_overview(now);
 
-        expect(overview.healthy).toBe(4);
+        expect(overview.healthy).toBe(3);
         expect(overview.warnings).toBe(2);
-        expect(overview.down.map((check) => check.id)).toEqual(["sms"]);
+        expect(overview.down.map((check) => check.id)).toEqual(["backups"]);
         expect(overview.degraded.map((check) => check.id)).toEqual(["web"]);
     });
 
@@ -138,16 +113,16 @@ describe("monitoring overview", () => {
         await run_service_checks(now - 3 * minute);
         await run_service_checks(now - 2 * minute);
         await run_service_checks(now - minute);
-        await record_failed_channels((await published())[0].id, ["sms"]);
+        without_backup_storage();
         const checks = await run_service_checks(now);
 
         const overview = await summarize_checks(checks, now);
-        const sms = overview.services.find((service) => service.id === "sms")!;
-        expect(sms.uptime_pct).toBe(75);
+        const backups = overview.services.find((service) => service.id === "backups")!;
+        expect(backups.uptime_pct).toBe(75);
         expect(overview.services.find((service) => service.id === "web")!.uptime_pct).toBe(100);
-        expect(overview.availability_pct).toBeCloseTo((5 * 100 + 75) / 6);
+        expect(overview.availability_pct).toBeCloseTo((4 * 100 + 75) / 5);
         const [{ count }] = await db().query<{ count: number }>("select count(*)::int as count from service_checks");
-        expect(count).toBe(4 * 6);
+        expect(count).toBe(4 * 5);
     });
 
     it.each([

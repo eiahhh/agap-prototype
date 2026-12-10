@@ -84,7 +84,7 @@ describe("the dump", () => {
         } finally {
             await pg.close();
         }
-    });
+    }, 60_000); // starting a second Postgres with every migration is slow when the whole suite runs
 
     it("keeps line breaks, quotes, backslashes and accents on one line each", async () => {
         await add_announcement(tricky);

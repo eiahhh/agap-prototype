@@ -1,19 +1,16 @@
 // Health checks for the services AGAP depends on, for the IT Staff System Monitoring page.
 //
 // The database check queries the real Postgres and reports its size and connections. The backups
-// check reads the last backup run. The SMS gateway is still simulated by the announcement delivery
-// tracker, so that check probes it. Every check is saved to the service_checks table, which the
+// check reads the last backup run. Every check is saved to the service_checks table, which the
 // uptime figures are worked out from, so they survive restarts and are shared by every server instance.
 
 import { sign_session, verify_session } from "@/lib/auth/session_token";
-import { list_advisories } from "@/lib/cdrrmo/advisories";
 import { db, to_timestamp } from "@/lib/db/client";
 import { format_backup_size, get_backup_status } from "./backups";
-import { channel_deliveries } from "@/lib/cdrrmo/announcement_tracker";
 import { get_live_weather } from "@/lib/weather/store";
 import { get_system_health, slow_response_ms } from "./system_health";
 
-export const service_ids = ["web", "database", "sms", "auth", "weather", "backups"] as const;
+export const service_ids = ["web", "database", "auth", "weather", "backups"] as const;
 export type service_id = (typeof service_ids)[number];
 
 export type service_status = "operational" | "degraded" | "down";
@@ -27,7 +24,6 @@ export const service_status_labels: Record<service_status, string> = {
 export const service_info: Record<service_id, { name: string; description: string }> = {
     web: { name: "Web server", description: "Public and staff portal" },
     database: { name: "Database", description: "Primary records store" },
-    sms: { name: "SMS notification service", description: "Advisory text blasts" },
     auth: { name: "Authentication", description: "Sign-in and sessions" },
     weather: { name: "Weather data service", description: "Open-Meteo readings for Dasmariñas" },
     backups: { name: "Backups", description: "Daily database dumps in backup storage" },
@@ -96,31 +92,6 @@ async function check_database(): Promise<service_check> {
     }
 }
 
-// SMS goes out with each published advisory. The latest send failing means the gateway is down;
-// an older failure in the last 24 hours means it is unreliable.
-async function check_sms(now: number): Promise<service_check> {
-    const sends = (await list_advisories())
-        .filter((item) => item.status === "published")
-        .map((item) => ({ at: item.last_sent_at ?? item.published_at ?? 0, sms: channel_deliveries(item, now).find((d) => d.channel === "sms") }))
-        .filter((send) => send.sms && send.at > now - day)
-        .sort((a, b) => b.at - a.at);
-
-    if (sends.length === 0) return { id: "sms", status: "operational", latency_ms: null, note: "No messages sent in the last 24 hours" };
-    if (sends[0].sms!.state === "failed") return { id: "sms", status: "down", latency_ms: null, note: "The latest advisory's SMS blast failed" };
-
-    const failures = sends.filter((send) => send.sms!.state === "failed").length;
-    if (failures > 0) {
-        return { id: "sms", status: "degraded", latency_ms: null, note: `${failures} of ${sends.length} SMS blasts failed in the last 24 hours` };
-    }
-    const sending = sends.filter((send) => send.sms!.state === "sending").length;
-    return {
-        id: "sms",
-        status: "operational",
-        latency_ms: null,
-        note: sending > 0 ? `${sending} blast${sending === 1 ? "" : "s"} sending now` : `${sends.length} blasts delivered in the last 24 hours`,
-    };
-}
-
 async function check_auth(): Promise<service_check> {
     try {
         const { value, ms } = await timed(async () => {
@@ -167,7 +138,6 @@ export async function run_service_checks(now = Date.now()): Promise<service_chec
     const checks = [
         await check_web(now).catch((error: unknown) => failed("web", error)),
         await check_database(),
-        await check_sms(now).catch((error: unknown) => failed("sms", error)),
         await check_auth(),
         await check_weather(now),
         await check_backups(now),
