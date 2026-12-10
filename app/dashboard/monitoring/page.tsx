@@ -44,7 +44,7 @@ export default function monitoring_page() {
 async function Monitoring() {
     await require_permission("system.health");
     const overview = await get_monitoring_overview();
-    const trend = get_hourly_trend(overview.checked_at);
+    const trend = await get_hourly_trend(overview.checked_at);
 
     return (
         <>

@@ -16,8 +16,9 @@ import { Degraded_notes, Down_banner } from "@/components/it/service_alerts";
 import type { user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { list_advisories, record_failed_channels, reset_advisories } from "@/lib/cdrrmo/advisories";
-import { get_monitoring_overview, reset_service_checks } from "@/lib/it/service_checks";
-import { record_server_error, reset_system_health } from "@/lib/it/system_health";
+import { get_monitoring_overview } from "@/lib/it/service_checks";
+import { create_backup } from "@/lib/it/backups";
+import { record_server_error } from "@/lib/it/system_health";
 
 const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
@@ -35,9 +36,8 @@ async function sign_in_as(user_id: string, role: user_role) {
 }
 
 beforeEach(async () => {
-    reset_system_health(now - 60 * minute);
     await reset_advisories(now);
-    reset_service_checks();
+    await create_backup("IT Staff", now - 60 * minute);
     cookie_jar.store.clear();
     redirect_mock.mockClear();
     refresh_mock.mockClear();
@@ -60,7 +60,7 @@ describe("system monitoring: alert banner", () => {
     });
 
     it("shows no banner while every service is up, even if one is degraded", async () => {
-        record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
+        await record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
 
         render(<Down_banner overview={await get_monitoring_overview(now)} />);
 
@@ -78,7 +78,7 @@ describe("system monitoring: alert banner", () => {
     });
 
     it("adds a note for each degraded service", async () => {
-        record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
+        await record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
 
         render(<Degraded_notes overview={await get_monitoring_overview(now)} />);
 

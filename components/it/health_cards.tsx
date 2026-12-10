@@ -12,7 +12,7 @@ const time_format = new Intl.DateTimeFormat("en-PH", {
 });
 
 // The four headline numbers from the Figma "IT - DASHBOARD" frame, filled with what this server measures:
-// uptime, response time, server errors and failed sign-ins.
+// uptime (since the last outage), response time, server errors and failed sign-ins.
 export function Health_cards({ overview }: { overview: it_overview }) {
     const { now, uptime, errors, response_time } = overview.health;
     const failed = overview.security.failed_sign_ins;
@@ -26,7 +26,7 @@ export function Health_cards({ overview }: { overview: it_overview }) {
                 <Health_card
                     label="Uptime"
                     value={format_duration(uptime.uptime_ms)}
-                    hint={`Running since ${time_format.format(uptime.started_at)}`}
+                    hint={uptime.started_at === null ? "No health checks yet" : `No outage since ${time_format.format(uptime.started_at)}`}
                 />
                 <Health_card
                     label="Response time"
