@@ -1,4 +1,4 @@
-// Turns Open-Meteo readings for the Imus points into what the pages show: the city snapshot,
+// Turns Open-Meteo readings for the Dasmariñas points into what the pages show: the city snapshot,
 // a row per point, the 24-hour outlook and one record per day.
 //
 // PAGASA has no public feed for rainfall warnings or wind signals, so both are estimated from the readings
@@ -16,7 +16,7 @@ import {
 import { manila_date, manila_day_start, signal_for_wind, warning_for_rainfall, type daily_weather } from "@/lib/cdrrmo/weather_history";
 import type { point_data, point_hour } from "./open_meteo";
 
-export const imus_location = "Imus City, Cavite";
+export const city_location = "Dasmariñas City, Cavite";
 
 const hour_ms = 3_600_000;
 const day_ms = 86_400_000;
@@ -94,7 +94,7 @@ export function build_weather(points: readonly point_data[], now: number): built
     }));
 
     const snapshot: weather_snapshot = {
-        location: imus_location,
+        location: city_location,
         observed_at: Math.max(...points.map((data) => data.observed_at)),
         current: {
             temperature_c: Math.round(centre.current.temperature_c),

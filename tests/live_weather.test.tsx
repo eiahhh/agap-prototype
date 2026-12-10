@@ -5,7 +5,7 @@ import { snapshot_risk } from "@/lib/cdrrmo/weather";
 import { db } from "@/lib/db/client";
 import { run_service_checks } from "@/lib/it/service_checks";
 import { build_days, build_weather } from "@/lib/weather/build";
-import { fetch_open_meteo, imus_points, parse_point, type point_data, type weather_source } from "@/lib/weather/open_meteo";
+import { fetch_open_meteo, city_points, parse_point, type point_data, type weather_source } from "@/lib/weather/open_meteo";
 import {
     get_live_weather,
     get_weather_history,
@@ -57,12 +57,12 @@ afterEach(async () => {
 });
 
 describe("live readings", () => {
-    it("saves a reading for Imus and a record for each day", async () => {
+    it("saves a reading for Dasmariñas and a record for each day", async () => {
         expect(await refresh_weather(now)).toBe("refreshed");
 
         const { live, status } = await get_live_weather(now);
-        expect(live!.snapshot.location).toBe("Imus City, Cavite");
-        expect(live!.stations.map((station) => station.station)).toEqual(imus_points.map((point) => point.name));
+        expect(live!.snapshot.location).toBe("Dasmariñas City, Cavite");
+        expect(live!.stations.map((station) => station.station)).toEqual(city_points.map((point) => point.name));
         expect(live!.outlook).toHaveLength(24);
         expect(live!.stale).toBe(false);
         expect(status.last_error).toBeUndefined();
@@ -189,7 +189,7 @@ describe("when the weather source fails", () => {
         );
 
         expect(await refresh_weather(now)).toBe("failed");
-        expect((await get_weather_status()).last_error).toBe("Open-Meteo is missing readings for Alapan");
+        expect((await get_weather_status()).last_error).toBe("Open-Meteo is missing readings for Burol");
         const [{ count }] = await db().query<{ count: number }>("select count(*)::int as count from weather_days");
         expect(count).toBe(0);
     });
@@ -228,9 +228,9 @@ describe("fetch_open_meteo", () => {
     const respond = (body: unknown, init: ResponseInit = {}) => vi.fn(async () => new Response(JSON.stringify(body), init)) as unknown as typeof fetch;
 
     it("reads every point, turning 15-minute rain into an hourly rate and gaps into nulls", async () => {
-        const points = await fetch_open_meteo(imus_points, { fetch_impl: respond(ok_body(imus_points.length)) });
+        const points = await fetch_open_meteo(city_points, { fetch_impl: respond(ok_body(city_points.length)) });
 
-        expect(points).toHaveLength(imus_points.length);
+        expect(points).toHaveLength(city_points.length);
         expect(points[0].current.rainfall_mm_per_hr).toBe(2);
         expect(points[0].hours[1]).toMatchObject({ precipitation_mm: null, wind_kph: null, temperature_c: 29 });
     });
@@ -247,26 +247,26 @@ describe("fetch_open_meteo", () => {
             "Open-Meteo didn't answer within 8 s",
         ],
     ])("fails with a clear message on %s", async (_, fetch_impl, message) => {
-        await expect(fetch_open_meteo(imus_points, { fetch_impl })).rejects.toThrow(message);
+        await expect(fetch_open_meteo(city_points, { fetch_impl })).rejects.toThrow(message);
     });
 
     it("fails when a reading is missing", async () => {
         const body = ok_body(6);
         delete (body[3].current as Record<string, unknown>).wind_speed_10m;
 
-        await expect(fetch_open_meteo(imus_points, { fetch_impl: respond(body) })).rejects.toThrow("Open-Meteo is missing wind_speed_10m for Medicion");
+        await expect(fetch_open_meteo(city_points, { fetch_impl: respond(body) })).rejects.toThrow("Open-Meteo is missing wind_speed_10m for Paliparan");
     });
 
     it("fails when an hourly column is short", async () => {
         const body = ok_body(6);
         body[0].hourly.precipitation = [1];
 
-        await expect(fetch_open_meteo(imus_points, { fetch_impl: respond(body) })).rejects.toThrow("Open-Meteo is missing hourly precipitation for Poblacion");
+        await expect(fetch_open_meteo(city_points, { fetch_impl: respond(body) })).rejects.toThrow("Open-Meteo is missing hourly precipitation for City Hall");
     });
 });
 
 describe("risk levels from live readings", () => {
-    const base = () => quiet(fixture_points(imus_points, now));
+    const base = () => quiet(fixture_points(city_points, now));
 
     it("is low on a calm day", async () => {
         const { snapshot } = build_weather(base(), now);
@@ -314,7 +314,7 @@ describe("risk levels from live readings", () => {
         expect(build_weather(points, now).snapshot.rainfall_warning).toBe("orange");
     });
 
-    it("rates each saved day from its worst hour across Imus, and counts gaps as no rain", async () => {
+    it("rates each saved day from its worst hour across Dasmariñas, and counts gaps as no rain", async () => {
         const points = base();
         const day_hour = points[3].hours.find((entry) => entry.time === Date.parse("2026-12-08T15:00:00+08:00"))!;
         day_hour.precipitation_mm = 31;

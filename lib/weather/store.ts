@@ -1,4 +1,4 @@
-// Live Imus weather, kept in Postgres (supabase/migrations/0003_live_weather.sql).
+// Live Dasmariñas weather, kept in Postgres (supabase/migrations/0003_live_weather.sql).
 //
 // Pages call get_live_weather(). At most once every few minutes it asks Open-Meteo for fresh readings,
 // saves them, and updates the record for each day. When Open-Meteo fails, the last saved reading is
@@ -8,7 +8,7 @@ import { db, to_ms, to_ms_or_undefined, to_timestamp } from "@/lib/db/client";
 import type { outlook_hour, station_reading, weather_snapshot } from "@/lib/cdrrmo/weather";
 import { manila_date, manila_day_start, type daily_weather } from "@/lib/cdrrmo/weather_history";
 import { build_days, build_weather } from "./build";
-import { fetch_open_meteo, imus_points, type weather_source } from "./open_meteo";
+import { fetch_open_meteo, city_points, type weather_source } from "./open_meteo";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -88,7 +88,7 @@ export async function refresh_weather(now: number = Date.now(), options: { force
 
     try {
         const [{ count }] = await db().query<{ count: number }>("select count(*)::int as count from weather_days");
-        const points = await source()(imus_points, { past_days: Number(count) === 0 ? backfill_days : recent_days, now });
+        const points = await source()(city_points, { past_days: Number(count) === 0 ? backfill_days : recent_days, now });
         const built = build_weather(points, now);
         const days = build_days(points, now);
         await db().transaction(async (tx) => {

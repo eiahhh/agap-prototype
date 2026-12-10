@@ -27,10 +27,10 @@ export default function weather_page({ searchParams }: PageProps<"/dashboard/wea
                     Weather monitoring
                 </p>
                 <h1 className="pt-1.5 text-4xl font-normal leading-[43.2px] tracking-[-1.08px] text-agap-ink">
-                    Imus City weather
+                    Dasmariñas City weather
                 </h1>
                 <p className="pt-2 text-xs leading-[18px] text-agap-muted">
-                    Live conditions from Open-Meteo across Imus barangays, point readings, how they line up with class suspension advisories, and past weather.
+                    Live conditions from Open-Meteo across Dasmariñas barangays, point readings, how they line up with class suspension advisories, and past weather.
                 </p>
 
                 <Suspense fallback={<p className="mt-8 text-xs text-agap-muted">Loading weather…</p>}>

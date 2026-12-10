@@ -27,7 +27,7 @@ export const service_info: Record<service_id, { name: string; description: strin
     database: { name: "Database", description: "Primary records store" },
     sms: { name: "SMS notification service", description: "Advisory text blasts" },
     auth: { name: "Authentication", description: "Sign-in and sessions" },
-    weather: { name: "Weather data service", description: "Open-Meteo readings for Imus" },
+    weather: { name: "Weather data service", description: "Open-Meteo readings for Dasmariñas" },
 };
 
 export type service_check = {

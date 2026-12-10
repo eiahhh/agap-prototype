@@ -1,4 +1,4 @@
--- Live weather for Imus from Open-Meteo.
+-- Live weather for Dasmariñas from Open-Meteo.
 
 -- Every successful fetch: the city snapshot, each barangay point and the 24-hour outlook.
 -- Only the last two days are kept; the daily records below are the long-term history.

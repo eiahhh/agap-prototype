@@ -5,7 +5,7 @@ import type { outlook_hour, station_reading, weather_snapshot } from "@/lib/cdrr
 
 export function sample_snapshot(now: number = Date.now()): weather_snapshot {
     return {
-        location: "Imus City, Cavite",
+        location: "Dasmariñas City, Cavite",
         observed_at: now,
         current: {
             temperature_c: 26,

@@ -1,4 +1,4 @@
-// Reads current and hourly weather for points around Imus from Open-Meteo (free, no API key).
+// Reads current and hourly weather for points around Dasmariñas from Open-Meteo (free, no API key).
 // https://open-meteo.com/en/docs : model data on a grid, so each point is the nearest grid cell, not a physical gauge.
 
 export type weather_point = {
@@ -8,15 +8,15 @@ export type weather_point = {
     longitude: number;
 };
 
-// Points across Imus, north to south. Coordinates are approximate barangay centres.
+// Points across Dasmariñas, north to south. Coordinates are approximate barangay centres.
 // The first point is the city centre: it gives the city's temperature, humidity and conditions.
-export const imus_points: readonly weather_point[] = [
-    { name: "Poblacion", barangay: "Poblacion (city centre)", latitude: 14.4297, longitude: 120.9367 },
-    { name: "Toclong", barangay: "Toclong", latitude: 14.44, longitude: 120.928 },
-    { name: "Alapan", barangay: "Alapan", latitude: 14.422, longitude: 120.918 },
-    { name: "Medicion", barangay: "Medicion", latitude: 14.413, longitude: 120.945 },
-    { name: "Anabu", barangay: "Anabu", latitude: 14.393, longitude: 120.942 },
-    { name: "Malagasang", barangay: "Malagasang", latitude: 14.38, longitude: 120.956 },
+export const city_points: readonly weather_point[] = [
+    { name: "City Hall", barangay: "Zone I (Poblacion)", latitude: 14.327, longitude: 120.937 },
+    { name: "Salitran", barangay: "Salitran II", latitude: 14.342, longitude: 120.945 },
+    { name: "Burol", barangay: "Burol Main", latitude: 14.32, longitude: 120.955 },
+    { name: "Paliparan", barangay: "Paliparan III", latitude: 14.31, longitude: 120.985 },
+    { name: "Sampaloc", barangay: "Sampaloc IV", latitude: 14.296, longitude: 120.955 },
+    { name: "Langkaan", barangay: "Langkaan II", latitude: 14.29, longitude: 120.915 },
 ];
 
 export type point_current = {

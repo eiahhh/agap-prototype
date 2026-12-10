@@ -18,9 +18,9 @@ Open http://localhost:3000. Set these in `.env.local` first:
 
 All data lives in Postgres: accounts, permissions, sessions, lockouts, announcements, notifications, logs, maintenance mode and backups. Passwords are stored only as salted scrypt hashes. Tests run against an in-process Postgres (PGlite) with the same migrations, so they need no database.
 
-## Live weather (Imus)
+## Live weather (Dasmariñas)
 
-Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) for six points across Imus: Poblacion, Toclong, Alapan, Medicion, Anabu and Malagasang.
+Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) for six points across Dasmariñas: Zone I (Poblacion), Salitran II, Burol Main, Paliparan III, Sampaloc IV and Langkaan II.
 
 - Pages fetch new readings at most every 10 minutes (2 minutes after a failure). Each fetch is saved in `weather_readings` (kept 2 days) and updates one row per day in `weather_days`, the long-term history. A finished day is never rewritten.
 - The first fetch backfills the last 31 days from Open-Meteo, so the history starts out real. Days with no saved record are left out, not made up.
