@@ -16,7 +16,7 @@ import {
 export type maintenance_action_state = { error?: string; notice?: string };
 
 function to_state(result: maintenance_result): maintenance_action_state {
-    if (!result.ok) return { error: maintenance_error_messages[result.error] };
+    if (!result.ok) return { error: result.error === "failed" ? result.message : maintenance_error_messages[result.error] };
     refresh();
     return { notice: result.notice };
 }

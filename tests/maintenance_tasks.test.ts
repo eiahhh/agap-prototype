@@ -17,7 +17,7 @@ import { add_user, change_user_status, find_user_by_email, list_users, type user
 import { get_permissions, has_permission, save_permissions } from "@/lib/auth/permissions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { advisory_levels, create_advisory, list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
-import { backup_health, backup_retention, create_backup, format_backup_size, list_backups } from "@/lib/it/backups";
+import { backup_retention, create_backup, format_backup_size, get_backup_status, list_backups } from "@/lib/it/backups";
 import { default_maintenance_message, get_maintenance, maintenance_message_max } from "@/lib/it/maintenance";
 
 const later = Date.now() + 3_600_000;
@@ -84,17 +84,19 @@ describe("maintenance mode toggle", () => {
 });
 
 describe("backups", () => {
-    it("copies accounts, permissions and announcements and lists the newest first", async () => {
+    it("dumps the database to backup storage and lists the newest first", async () => {
         const now = Date.now();
         await create_backup("IT Staff", now - 60_000);
-        expect(await run_backup_action()).toEqual({ notice: "Backup complete" });
+        expect(await run_backup_action()).toEqual({ notice: "Backup complete: saved to Test storage" });
 
         const [newest, older] = await list_backups();
         expect(newest).toMatchObject({ id: "b_2", created_by: "IT Staff", users: (await list_users()).length, announcements: (await list_advisories()).length, restored_at: null });
         expect(newest.size_bytes).toBeGreaterThan(0);
         expect(older.id).toBe("b_1");
-        expect((await list_all_activity()).at(-1)?.kind).toBe("backup_created");
-        expect(await backup_health()).toBe("healthy");
+        expect(newest).toMatchObject({ storage: "Test storage", trigger: "manual", file: expect.stringMatching(/^agap-.*-b_2\.sql\.gz$/) });
+        expect(newest.tables).toBeGreaterThan(10);
+        expect((await list_all_activity()).at(-1)).toMatchObject({ kind: "backup_created", detail: expect.stringMatching(/^b_2 · \d+ tables, \d+ rows · .+ · Test storage$/) });
+        expect((await get_backup_status()).health).toBe("healthy");
     });
 
     it("keeps only the newest backups", async () => {
@@ -105,9 +107,9 @@ describe("backups", () => {
 
     it("reports health from the age of the newest backup", async () => {
         const now = Date.now();
-        expect(await backup_health(now)).toBe("none");
-        await create_backup("IT Staff", now - 25 * 3_600_000);
-        expect(await backup_health(now)).toBe("overdue");
+        expect((await get_backup_status(now)).health).toBe("none");
+        await create_backup("IT Staff", now - 27 * 3_600_000);
+        expect((await get_backup_status(now)).health).toBe("overdue");
     });
 
     it("formats sizes", async () => {

@@ -1,0 +1,11 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "schedules": {
+        "daily-backup": {
+            "schedule": "0 2 * * *",
+            "timezone": "Asia/Manila",
+            "path": "/api/backups/daily",
+            "requestMethod": "GET"
+        }
+    }
+}

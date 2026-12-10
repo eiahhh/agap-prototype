@@ -26,6 +26,7 @@ const tables = [
     "notification_reads", "notification_preferences", "notifications", "access_decisions", "sessions", "lockouts",
     "account_requests", "password_reset_requests", "role_permissions", "system_activity", "page_views",
     "maintenance", "backups", "advisories", "users", "weather_readings", "weather_days", "weather_status",
+    "backup_runs", "request_samples", "server_errors", "service_checks",
 ];
 
 export async function reset_test_db(pg: PGlite) {

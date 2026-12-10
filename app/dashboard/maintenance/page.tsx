@@ -20,6 +20,7 @@ const health_badge = {
     healthy: { label: "Healthy", class_name: "bg-agap-100 text-agap-700" },
     overdue: { label: "Overdue", class_name: "bg-agap-warn-soft text-agap-warn" },
     none: { label: "No backups", class_name: "bg-agap-warn-soft text-agap-warn" },
+    failing: { label: "Last backup failed", class_name: "bg-red-100 text-red-800" },
 } as const;
 
 // Figma "IT - MAINTENANCE" and "IT - M (TURNED ON)". The frames' left column holds scheduled
@@ -39,8 +40,8 @@ export default function maintenance_page() {
 async function Maintenance() {
     await require_permission("system.maintenance");
     await connection();
-    const { now, maintenance, backups, health: health_key } = await get_maintenance_view();
-    const health = health_badge[health_key];
+    const { now, maintenance, backups, status } = await get_maintenance_view();
+    const health = health_badge[status.health];
 
     return (
         <Maintenance_toast_provider>
@@ -83,7 +84,8 @@ async function Maintenance() {
                                                 {backup.restored_at && <span className={`${badge} bg-agap-warn-soft text-agap-warn`}>Restored {format_backup_time(backup.restored_at)}</span>}
                                             </p>
                                             <p className="pt-[3px] text-[10px] leading-[15px] text-agap-muted">
-                                                By {backup.created_by} · {backup.users} accounts · {backup.announcements} announcements · {format_backup_size(backup.size_bytes)}
+                                                By {backup.created_by} · {backup.users} accounts · {backup.announcements} announcements · {backup.tables} tables ·{" "}
+                                                {format_backup_size(backup.size_bytes)} · {backup.storage}
                                             </p>
                                         </div>
                                         <Restore_button backup_id={backup.id} label={label} is_maintenance_on={maintenance.is_on} />
@@ -101,9 +103,17 @@ async function Maintenance() {
                     <Card eyebrow="Data protection" title="Backups" badge={<span className={`${badge} ${health.class_name}`}>{health.label}</span>}>
                         <dl className="grid gap-2.5 pt-4 text-[10px] leading-[15px]">
                             <Fact label="Last backup" value={backups[0] ? format_log_time(backups[0].created_at, now) : "None yet"} />
-                            <Fact label="Schedule" value="Manual" />
+                            <Fact label="Schedule" value="Daily at 2:00 AM" />
                             <Fact label="Retention" value={`Last ${backup_retention} backups`} />
+                            <Fact label="Stored in" value={status.storage ?? "Not set up"} />
                         </dl>
+                        {status.health === "failing" && status.last_run?.error && (
+                            <p role="alert" className="pt-3 text-[10px] leading-[15px] text-red-800">
+                                {status.last_run.trigger === "scheduled" ? "The daily backup" : "The last backup"} failed {format_log_time(status.last_run.at, now)}:{" "}
+                                {status.last_run.error}
+                            </p>
+                        )}
+                        {status.storage_error && <p role="alert" className="pt-3 text-[10px] leading-[15px] text-red-800">{status.storage_error}</p>}
                         <div className="pt-5">
                             <Run_backup_button />
                         </div>

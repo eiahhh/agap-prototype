@@ -8,9 +8,9 @@ describe("database schema", () => {
             "select tablename, rowsecurity from pg_tables where schemaname = 'public' order by tablename",
         );
         expect(rows.map((row) => row.tablename)).toEqual([
-            "access_decisions", "account_requests", "advisories", "backups", "lockouts", "maintenance", "notification_preferences",
-            "notification_reads", "notifications", "page_views", "password_reset_requests", "role_permissions", "sessions",
-            "system_activity", "users", "weather_days", "weather_readings", "weather_status",
+            "access_decisions", "account_requests", "advisories", "backup_runs", "backups", "lockouts", "maintenance", "notification_preferences",
+            "notification_reads", "notifications", "page_views", "password_reset_requests", "request_samples", "role_permissions", "server_errors",
+            "service_checks", "sessions", "system_activity", "users", "weather_days", "weather_readings", "weather_status",
         ]);
         expect(rows.every((row) => row.rowsecurity)).toBe(true);
     });
