@@ -8,7 +8,7 @@ import { sign_session, verify_session } from "@/lib/auth/session_token";
 import { list_advisories } from "@/lib/cdrrmo/advisories";
 import { db } from "@/lib/db/client";
 import { channel_deliveries } from "@/lib/cdrrmo/announcement_tracker";
-import { get_station_readings, get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { get_live_weather } from "@/lib/weather/store";
 import { get_system_health, slow_response_ms } from "./system_health";
 
 export const service_ids = ["web", "database", "sms", "auth", "weather"] as const;
@@ -27,7 +27,7 @@ export const service_info: Record<service_id, { name: string; description: strin
     database: { name: "Database", description: "Primary records store" },
     sms: { name: "SMS notification service", description: "Advisory text blasts" },
     auth: { name: "Authentication", description: "Sign-in and sessions" },
-    weather: { name: "Weather data service", description: "PAGASA sample feed connector" },
+    weather: { name: "Weather data service", description: "Open-Meteo readings for Imus" },
 };
 
 export type service_check = {
@@ -135,9 +135,12 @@ async function check_auth(): Promise<service_check> {
 
 async function check_weather(now: number): Promise<service_check> {
     try {
-        const { value, ms } = await timed(() => ({ snapshot: get_weather_snapshot(now), stations: get_station_readings().length }));
-        if (now - value.snapshot.observed_at > hour) return { id: "weather", status: "degraded", latency_ms: null, note: "Readings are over an hour old" };
-        return from_probe("weather", ms, `${value.stations} stations reporting`);
+        const { value, ms } = await timed(() => get_live_weather(now));
+        const { live, status } = value;
+        if (!live) return { id: "weather", status: "down", latency_ms: null, note: status.last_error ?? "No readings saved yet" };
+        if (live.stale) return { id: "weather", status: "degraded", latency_ms: null, note: `Readings are over an hour old${status.last_error ? ` · ${status.last_error}` : ""}` };
+        if (status.last_error) return { id: "weather", status: "degraded", latency_ms: ms, note: `Last fetch failed: ${status.last_error}` };
+        return from_probe("weather", ms, `${live.stations.length} points reporting`);
     } catch (error) {
         return failed("weather", error);
     }

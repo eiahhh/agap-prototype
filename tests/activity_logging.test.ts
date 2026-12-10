@@ -82,7 +82,7 @@ describe("logging key actions", () => {
 
         expect((await list_recent_activity(2)).map((entry) => [entry.kind, entry.detail])).toEqual([
             ["records_exported", expect.stringMatching(/^Announcement records · \d+ rows$/)],
-            ["records_exported", "Weather reports archive · 90 rows"],
+            ["records_exported", expect.stringMatching(/^Weather reports archive · \d+ rows$/)],
         ]);
     });
 });

@@ -3,7 +3,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { Weather_history_analysis } from "@/components/weather/weather_history_analysis";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
 import { parse_history_range, summarize_history, with_suspensions, type history_day } from "@/lib/cdrrmo/weather_analysis";
-import { get_weather_history, type daily_weather } from "@/lib/cdrrmo/weather_history";
+import type { daily_weather } from "@/lib/cdrrmo/weather_history";
+import { get_weather_history } from "@/lib/weather/store";
 
 const now = Date.UTC(2026, 10, 26, 2, 0);
 
@@ -46,7 +47,7 @@ describe("parse_history_range", () => {
 
 describe("with_suspensions", () => {
     it("counts published suspensions on each day and ignores the rest", async () => {
-        const history = get_weather_history(30, now);
+        const history = await get_weather_history(30, now);
         const days = with_suspensions(history, await list_advisories());
         const published_dates = (await list_advisories()).filter((item) => item.status === "published").length;
 
@@ -81,7 +82,7 @@ describe("summarize_history", () => {
 
 describe("Weather_history_analysis widget", () => {
     async function render_range(range: 7 | 14 | 30) {
-        const history: daily_weather[] = get_weather_history(range, now);
+        const history: daily_weather[] = await get_weather_history(range, now);
         const days = with_suspensions(history, await list_advisories());
         render(<Weather_history_analysis range={range} days={days} summary={summarize_history(days)} />);
         return days;

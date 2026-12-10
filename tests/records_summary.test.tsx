@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Records_summary } from "@/components/records/records_summary";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
 import { all_records } from "@/lib/cdrrmo/records";
+import { weather_lookup_for_records } from "@/lib/weather/store";
 import { chart_range, published_per_day, summarize_records } from "@/lib/cdrrmo/records_summary";
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // Thu Nov 26, 10:00 AM in Manila
@@ -17,7 +18,7 @@ afterEach(async () => {
 
 describe("summarize_records", () => {
     it("counts outcomes, high-risk days and levels", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const summary = summarize_records(records);
 
         expect(summary.published + summary.cancelled).toBe(records.length);
@@ -34,7 +35,7 @@ describe("summarize_records", () => {
 
 describe("published_per_day", () => {
     it("has an entry for every day, including quiet ones", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const days = published_per_day(records, "2026-11-20", "2026-11-26");
 
         expect(days.map((day) => day.date)).toEqual([
@@ -63,7 +64,7 @@ describe("chart_range", () => {
 
 describe("Records_summary", () => {
     it("shows the totals, a bar per day and each level", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const summary = summarize_records(records);
         render(<Records_summary summary={summary} per_day={published_per_day(records, "2026-11-20", "2026-11-26")} />);
 

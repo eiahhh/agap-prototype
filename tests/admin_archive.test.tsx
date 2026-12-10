@@ -12,7 +12,7 @@ import {
     type archive_filter } from "@/lib/admin/archive";
 import { list_all_activity, record_activity } from "@/lib/admin/system_activity";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
-import { get_weather_history } from "@/lib/cdrrmo/weather_history";
+import { get_weather_history } from "@/lib/weather/store";
 import { list_users } from "@/lib/auth/demo_users";
 
 async function users_by_id() {
@@ -67,12 +67,12 @@ describe("announcement_rows", () => {
 
 describe("weather_rows", () => {
     it("makes one recorded report per day, newest first", async () => {
-        const rows = weather_rows(get_weather_history(7, now));
+        const rows = weather_rows(await get_weather_history(7, now));
 
         expect(rows).toHaveLength(7);
         expect(rows[0].id).toBe("WX-20261126");
         expect(rows[0].title).toMatch(/^(No rain|Light rain|Moderate rain|Heavy rain|Intense rain) · Heat index \d+°C · [\d.]+ mm$/);
-        expect(rows.every((row) => row.recorded_by === "PAGASA sample feed" && row.status === "Recorded")).toBe(true);
+        expect(rows.every((row) => row.recorded_by === "Open-Meteo" && row.status === "Recorded")).toBe(true);
     });
 });
 

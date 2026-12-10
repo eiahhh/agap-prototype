@@ -1,5 +1,5 @@
 // Demo data for a fresh database: the four demo accounts, the default role permissions and
-// sample announcements and notifications. Run once with `npm run db:seed`; tests seed before each test.
+// sample announcements and notifications, plus a first weather fetch. Run once with `npm run db:seed`; tests seed before each test.
 
 import { hash_password } from "@/lib/auth/passwords";
 import { default_permissions } from "@/lib/auth/permissions";
@@ -7,6 +7,7 @@ import { user_roles, type user_role } from "@/lib/auth/demo_users";
 import { seed_advisories } from "@/lib/cdrrmo/advisories";
 import { seed_notifications } from "@/lib/cdrrmo/notifications";
 import { default_maintenance_message } from "@/lib/it/maintenance";
+import { refresh_weather } from "@/lib/weather/store";
 import { db, to_timestamp } from "./client";
 
 const seed_created_at = Date.UTC(2026, 0, 5, 0, 0);
@@ -54,6 +55,8 @@ export async function seed_demo_data(now = Date.now()) {
     await seed_users();
     await seed_permissions();
     await seed_maintenance();
+    // Fetch the weather first: the sample past suspensions follow the recorded high-risk days.
+    await refresh_weather(now);
     const [{ count: advisory_count }] = await db().query<{ count: number }>("select count(*)::int as count from advisories");
     if (advisory_count === 0) await seed_advisories(now);
     const [{ count: notification_count }] = await db().query<{ count: number }>("select count(*)::int as count from notifications");

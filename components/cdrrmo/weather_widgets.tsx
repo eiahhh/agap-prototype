@@ -33,8 +33,19 @@ const risk_guidance: Record<risk_level, string> = {
     critical: "Severe hazard. Issue suspensions and activate emergency response.",
 };
 
+const date_time_format = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
+
 // Live weather and risk widgets for the CDRRMO dashboard.
-export function Weather_widgets({ snapshot, details_href }: { snapshot: weather_snapshot; details_href?: string }) {
+// stale: the newest saved reading is over an hour old because the weather source isn't answering.
+export function Weather_widgets({
+    snapshot,
+    details_href,
+    stale = false,
+}: {
+    snapshot: weather_snapshot;
+    details_href?: string;
+    stale?: boolean;
+}) {
     const { current } = snapshot;
     const risk = snapshot_risk(snapshot);
 
@@ -56,6 +67,13 @@ export function Weather_widgets({ snapshot, details_href }: { snapshot: weather_
                     )}
                 </p>
             </div>
+
+            {stale && (
+                <p role="status" className="mt-3 rounded-[8px] border-[0.8px] border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    These readings are from {date_time_format.format(snapshot.observed_at)}. The weather source isn&apos;t answering, so
+                    they may be out of date. Check PAGASA before deciding on a suspension.
+                </p>
+            )}
 
             <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Widget_card title="City risk level">
@@ -98,6 +116,9 @@ export function Weather_widgets({ snapshot, details_href }: { snapshot: weather_
                             </span>
                         </li>
                     </ul>
+                    <p className="mt-3 text-[10px] leading-[15px] text-agap-muted">
+                        Estimated from the readings with PAGASA thresholds. Official warnings and signals come from PAGASA.
+                    </p>
                 </Widget_card>
             </div>
 
@@ -148,5 +169,23 @@ function Metric({ label, value }: { label: string; value: string }) {
             <dt className="text-[11px] leading-[16.5px] text-agap-muted">{label}</dt>
             <dd className="font-medium text-agap-ink">{value}</dd>
         </div>
+    );
+}
+
+// Shown instead of the widgets when no reading has ever been saved and the weather source is failing.
+export function Weather_unavailable({ last_error }: { last_error?: string }) {
+    return (
+        <section aria-labelledby="weather-heading" className="mt-8">
+            <h2 id="weather-heading" className="text-base font-medium text-agap-ink">
+                Live weather &amp; risk monitoring
+            </h2>
+            <div role="status" className="mt-3 rounded-[8px] border-[0.8px] border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <p className="font-semibold">Weather readings aren&apos;t available right now.</p>
+                <p className="mt-1">
+                    AGAP couldn&apos;t reach the weather source{last_error ? ` (${last_error})` : ""}. It will try again in a few minutes. Until
+                    then, check PAGASA directly before deciding on a suspension.
+                </p>
+            </div>
+        </section>
     );
 }

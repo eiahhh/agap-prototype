@@ -8,7 +8,6 @@ import { require_permission } from "@/lib/auth/current_user";
 import { count_unread_notifications, list_notifications, notification_kind_labels, notification_kinds } from "@/lib/cdrrmo/notifications";
 import { muted_kinds } from "@/lib/cdrrmo/notification_preferences";
 import { group_by_day, notification_page_href, parse_notification_filter } from "@/lib/cdrrmo/notification_page";
-import { get_weather_snapshot } from "@/lib/cdrrmo/weather";
 
 export const metadata: Metadata = {
     title: "AGAP | Notifications",
@@ -56,8 +55,7 @@ async function Notifications({ search_params }: { search_params: Promise<Record<
         dismissed: filter.cleared,
     });
     const has_read = !filter.cleared && (await list_notifications(user.id)).some((item) => item.is_read);
-    // The weather reading time doubles as the page clock, like the dashboard.
-    const now = get_weather_snapshot().observed_at;
+    const now = Date.now();
 
     return (
         <>

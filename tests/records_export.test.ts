@@ -15,6 +15,7 @@ import type { user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
 import { all_records } from "@/lib/cdrrmo/records";
+import { weather_lookup_for_records } from "@/lib/weather/store";
 import { csv_cell, records_to_csv } from "@/lib/cdrrmo/records_csv";
 
 const now = Date.UTC(2026, 10, 26, 2, 0);
@@ -50,7 +51,7 @@ describe("csv_cell", () => {
 
 describe("records_to_csv", () => {
     it("has a header and one row per record, in Manila time", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const lines = records_to_csv(records).replace(/^﻿/, "").trimEnd().split("\r\n");
 
         expect(lines[0]).toBe(

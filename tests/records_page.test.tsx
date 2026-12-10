@@ -9,6 +9,7 @@ import {
     parse_record_filter,
     records_href,
     type record_filter } from "@/lib/cdrrmo/records";
+import { weather_lookup_for_records } from "@/lib/weather/store";
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // Thu Nov 26, 10:00 AM in Manila
 
@@ -42,7 +43,7 @@ describe("parse_record_filter", () => {
 
 describe("all_records", () => {
     it("includes published and cancelled notices, archived ones too, newest first", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const finished = (await list_advisories()).filter((item) => item.status === "published" || item.status === "cancelled");
 
         expect(records).toHaveLength(finished.length);
@@ -53,7 +54,7 @@ describe("all_records", () => {
 });
 
 describe("filter_records", () => {
-    const records = async () => all_records(await list_advisories(), now);
+    const records = async () => all_records(await list_advisories(), await weather_lookup_for_records(now));
 
     it("filters by Manila date range, inclusive", async () => {
         const today = filter_records(await records(), { ...no_filter, from: "2026-11-26", to: "2026-11-26" });
@@ -74,7 +75,7 @@ describe("filter_records", () => {
         const published = (await list_advisories()).find((item) => item.status === "published" && item.archived_at === undefined)!;
         await revise_advisory(published.id, { title: "Changed", level: "all", coverage: "Citywide", message: "x".repeat(30) }, "Fixed coverage", "u_cdrrmo", now);
 
-        expect(filter_records(all_records(await list_advisories(), now), { ...no_filter, outcome: "updated" }).map((record) => record.advisory.id)).toEqual([
+        expect(filter_records(all_records(await list_advisories(), await weather_lookup_for_records(now)), { ...no_filter, outcome: "updated" }).map((record) => record.advisory.id)).toEqual([
             published.id,
         ]);
     });
@@ -100,7 +101,7 @@ describe("paginate", () => {
 
 describe("Records_table", () => {
     it("links each record to its notice and shows outcome and weather", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         render(<Records_table records={records} />);
 
         const rows = screen.getAllByRole("row").slice(1);
@@ -113,7 +114,7 @@ describe("Records_table", () => {
     });
 
     it("shows plain titles when notice links are off", async () => {
-        const records = all_records(await list_advisories(), now);
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         render(<Records_table records={records} link_notices={false} />);
 
         expect(screen.queryAllByRole("link")).toHaveLength(0);

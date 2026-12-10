@@ -3,7 +3,9 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { Advisory_correlation } from "@/components/weather/advisory_correlation";
 import { list_advisories, reset_advisories, type advisory } from "@/lib/cdrrmo/advisories";
 import { correlate_advisories, missed_days, recommend_advisory } from "@/lib/cdrrmo/advisory_correlation";
-import { get_weather_history, manila_date, manila_day_start, weather_on } from "@/lib/cdrrmo/weather_history";
+import { manila_date, manila_day_start } from "@/lib/cdrrmo/weather_history";
+import { db } from "@/lib/db/client";
+import { get_weather_history, lookup_from, weather_lookup_for_records } from "@/lib/weather/store";
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // 10:00 AM in Manila, Nov 26
 const day = 86_400_000;
@@ -36,46 +38,55 @@ describe("weather history", () => {
         expect(manila_day_start(now)).toBe(Date.UTC(2026, 10, 25, 16, 0));
     });
 
-    it("returns the same weather for the same day every time", async () => {
-        expect(weather_on(now - 3 * day, now)).toEqual(weather_on(now - 3 * day + 3_600_000, now));
-        expect(get_weather_history(30, now)).toEqual(get_weather_history(30, now));
-    });
-
-    it("lists days oldest first and ends with today's live reading", async () => {
-        const history = get_weather_history(7, now);
+    it("lists the saved days oldest first, ending today", async () => {
+        const history = await get_weather_history(7, now);
 
         expect(history).toHaveLength(7);
         expect(history.map((entry) => entry.day_start)).toEqual([...history.map((entry) => entry.day_start)].sort((a, b) => a - b));
-        expect(history.at(-1)).toMatchObject({ date: "2026-11-26", peak_rainfall_mm_per_hr: 9.2, rainfall_warning: "yellow" });
+        expect(history.at(-1)!.date).toBe("2026-11-26");
+    });
+
+    it("leaves out days nothing was saved for instead of making them up", async () => {
+        await db().query("delete from weather_days where date = '2026-11-24'");
+
+        const history = await get_weather_history(7, now);
+
+        expect(history).toHaveLength(6);
+        expect(history.map((entry) => entry.date)).not.toContain("2026-11-24");
+        expect(lookup_from(history)(Date.UTC(2026, 10, 24, 2, 0))).toBeNull();
     });
 });
 
 describe("correlate_advisories", () => {
     it("leaves out drafts and lists the rest newest first", async () => {
-        const correlated = correlate_advisories(await list_advisories(), now);
+        const correlated = correlate_advisories(await list_advisories(), await weather_lookup_for_records(now), now);
 
         expect(correlated.some((entry) => entry.advisory.status === "draft")).toBe(false);
         expect(correlated.map((entry) => entry.at)).toEqual([...correlated.map((entry) => entry.at)].sort((a, b) => b - a));
     });
 
     it("checks each advisory against the weather on its day", async () => {
-        const low_day = get_weather_history(30, now).find((entry) => entry.risk === "low")!;
+        const history = await get_weather_history(30, now);
+        const low_day = history.find((entry) => entry.risk === "low")!;
+        const risky_day = history.find((entry) => entry.risk !== "low")!;
         const items = [
-            make({ title: "matched", published_at: now - 60_000 }),
+            make({ title: "matched", published_at: risky_day.day_start + 3_600_000 }),
             make({ title: "low", published_at: low_day.day_start + 3_600_000 }),
             make({ title: "withdrawn", status: "cancelled", cancelled_at: now - 120_000 }),
             make({ title: "pending", status: "scheduled", scheduled_for: now + 60_000 }),
+            // Before any saved weather.
+            make({ title: "unrecorded", published_at: Date.UTC(2025, 0, 10, 2, 0) }),
         ];
 
-        const checks = Object.fromEntries(correlate_advisories(items, now).map((entry) => [entry.advisory.title, entry.check]));
+        const checks = Object.fromEntries(correlate_advisories(items, lookup_from(history), now).map((entry) => [entry.advisory.title, entry.check]));
 
-        expect(checks).toEqual({ matched: "matched", low: "low_risk", withdrawn: "withdrawn", pending: "pending" });
+        expect(checks).toEqual({ matched: "matched", low: "low_risk", withdrawn: "withdrawn", pending: "pending", unrecorded: "no_record" });
     });
 });
 
 describe("missed_days", () => {
     it("finds high-risk days with no published suspension", async () => {
-        const history = get_weather_history(30, now);
+        const history = await get_weather_history(30, now);
         const missed = missed_days(history, await list_advisories(), now);
 
         // The sample data leaves the oldest high-risk day uncovered.
@@ -84,7 +95,7 @@ describe("missed_days", () => {
     });
 
     it("never counts today", async () => {
-        const history = get_weather_history(1, now).map((entry) => ({ ...entry, risk: "critical" as const }));
+        const history = (await get_weather_history(1, now)).map((entry) => ({ ...entry, risk: "critical" as const }));
 
         expect(missed_days(history, [], now)).toEqual([]);
     });
@@ -97,6 +108,10 @@ describe("recommend_advisory", () => {
 
     it("keeps monitoring when risk is low or moderate", async () => {
         expect(recommend_advisory("moderate", [], now).recommendation).toBe("monitor");
+    });
+
+    it("keeps monitoring when there are no readings to judge by", async () => {
+        expect(recommend_advisory(null, [], now).recommendation).toBe("monitor");
     });
 
     it("counts advisories published today or scheduled as covering it", async () => {
@@ -123,14 +138,15 @@ describe("Advisory_correlation widget", () => {
     it("lists the advisories in place, the correlation table and missed days", async () => {
         const advisories = await list_advisories();
         const { recommendation, active } = recommend_advisory("moderate", advisories, now);
-        const correlated = correlate_advisories(advisories, now);
+        const history = await get_weather_history(30, now);
+        const correlated = correlate_advisories(advisories, lookup_from(history), now);
         render(
             <Advisory_correlation
                 risk="moderate"
                 recommendation={recommendation}
                 active_titles={active.map((item) => item.title)}
                 correlated={correlated}
-                missed={missed_days(get_weather_history(30, now), advisories, now)}
+                missed={missed_days(history, advisories, now)}
             />,
         );
 

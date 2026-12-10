@@ -20,7 +20,7 @@ export function summarize_records(records: history_record[]): records_summary {
         if (record.outcome !== "published") continue;
         published += 1;
         by_level[record.advisory.level] += 1;
-        if (record.weather.risk === "high" || record.weather.risk === "critical") on_high_risk_days += 1;
+        if (record.weather?.risk === "high" || record.weather?.risk === "critical") on_high_risk_days += 1;
     }
     return {
         published,

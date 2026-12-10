@@ -7,7 +7,7 @@ import { find_user_by_id } from "@/lib/auth/demo_users";
 import { db, to_ms, to_ms_or_undefined, to_timestamp, type db_row, type db_runner } from "@/lib/db/client";
 import type { delivery_channel } from "./announcement_tracker";
 import { rainfall_warning_labels } from "./weather";
-import { get_weather_history } from "./weather_history";
+import { get_weather_history } from "@/lib/weather/store";
 
 export const advisory_levels = ["all", "preschool_to_elementary", "preschool_to_high_school", "college"] as const;
 export type advisory_level = (typeof advisory_levels)[number];
@@ -258,7 +258,7 @@ export async function seed_advisories(now: number = Date.now()) {
             created_at: now - 6 * hour,
         },
     ];
-    samples.push(...past_suspensions(now));
+    samples.push(...(await past_suspensions(now)));
     for (const sample of samples) {
         const updated_at = sample.published_at ?? sample.cancelled_at ?? sample.created_at;
         await insert_advisory({ ...sample, id: crypto.randomUUID(), updated_at });
@@ -268,8 +268,8 @@ export async function seed_advisories(now: number = Date.now()) {
 // Past suspensions for the high-risk days in the weather history, published at 5:00 AM.
 // Ones older than 14 days are archived.
 // The oldest high-risk day is left without one, so the weather page has a missed day to point out.
-function past_suspensions(now: number): Array<Omit<advisory, "id" | "updated_at">> {
-    const high_risk_days = get_weather_history(30, now)
+async function past_suspensions(now: number): Promise<Array<Omit<advisory, "id" | "updated_at">>> {
+    const high_risk_days = (await get_weather_history(30, now))
         .slice(0, -1) // today is covered by the samples above
         .filter((day) => day.risk === "high" || day.risk === "critical")
         .slice(1);

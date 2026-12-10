@@ -15,6 +15,8 @@ import { record_activity } from "@/lib/admin/system_activity";
 import type { user_role } from "@/lib/auth/demo_users";
 import { default_permissions, save_permissions } from "@/lib/auth/permissions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
+import { archive_per_page, weather_archive_days } from "@/lib/admin/archive";
+import { get_weather_history } from "@/lib/weather/store";
 
 async function sign_in_as(user_id: string, role: user_role) {
     const token = await sign_session({ user_id, role, expires_at: Date.now() + 60_000 });
@@ -48,8 +50,10 @@ describe("archive CSV export", () => {
     it("exports every matching row, not just one page", async () => {
         await sign_in_as("u_admin", "super_admin");
 
+        const saved_days = (await get_weather_history(weather_archive_days)).length;
         const lines = (await (await download("?tab=weather")).text()).trimEnd().split("\r\n");
-        expect(lines).toHaveLength(91); // header + 90 days
+        expect(saved_days).toBeGreaterThan(archive_per_page); // more than one page
+        expect(lines).toHaveLength(saved_days + 1); // header + every saved day
     });
 
     it("refuses signed-out visitors and roles without the records permission", async () => {

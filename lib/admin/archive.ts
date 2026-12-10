@@ -5,7 +5,8 @@ import { list_all_activity, type system_activity_entry, type system_activity_kin
 import { list_users, type demo_user } from "@/lib/auth/demo_users";
 import type { advisory } from "@/lib/cdrrmo/advisories";
 import { csv_cell } from "@/lib/cdrrmo/records_csv";
-import { get_weather_history, manila_date, type daily_weather } from "@/lib/cdrrmo/weather_history";
+import { manila_date, type daily_weather } from "@/lib/cdrrmo/weather_history";
+import { get_weather_history } from "@/lib/weather/store";
 
 export const archive_tabs = ["announcements", "weather", "accounts"] as const;
 export type archive_tab = (typeof archive_tabs)[number];
@@ -122,7 +123,7 @@ export function weather_rows(days: readonly daily_weather[]): archive_row[] {
         .map((day) => ({
             id: `WX-${day.date.replaceAll("-", "")}`,
             title: `${rain_condition(day.peak_rainfall_mm_per_hr)} · Heat index ${day.max_heat_index_c}°C · ${day.total_rainfall_mm} mm`,
-            recorded_by: "PAGASA sample feed",
+            recorded_by: "Open-Meteo",
             at: day.day_start,
             status: "Recorded",
             tone: "success",
@@ -158,7 +159,7 @@ export function account_change_rows(entries: readonly system_activity_entry[]): 
 
 export async function rows_for_tab(tab: archive_tab, advisories: readonly advisory[], now = Date.now()): Promise<archive_row[]> {
     if (tab === "announcements") return announcement_rows(advisories, new Map((await list_users()).map((user) => [user.id, user])));
-    if (tab === "weather") return weather_rows(get_weather_history(weather_archive_days, now));
+    if (tab === "weather") return weather_rows(await get_weather_history(weather_archive_days, now));
     return account_change_rows(await list_all_activity());
 }
 

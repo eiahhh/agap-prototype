@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { Weather_widgets } from "@/components/cdrrmo/weather_widgets";
-import { assess_risk, get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { assess_risk } from "@/lib/cdrrmo/weather";
+import { sample_snapshot } from "./helpers/sample_weather";
 
 const calm = { rainfall_mm_per_hr: 0, wind_signal: 0, heat_index_c: 28, rainfall_warning: "none" } as const;
 
@@ -54,7 +55,7 @@ describe("assess_risk", () => {
 
 describe("Weather_widgets", () => {
     it("shows the current conditions, warnings, forecast and barangay risks", async () => {
-        const snapshot = get_weather_snapshot(Date.UTC(2026, 10, 26, 2, 0));
+        const snapshot = sample_snapshot(Date.UTC(2026, 10, 26, 2, 0));
         render(<Weather_widgets snapshot={snapshot} />);
 
         expect(screen.getByRole("heading", { name: "Live weather & risk monitoring" })).toBeTruthy();
@@ -71,7 +72,7 @@ describe("Weather_widgets", () => {
     });
 
     it("says when there is no wind signal", async () => {
-        const snapshot = { ...get_weather_snapshot(), wind_signal: 0 };
+        const snapshot = { ...sample_snapshot(), wind_signal: 0 };
         render(<Weather_widgets snapshot={snapshot} />);
 
         expect(screen.getByText("No wind signal")).toBeTruthy();

@@ -23,7 +23,7 @@ import {
     type record_filter,
 } from "@/lib/cdrrmo/records";
 import { chart_range, published_per_day, summarize_records } from "@/lib/cdrrmo/records_summary";
-import { get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { weather_lookup_for_records } from "@/lib/weather/store";
 
 export const metadata: Metadata = {
     title: "AGAP | Historical Records",
@@ -60,9 +60,8 @@ async function Records({ search_params }: { search_params: Promise<Record<string
     }
 
     const filter = parse_record_filter(params);
-    // The weather reading time doubles as the page clock, like the dashboard.
-    const now = get_weather_snapshot().observed_at;
-    const matching = filter_records(all_records(await list_advisories(), now), filter);
+    const now = Date.now();
+    const matching = filter_records(all_records(await list_advisories(), await weather_lookup_for_records(now)), filter);
     const { rows, page, pages } = paginate(matching, filter.page);
     const chart = chart_range(filter.from, filter.to, now);
     const is_filtered = Boolean(filter.from || filter.to || filter.level || filter.outcome || filter.q);

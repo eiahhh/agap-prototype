@@ -3,7 +3,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { Bar_chart, nice_ceiling } from "@/components/weather/bar_chart";
 import { Hourly_outlook } from "@/components/weather/hourly_outlook";
 import { Station_readings } from "@/components/weather/station_readings";
-import { get_hourly_outlook, get_station_readings, station_status, type station_reading } from "@/lib/cdrrmo/weather";
+import { station_status, type station_reading } from "@/lib/cdrrmo/weather";
+import { sample_outlook, sample_stations } from "./helpers/sample_weather";
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // 10:00 AM in Manila
 
@@ -34,7 +35,7 @@ describe("station_status", () => {
 
 describe("hourly outlook", () => {
     it("covers the next 24 hours with chances between 0 and 100%", async () => {
-        const outlook = get_hourly_outlook();
+        const outlook = sample_outlook();
 
         expect(outlook.map((hour) => hour.hour_offset)).toEqual(Array.from({ length: 24 }, (_, index) => index + 1));
         for (const hour of outlook) {
@@ -44,7 +45,7 @@ describe("hourly outlook", () => {
     });
 
     it("names the peak hour and draws one bar per hour", async () => {
-        render(<Hourly_outlook outlook={get_hourly_outlook()} now={now} />);
+        render(<Hourly_outlook outlook={sample_outlook()} now={now} />);
 
         // The sample peak is 13 mm/hr two hours out, at 12 NN in Manila.
         expect(screen.getByText(/^Peak of/).textContent).toContain("13 mm/hr expected around 12 PM");
@@ -89,7 +90,7 @@ describe("Bar_chart", () => {
 
 describe("Station_readings", () => {
     it("lists critical stations first with their status and river level", async () => {
-        render(<Station_readings readings={get_station_readings()} />);
+        render(<Station_readings readings={sample_stations()} />);
 
         const rows = screen.getAllByRole("row").slice(1);
         expect(rows).toHaveLength(5);

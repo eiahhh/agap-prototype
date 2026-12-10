@@ -25,7 +25,7 @@ export async function create_test_db(): Promise<{ pg: PGlite; client: db_client 
 const tables = [
     "notification_reads", "notification_preferences", "notifications", "access_decisions", "sessions", "lockouts",
     "account_requests", "password_reset_requests", "role_permissions", "system_activity", "page_views",
-    "maintenance", "backups", "advisories", "users",
+    "maintenance", "backups", "advisories", "users", "weather_readings", "weather_days", "weather_status",
 ];
 
 export async function reset_test_db(pg: PGlite) {

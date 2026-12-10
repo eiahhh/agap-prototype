@@ -8,7 +8,8 @@ import { require_permission } from "@/lib/auth/current_user";
 import { has_permission } from "@/lib/auth/permissions";
 import { list_advisories } from "@/lib/cdrrmo/advisories";
 import { count_review_tabs, parse_review_tab, review_queue, review_tab_labels, review_tabs } from "@/lib/cdrrmo/review_queue";
-import { get_weather_snapshot, risk_labels, snapshot_risk } from "@/lib/cdrrmo/weather";
+import { risk_labels, snapshot_risk } from "@/lib/cdrrmo/weather";
+import { get_live_weather } from "@/lib/weather/store";
 
 export const metadata: Metadata = {
     title: "AGAP | Review & Approval",
@@ -46,7 +47,8 @@ async function Reviews({ search_params }: { search_params: Promise<Record<string
     const all = await list_advisories();
     const counts = count_review_tabs(all, user.id);
     const items = review_queue(all, tab, user.id);
-    const risk = snapshot_risk(get_weather_snapshot());
+    const { live } = await get_live_weather();
+    const risk = live ? snapshot_risk(live.snapshot) : null;
     const can_publish = await has_permission(user.role, "announcements.publish");
     const users = new Map((await list_users()).map((candidate) => [candidate.id, candidate]));
 
@@ -54,7 +56,11 @@ async function Reviews({ search_params }: { search_params: Promise<Record<string
         <>
             <p className="mt-6 text-[11px] text-agap-muted">
                 Current city risk{" "}
-                <span className={`ml-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${risk_badge_class[risk]}`}>{risk_labels[risk]}</span>{" "}
+                {risk ? (
+                    <span className={`ml-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${risk_badge_class[risk]}`}>{risk_labels[risk]}</span>
+                ) : (
+                    <span className="ml-1 font-semibold text-agap-ink">unknown, no readings</span>
+                )}{" "}
                 ·{" "}
                 <Link href="/dashboard/weather" className="font-semibold text-agap-700 underline">
                     Check the weather

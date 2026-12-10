@@ -10,7 +10,7 @@ describe("database schema", () => {
         expect(rows.map((row) => row.tablename)).toEqual([
             "access_decisions", "account_requests", "advisories", "backups", "lockouts", "maintenance", "notification_preferences",
             "notification_reads", "notifications", "page_views", "password_reset_requests", "role_permissions", "sessions",
-            "system_activity", "users",
+            "system_activity", "users", "weather_days", "weather_readings", "weather_status",
         ]);
         expect(rows.every((row) => row.rowsecurity)).toBe(true);
     });
