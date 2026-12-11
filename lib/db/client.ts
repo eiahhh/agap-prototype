@@ -22,12 +22,16 @@ const global_store = globalThis as typeof globalThis & { __agap_db?: db_client }
 
 function connect(): db_client {
     const url = process.env.DATABASE_URL;
-    if (!url) throw new Error("DATABASE_URL is missing. Add it to .env.local (Supabase → Connect → Session pooler).");
-    // prepare: false works with both Supabase poolers (session and transaction mode).
+    if (!url) throw new Error("DATABASE_URL is missing. Add it to .env.local (Supabase → Connect → Transaction pooler, port 6543).");
+    // Use Supabase's transaction pooler (port 6543): it returns a connection after every transaction, so many
+    // serverless instances can share it. The session pooler (5432) holds one per client and caps at 15, which
+    // ran out under load (EMAXCONNSESSION). prepare: false is required in transaction mode.
+    // Each instance keeps few connections and drops them quickly when idle.
     const sql = postgres(url, {
         prepare: false,
-        max: 5,
-        idle_timeout: 20,
+        max: 3,
+        idle_timeout: 5,
+        connect_timeout: 10,
         onnotice: () => {},
         types: {
             // The stores pass JSON columns as text they already stringified (PGlite takes text too).

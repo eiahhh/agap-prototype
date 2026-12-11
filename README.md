@@ -15,7 +15,7 @@ npm run dev
 Open http://localhost:3000. Set these in `.env.local` first:
 
 - `SESSION_SECRET`: at least 32 characters.
-- `DATABASE_URL`: the Postgres connection string. On Supabase use **Connect → Session pooler** (the direct `db.<project>.supabase.co` host is IPv6 only and won't resolve on most networks).
+- `DATABASE_URL`: the Postgres connection string. On Supabase use **Connect → Transaction pooler** (port 6543). The session pooler (port 5432) allows only 15 connections and runs out once several server instances are up. The direct `db.<project>.supabase.co` host is IPv6 only and won't resolve on most networks.
 
 All data lives in Postgres: accounts, permissions, sessions, lockouts, announcements, notifications, logs, maintenance mode and backups. Passwords are stored only as salted scrypt hashes. Tests run against an in-process Postgres (PGlite) with the same migrations, so they need no database.
 
@@ -216,7 +216,7 @@ AGAP runs on Vercel, with the database on Supabase and backups in a private Verc
 1. Link the project: `npx vercel link`.
 2. Create the backup store and connect it: `npx vercel blob create-store agap-backups --access private`, then connect it to the project in the Vercel dashboard (Storage). This sets `BLOB_STORE_ID`.
 3. Set the environment variables for Production:
-   - `DATABASE_URL`: Supabase's **Session pooler** connection string (Vercel can't reach the direct `db.*.supabase.co` host, which is IPv6 only).
+   - `DATABASE_URL`: Supabase's **Transaction pooler** connection string, port 6543 (Vercel can't reach the direct `db.*.supabase.co` host, which is IPv6 only).
    - `SESSION_SECRET`: a random string of at least 32 characters.
    - `CRON_SECRET`: a random string of at least 16 characters, for the daily backup and the weather refresh.
 4. Apply migrations to the database: `npm run db:migrate` (and `npm run db:seed` once, for a new database).
