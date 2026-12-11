@@ -4,6 +4,7 @@
 // saves them, and updates the record for each day. When Open-Meteo fails, the last saved reading is
 // shown with how old it is; when nothing was ever saved, the pages say the weather is unavailable.
 
+import { after } from "next/server";
 import { db, to_ms, to_ms_or_undefined, to_timestamp } from "@/lib/db/client";
 import type { outlook_hour, station_reading, weather_snapshot } from "@/lib/cdrrmo/weather";
 import { manila_date, manila_day_start, type daily_weather } from "@/lib/cdrrmo/weather_history";
@@ -137,8 +138,19 @@ export async function latest_reading(now: number = Date.now()): Promise<live_wea
 }
 
 // What every page with weather on it calls.
+// Pages don't wait on Open-Meteo: with a saved reading on hand they show it and refresh after the
+// response is sent (next/server after()); the scheduled job does the regular refresh. Outside a request
+// (tests, scripts) after() throws, so it refreshes first as before.
 export async function get_live_weather(now: number = Date.now()): Promise<weather_state> {
-    await refresh_weather(now);
+    if (await latest_reading(now)) {
+        try {
+            after(() => refresh_weather(now).then(() => undefined));
+        } catch {
+            await refresh_weather(now);
+        }
+    } else {
+        await refresh_weather(now);
+    }
     const [live, status] = await Promise.all([latest_reading(now), get_weather_status()]);
     return { live, status };
 }

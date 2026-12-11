@@ -26,11 +26,11 @@ function connect(): db_client {
     // Use Supabase's transaction pooler (port 6543): it returns a connection after every transaction, so many
     // serverless instances can share it. The session pooler (5432) holds one per client and caps at 15, which
     // ran out under load (EMAXCONNSESSION). prepare: false is required in transaction mode.
-    // Each instance keeps few connections and drops them quickly when idle.
+    // Each instance keeps a few connections open between clicks, so pages don't reconnect every time.
     const sql = postgres(url, {
         prepare: false,
         max: 3,
-        idle_timeout: 5,
+        idle_timeout: 30,
         connect_timeout: 10,
         onnotice: () => {},
         types: {
