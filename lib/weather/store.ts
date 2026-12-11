@@ -80,12 +80,18 @@ export async function refresh_weather(now: number = Date.now(), options: { force
     const status = await get_weather_status();
     if (!options.force && !due(status, now)) return "not_due";
 
-    // Claim the attempt first, so pages loading at the same moment don't all call Open-Meteo.
-    await db().query(
-        `insert into weather_status (id, last_attempt_at) values (1, $1)
-         on conflict (id) do update set last_attempt_at = excluded.last_attempt_at`,
-        [to_timestamp(now)],
+    // Claim the attempt first, in one statement, so pages loading at the same moment don't all call
+    // Open-Meteo: only the request that moves last_attempt_at from the value it read goes on.
+    const claimed = await db().query(
+        options.force
+            ? `insert into weather_status (id, last_attempt_at) values (1, $1)
+               on conflict (id) do update set last_attempt_at = excluded.last_attempt_at returning 1`
+            : `insert into weather_status (id, last_attempt_at) values (1, $1)
+               on conflict (id) do update set last_attempt_at = excluded.last_attempt_at
+               where weather_status.last_attempt_at is not distinct from $2::timestamptz returning 1`,
+        options.force ? [to_timestamp(now)] : [to_timestamp(now), status.last_attempt_at === undefined ? null : to_timestamp(status.last_attempt_at)],
     );
+    if (claimed.length === 0) return "not_due";
 
     try {
         const [{ count }] = await db().query<{ count: number }>("select count(*)::int as count from weather_days");
@@ -93,6 +99,9 @@ export async function refresh_weather(now: number = Date.now(), options: { force
         const built = build_weather(points, now);
         const days = build_days(points, now);
         await db().transaction(async (tx) => {
+            // Never wait long on a lock or a slow statement: fail this refresh instead of hanging the request.
+            await tx.query("set local lock_timeout = '5s'");
+            await tx.query("set local statement_timeout = '20s'");
             await tx.query(
                 "insert into weather_readings (fetched_at, observed_at, snapshot, stations, outlook) values ($1, $2, $3, $4, $5)",
                 [to_timestamp(now), to_timestamp(built.snapshot.observed_at), JSON.stringify(built.snapshot), JSON.stringify(built.stations), JSON.stringify(built.outlook)],
@@ -144,7 +153,7 @@ export async function latest_reading(now: number = Date.now()): Promise<live_wea
 export async function get_live_weather(now: number = Date.now()): Promise<weather_state> {
     if (await latest_reading(now)) {
         try {
-            after(() => refresh_weather(now).then(() => undefined));
+            after(() => with_time_limit(refresh_weather(now), 30_000));
         } catch {
             await refresh_weather(now);
         }
@@ -195,4 +204,9 @@ export type weather_lookup = (timestamp: number) => daily_weather | null;
 export function lookup_from(history: readonly daily_weather[]): weather_lookup {
     const by_date = new Map(history.map((entry) => [entry.date, entry]));
     return (timestamp) => by_date.get(manila_date(timestamp)) ?? null;
+}
+
+// A background refresh gives up after `ms` so it can't keep the function running.
+function with_time_limit(task: Promise<unknown>, ms: number): Promise<void> {
+    return Promise.race([task.then(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, ms))]);
 }
