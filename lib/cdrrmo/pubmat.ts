@@ -26,7 +26,7 @@ export const pubmat_level_phrases: Record<advisory_level, string> = {
     college: "college and graduate school",
 };
 
-export const pubmat_issuer = "CDRRMO · City of Imus";
+export const pubmat_issuer = "CDRRMO · City of Dasmariñas";
 
 export type pubmat_stage = "final" | "draft";
 

@@ -27,11 +27,11 @@ describe("pubmat: which notices get one", () => {
 });
 
 describe("pubmat: content", () => {
-    it("takes the levels, coverage, date, message and issue time from the notice, issued by CDRRMO Imus", async () => {
+    it("takes the levels, coverage, date, message and issue time from the notice, issued by CDRRMO Dasmariñas", async () => {
         const item = await published();
         const content = pubmat_content(item, "post")!;
 
-        expect(content).toMatchObject({ stage: "final", title: item.title, issuer: "CDRRMO · City of Imus" });
+        expect(content).toMatchObject({ stage: "final", title: item.title, issuer: "CDRRMO · City of Dasmariñas" });
         expect(content.date).toBe(pubmat_date(item.published_at!));
         expect(content.issued).toMatch(/^Issued /);
     });
