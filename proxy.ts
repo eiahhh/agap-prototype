@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { record_activity } from "@/lib/admin/system_activity";
 import { ip_from_headers } from "@/lib/auth/client_ip";
 import type { user_role } from "@/lib/auth/demo_users";
@@ -18,11 +18,14 @@ const maintenance_path = "/maintenance";
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const session_cookie = request.cookies.get(session_cookie_name)?.value;
-    const session = await verify_session(session_cookie);
-    const user = await find_session_user(session);
-    // Keeps "last active" on the User Access page current.
-    if (user && session?.session_id) await touch_session(session.session_id);
-    const allowed_roles = await allowed_roles_for(pathname);
+    // Independent lookups run together: each one is a round trip to the database.
+    const [user, allowed_roles, session] = await verify_session(session_cookie).then(async (session) => {
+        const [user, allowed_roles] = await Promise.all([find_session_user(session), allowed_roles_for(pathname)]);
+        return [user, allowed_roles, session] as const;
+    });
+    // Keeps "last active" on the User Access page current. Runs after the response, so pages don't wait on it.
+    const session_id = session?.session_id;
+    if (user && session_id) await in_background(() => touch_session(session_id));
 
     let response: NextResponse;
     const maintenance_redirect = await maintenance_target(pathname, user?.role ?? null, Boolean(allowed_roles));
@@ -50,7 +53,7 @@ export async function proxy(request: NextRequest) {
     } else {
         response = NextResponse.next({ request: { headers: with_request_start(request.headers) } });
         // Signed-in visits to protected pages feed the IT Staff user logs.
-        if (user && allowed_roles && is_page_visit(request.method, request.headers)) await record_page_view(user.id, pathname);
+        if (user && allowed_roles && is_page_visit(request.method, request.headers)) await in_background(() => record_page_view(user.id, pathname));
     }
 
     // Clear a cookie that no longer maps to a valid user, so /login and /dashboard can't bounce between each other.
@@ -82,3 +85,13 @@ function with_request_start(headers: Headers): Headers {
 export const config = {
     matcher: ["/", "/dashboard", "/dashboard/:path*", "/login", "/register", "/forgot-password", "/maintenance"],
 };
+
+// Writes the page doesn't need run after the response is sent. Outside a request (tests) after()
+// throws, so they run straight away instead.
+async function in_background(task: () => Promise<unknown>): Promise<void> {
+    try {
+        after(() => task().then(() => undefined));
+    } catch {
+        await task();
+    }
+}
