@@ -30,7 +30,7 @@ function connect(): db_client {
     const sql = postgres(url, {
         prepare: false,
         max: 10,
-        idle_timeout: 30,
+        idle_timeout: 20,
         connect_timeout: 10,
         onnotice: () => {},
         types: {
