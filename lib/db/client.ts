@@ -29,7 +29,7 @@ function connect(): db_client {
     // Each instance keeps a few connections open between clicks, so pages don't reconnect every time.
     const sql = postgres(url, {
         prepare: false,
-        max: 3,
+        max: 10,
         idle_timeout: 30,
         connect_timeout: 10,
         onnotice: () => {},

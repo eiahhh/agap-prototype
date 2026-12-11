@@ -54,6 +54,7 @@ export function Sidebar({ items, role_label, unread }: sidebar_props) {
                             <li key={item.href}>
                                 <Link
                                     href={item.href}
+                                    prefetch={false}
                                     aria-current={active ? "page" : undefined}
                                     className={`flex items-center gap-3 whitespace-nowrap px-[13px] py-[11px] text-xs leading-[18px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agap-700/40 ${
                                         active
