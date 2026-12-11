@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Role_view } from "@/components/dashboard/role_view";
 import { require_user } from "@/lib/auth/current_user";
+
+export const metadata: Metadata = {
+    title: "AGAP | Dashboard",
+};
 
 // Landing page after sign-in: shows the dashboard for the signed-in user's role.
 // Nav and sign out live in layout.tsx.
