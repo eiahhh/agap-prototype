@@ -50,13 +50,16 @@ export async function seed_maintenance() {
     await db().query("insert into maintenance (id, is_on, message) values (1, false, $1) on conflict do nothing", [default_maintenance_message]);
 }
 
-// Fills an empty database. Sample announcements and notifications only go into a database that has none.
-export async function seed_demo_data(now = Date.now()) {
+// Fills an empty database: accounts, permissions, maintenance settings and the weather history.
+// Sample announcements and notifications are added only with { samples: true } (tests, local demos),
+// and only into a database that has none.
+export async function seed_demo_data(now = Date.now(), options: { samples?: boolean } = {}) {
     await seed_users();
     await seed_permissions();
     await seed_maintenance();
     // Fetch the weather first: the sample past suspensions follow the recorded high-risk days.
     await refresh_weather(now);
+    if (!options.samples) return;
     const [{ count: advisory_count }] = await db().query<{ count: number }>("select count(*)::int as count from advisories");
     if (advisory_count === 0) await seed_advisories(now);
     const [{ count: notification_count }] = await db().query<{ count: number }>("select count(*)::int as count from notifications");

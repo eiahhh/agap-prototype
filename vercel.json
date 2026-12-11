@@ -1,0 +1,20 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "regions": [
+        "hnd1"
+    ],
+    "schedules": {
+        "daily-backup": {
+            "schedule": "0 2 * * *",
+            "timezone": "Asia/Manila",
+            "path": "/api/backups/daily",
+            "requestMethod": "GET"
+        },
+        "weather-refresh": {
+            "schedule": "*/15 * * * *",
+            "timezone": "Asia/Manila",
+            "path": "/api/weather/refresh",
+            "requestMethod": "GET"
+        }
+    }
+}

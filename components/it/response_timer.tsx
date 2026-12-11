@@ -8,7 +8,7 @@ export async function Response_timer() {
     await connection(); // prerendering stops here: only real requests are timed
     const started_at = Number((await headers()).get(request_start_header));
     if (Number.isFinite(started_at) && started_at > 0) {
-        after(() => record_response(Date.now() - started_at));
+        after(() => record_response(Date.now() - started_at).catch(() => {}));
     }
     return null;
 }

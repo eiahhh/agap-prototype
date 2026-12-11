@@ -1,9 +1,10 @@
-// PROTOTYPE ONLY: health samples are kept in server memory and are lost on restart.
-// Replace with a real monitoring service before production. No Next.js imports, so proxy.ts and
-// instrumentation.ts can use it.
-//
-// Kept on globalThis because the proxy, instrumentation and pages can load separate copies of
-// this module; they all need to write to the same store.
+// Health data for the IT Staff dashboard and System Monitoring, kept in Postgres
+// (request_samples, server_errors and service_checks; supabase/migrations/0005_dumps_and_monitoring.sql).
+// A deployment runs several short-lived server instances, so anything kept in one instance's memory
+// would be partial and lost; the database is the one place they all share.
+// No Next.js imports, so proxy.ts and instrumentation.ts can use it.
+
+import { db, to_ms, to_timestamp } from "@/lib/db/client";
 
 export type server_error = {
     at: number;
@@ -12,74 +13,87 @@ export type server_error = {
     digest?: string;
 };
 
-type health_store = {
-    started_at: number;
-    responses: { at: number; duration_ms: number }[];
-    errors: server_error[];
-};
-
 // Set by proxy.ts on every request it lets through, read by Response_timer.
 export const request_start_header = "x-agap-request-start";
 
-// Enough for a day of page loads on a small portal; older samples drop off first.
-const max_samples = 5_000;
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
+// Samples and errors older than this are dropped.
+export const health_retention_ms = 7 * day;
 
 // Above these, the response time card asks for attention.
 export const slow_response_ms = 1_000;
 
-const global_store = globalThis as typeof globalThis & { __agap_system_health?: health_store };
-
-function store(): health_store {
-    global_store.__agap_system_health ??= { started_at: Date.now(), responses: [], errors: [] };
-    return global_store.__agap_system_health;
+export async function record_response(duration_ms: number, at = Date.now()) {
+    await db().query("insert into request_samples (at, duration_ms) values ($1, $2)", [to_timestamp(at), Math.max(0, Math.round(duration_ms))]);
+    // About one write in fifty tidies up, so the table stays small without a separate job.
+    if (Math.random() < 0.02) await prune_health(at);
 }
 
-// Called once when the server starts (instrumentation.ts).
-export function mark_server_started(at = Date.now()) {
-    store().started_at = at;
+export async function record_server_error(error: Omit<server_error, "at">, at = Date.now()) {
+    await db().query("insert into server_errors (at, path, message, digest) values ($1, $2, $3, $4)", [
+        to_timestamp(at),
+        error.path.slice(0, 500),
+        error.message.slice(0, 1000),
+        error.digest ?? null,
+    ]);
 }
 
-export function record_response(duration_ms: number, at = Date.now()) {
-    const { responses } = store();
-    responses.push({ at, duration_ms });
-    if (responses.length > max_samples) responses.splice(0, responses.length - max_samples);
-}
-
-export function record_server_error(error: Omit<server_error, "at">, at = Date.now()) {
-    const { errors } = store();
-    errors.push({ ...error, at });
-    if (errors.length > max_samples) errors.splice(0, errors.length - max_samples);
+export async function prune_health(now = Date.now()) {
+    const cutoff = to_timestamp(now - health_retention_ms);
+    await db().query("delete from request_samples where at < $1", [cutoff]);
+    await db().query("delete from server_errors where at < $1", [cutoff]);
+    await db().query("delete from service_checks where at < $1", [to_timestamp(now - 30 * day)]);
 }
 
 export type health_status = "ok" | "attention";
 
 export type system_health = {
     now: number;
-    uptime: { started_at: number; uptime_ms: number };
+    // Since the last time the web server or database was down, from the saved checks.
+    // started_at is null before any check has been saved.
+    uptime: { started_at: number | null; uptime_ms: number };
     errors: { last_24h: number; last_hour: number; latest?: server_error; status: health_status };
     response_time: { average_ms: number | null; p95_ms: number | null; samples: number; status: health_status };
 };
 
+async function up_since(now: number): Promise<number | null> {
+    const [row] = await db().query<{ since: unknown }>(
+        `select min(at) as since from service_checks
+         where service in ('web', 'database') and at <= $1
+           and at > coalesce((select max(at) from service_checks where service in ('web', 'database') and status = 'down' and at <= $1), '-infinity')`,
+        [to_timestamp(now)],
+    );
+    return row?.since ? to_ms(row.since) : null;
+}
+
 // Everything the health cards show, read at one moment.
-export function get_system_health(now = Date.now()): system_health {
-    const { started_at, responses, errors } = store();
+export async function get_system_health(now = Date.now()): Promise<system_health> {
+    const since_day = to_timestamp(now - day);
+    const until = to_timestamp(now);
+    const errors = await db().query("select at, path, message, digest from server_errors where at > $1 and at <= $2 order by at, id", [since_day, until]);
+    const durations = (
+        await db().query<{ duration_ms: number }>("select duration_ms from request_samples where at > $1 and at <= $2 order by duration_ms", [
+            to_timestamp(now - hour),
+            until,
+        ])
+    ).map((row) => Number(row.duration_ms));
 
-    const recent_errors = errors.filter((error) => error.at > now - day);
+    const recent_errors: server_error[] = errors.map((row) => ({
+        at: to_ms(row.at),
+        path: String(row.path),
+        message: String(row.message),
+        ...(row.digest ? { digest: String(row.digest) } : {}),
+    }));
     const last_hour_errors = recent_errors.filter((error) => error.at > now - hour);
-
-    const durations = responses
-        .filter((sample) => sample.at > now - hour)
-        .map((sample) => sample.duration_ms)
-        .sort((a, b) => a - b);
     const average_ms = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length) : null;
     const p95_ms = durations.length ? Math.round(durations[Math.min(durations.length - 1, Math.ceil(durations.length * 0.95) - 1)]) : null;
+    const started_at = await up_since(now);
 
     return {
         now,
-        uptime: { started_at, uptime_ms: Math.max(0, now - started_at) },
+        uptime: { started_at, uptime_ms: started_at === null ? 0 : Math.max(0, now - started_at) },
         errors: {
             last_24h: recent_errors.length,
             last_hour: last_hour_errors.length,
@@ -104,15 +118,21 @@ export type hourly_bucket = {
 };
 
 // One bucket per hour for the last `hours` hours, oldest first; the last bucket is the current hour so far.
-export function get_hourly_trend(now = Date.now(), hours = 24): hourly_bucket[] {
-    const { responses, errors } = store();
+export async function get_hourly_trend(now = Date.now(), hours = 24): Promise<hourly_bucket[]> {
     const current_hour = Math.floor(now / hour) * hour;
+    const first = current_hour - (hours - 1) * hour;
+    const range = [to_timestamp(first), to_timestamp(now)];
+    const samples = (await db().query("select at, duration_ms from request_samples where at >= $1 and at <= $2", range)).map((row) => ({
+        at: to_ms(row.at),
+        duration_ms: Number(row.duration_ms),
+    }));
+    const error_times = (await db().query("select at from server_errors where at >= $1 and at <= $2", range)).map((row) => to_ms(row.at));
 
     return Array.from({ length: hours }, (_, index) => {
-        const start = current_hour - (hours - 1 - index) * hour;
-        const in_bucket = (at: number) => at >= start && at < start + hour && at <= now;
-        const durations = responses.filter((sample) => in_bucket(sample.at)).map((sample) => sample.duration_ms);
-        const error_count = errors.filter((error) => in_bucket(error.at)).length;
+        const start = first + index * hour;
+        const in_bucket = (at: number) => at >= start && at < start + hour;
+        const durations = samples.filter((sample) => in_bucket(sample.at)).map((sample) => sample.duration_ms);
+        const error_count = error_times.filter(in_bucket).length;
         return {
             start,
             requests: durations.length,
@@ -133,9 +153,4 @@ export function format_duration(ms: number): string {
     if (days > 0) return `${days}d ${hours}h`;
     if (hours > 0) return `${hours}h ${rest}m`;
     return `${rest}m`;
-}
-
-// Test helper.
-export function reset_system_health(started_at = Date.now()) {
-    global_store.__agap_system_health = { started_at, responses: [], errors: [] };
 }

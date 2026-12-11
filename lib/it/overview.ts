@@ -10,7 +10,7 @@ export type it_overview = {
 
 export async function get_it_overview(now = Date.now()): Promise<it_overview> {
     return {
-        health: get_system_health(now),
+        health: await get_system_health(now),
         security: await get_security_overview(now),
     };
 }
