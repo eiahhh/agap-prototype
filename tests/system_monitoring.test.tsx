@@ -3,31 +3,31 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { Monitoring_charts } from "@/components/it/monitoring_charts";
 import { Monitoring_stats } from "@/components/it/monitoring_stats";
 import { Service_table } from "@/components/it/service_table";
-import { list_advisories, reset_advisories, type advisory } from "@/lib/cdrrmo/advisories";
+import { list_advisories, record_failed_channels, reset_advisories } from "@/lib/cdrrmo/advisories";
 import { get_monitoring_overview, reset_service_checks } from "@/lib/it/service_checks";
 import { get_hourly_trend, record_response, record_server_error, reset_system_health } from "@/lib/it/system_health";
 
 const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
 
-function fail_latest_sms() {
-    const latest = (list_advisories() as advisory[])
+async function fail_latest_sms() {
+    const latest = (await list_advisories())
         .filter((item) => item.status === "published")
         .sort((a, b) => (b.last_sent_at ?? b.published_at ?? 0) - (a.last_sent_at ?? a.published_at ?? 0))[0];
-    latest.failed_channels = ["sms"];
+    await record_failed_channels(latest.id, ["sms"]);
 }
 
 function stat_value(label: string): string {
     return screen.getByText(label, { selector: "dt" }).nextElementSibling!.textContent!;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     reset_system_health(now - 60 * minute);
-    reset_advisories(now);
+    await reset_advisories(now);
     reset_service_checks();
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -42,7 +42,7 @@ describe("system monitoring: stats", () => {
     });
 
     it("counts warnings when services are down or degraded", async () => {
-        fail_latest_sms();
+        await fail_latest_sms();
         record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
 
         render(<Monitoring_stats overview={await get_monitoring_overview(now)} />);
@@ -67,7 +67,7 @@ describe("system monitoring: core services", () => {
     });
 
     it("shows a down SMS service and badges the card", async () => {
-        fail_latest_sms();
+        await fail_latest_sms();
 
         render(<Service_table overview={await get_monitoring_overview(now)} />);
 
@@ -79,7 +79,7 @@ describe("system monitoring: core services", () => {
 });
 
 describe("system monitoring: charts", () => {
-    it("buckets page loads and errors by hour for the last 24 hours", () => {
+    it("buckets page loads and errors by hour for the last 24 hours", async () => {
         const hour = 60 * minute;
         record_response(100, now - 30 * minute);
         record_response(300, now - 20 * minute);
@@ -96,7 +96,7 @@ describe("system monitoring: charts", () => {
         expect(trend[0].average_ms).toBeNull();
     });
 
-    it("draws response time and error rate, with slow hours and error hours flagged", () => {
+    it("draws response time and error rate, with slow hours and error hours flagged", async () => {
         record_response(100, now - 30 * minute);
         record_response(300, now - 20 * minute);
         record_server_error({ path: "/x", message: "boom" }, now - 10 * minute);
@@ -112,7 +112,7 @@ describe("system monitoring: charts", () => {
         expect(within(errors).getByRole("cell", { name: "50.0%" })).toBeTruthy();
     });
 
-    it("says when there is no data yet", () => {
+    it("says when there is no data yet", async () => {
         render(<Monitoring_charts trend={get_hourly_trend(now)} />);
 
         expect(screen.getAllByText("No data", { selector: "p" })).toHaveLength(2);

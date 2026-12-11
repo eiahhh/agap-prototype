@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Register_form } from "@/components/register/register_form";
-import { clear_account_requests, requestable_role_options } from "@/lib/auth/account_requests";
+import { requestable_role_options } from "@/lib/auth/account_requests";
 
-beforeEach(() => {
-    clear_account_requests();
+beforeEach(async () => {
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -28,8 +27,7 @@ function fill_valid_form() {
         "Requested role": "cdrrmo",
         "Employee ID": "CDRRMO-0123",
         Password: "SafePass123",
-        "Confirm password": "SafePass123",
-    });
+        "Confirm password": "SafePass123" });
     fireEvent.click(screen.getByRole("checkbox"));
 }
 
@@ -38,7 +36,7 @@ function submit() {
 }
 
 describe("register form", () => {
-    it("offers only the roles that can be requested", () => {
+    it("offers only the roles that can be requested", async () => {
         render_form();
         const options = Array.from((screen.getByLabelText("Requested role") as HTMLSelectElement).options);
 
@@ -80,7 +78,7 @@ describe("register form", () => {
         expect(screen.getByRole("checkbox")).toHaveProperty("checked", true);
     });
 
-    it("toggles both password fields with Show/Hide", () => {
+    it("toggles both password fields with Show/Hide", async () => {
         render_form();
         fireEvent.click(screen.getByRole("button", { name: "Show password" }));
 

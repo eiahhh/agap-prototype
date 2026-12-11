@@ -22,11 +22,11 @@ export async function submit_for_review_action(form_data: FormData) {
     const advisory_id = String(form_data.get("advisory_id") ?? "");
     if (!advisory_id) return;
 
-    if (submit_for_review(advisory_id, user.id)) {
-        add_notification({
+    if (await submit_for_review(advisory_id, user.id)) {
+        await add_notification({
             kind: "advisory",
             title: "Review requested",
-            body: `${user.name} submitted “${find_advisory(advisory_id)!.title}” for approval.`,
+            body: `${user.name} submitted “${(await find_advisory(advisory_id))!.title}” for approval.`,
             href: "/dashboard/reviews",
             actor_id: user.id,
         });
@@ -41,12 +41,12 @@ export async function decide_review_action(_previous_state: review_form_state, f
     const comment = String(form_data.get("comment") ?? "").trim().replace(/\s+/g, " ");
     if (comment.length > comment_max_length) return { error: "Use 500 characters or fewer." };
 
-    const result = decide_review(advisory_id, decision, user.id, comment);
+    const result = await decide_review(advisory_id, decision, user.id, comment);
     if (result !== "ok") return { error: decision_errors[result] };
 
-    const title = find_advisory(advisory_id)!.title;
+    const title = (await find_advisory(advisory_id))!.title;
     const href = "/dashboard/reviews?tab=mine";
-    add_notification(
+    await add_notification(
         decision === "approved"
             ? { kind: "advisory", title: "Notice approved", body: `${user.name} approved “${title}”. It can now be published.`, href, actor_id: user.id }
             : { kind: "advisory", title: "Changes requested", body: `${user.name} sent back “${title}”: ${comment}`, href, actor_id: user.id },

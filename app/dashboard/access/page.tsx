@@ -51,7 +51,7 @@ async function User_access({ search_params }: { search_params: Promise<Record<st
     const staff = await require_permission("system.logs");
     const requested = (await search_params).tab;
     const active: tab = tabs.some((candidate) => candidate.key === requested) ? (requested as tab) : "requests";
-    const { now, requests, sessions, accounts } = get_user_access_view((await get_session())?.session_id ?? null);
+    const { now, requests, sessions, accounts } = await get_user_access_view((await get_session())?.session_id ?? null);
     const pending = requests.filter((request) => request.status === "pending").length;
 
     return (

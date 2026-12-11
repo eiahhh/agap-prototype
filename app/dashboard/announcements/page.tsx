@@ -58,7 +58,7 @@ async function Announcements({ search_params }: { search_params: Promise<Record<
     const params = await search_params;
     const tab = parse_announcement_tab(params.tab);
     const query = parse_search_query(params.q);
-    const all = list_advisories();
+    const all = await list_advisories();
     const counts = count_by_tab(all, query);
     const items = filter_announcements(all, tab, query);
 
@@ -114,7 +114,7 @@ async function Announcements({ search_params }: { search_params: Promise<Record<
 
             <Announcement_list
                 items={items}
-                can_publish={has_permission(user.role, "announcements.publish")}
+                can_publish={await has_permission(user.role, "announcements.publish")}
                 empty_label={query ? "No announcements match your search." : `No ${announcement_tab_labels[tab].toLowerCase()} announcements.`}
             />
         </>

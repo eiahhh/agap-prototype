@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { Weather_widgets } from "@/components/cdrrmo/weather_widgets";
-import { assess_risk, get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { assess_risk } from "@/lib/cdrrmo/weather";
+import { sample_snapshot } from "./helpers/sample_weather";
 
 const calm = { rainfall_mm_per_hr: 0, wind_signal: 0, heat_index_c: 28, rainfall_warning: "none" } as const;
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("assess_risk", () => {
-    it("is low when nothing is above normal", () => {
+    it("is low when nothing is above normal", async () => {
         expect(assess_risk(calm)).toBe("low");
     });
 
@@ -47,14 +48,14 @@ describe("assess_risk", () => {
         expect(assess_risk({ ...calm, heat_index_c })).toBe(expected);
     });
 
-    it("uses the most severe hazard", () => {
+    it("uses the most severe hazard", async () => {
         expect(assess_risk({ ...calm, rainfall_mm_per_hr: 8, wind_signal: 3, heat_index_c: 42 })).toBe("critical");
     });
 });
 
 describe("Weather_widgets", () => {
-    it("shows the current conditions, warnings, forecast and barangay risks", () => {
-        const snapshot = get_weather_snapshot(Date.UTC(2026, 10, 26, 2, 0));
+    it("shows the current conditions, warnings, forecast and barangay risks", async () => {
+        const snapshot = sample_snapshot(Date.UTC(2026, 10, 26, 2, 0));
         render(<Weather_widgets snapshot={snapshot} />);
 
         expect(screen.getByRole("heading", { name: "Live weather & risk monitoring" })).toBeTruthy();
@@ -70,8 +71,8 @@ describe("Weather_widgets", () => {
         for (const item of snapshot.barangays) expect(screen.getByText(item.barangay)).toBeTruthy();
     });
 
-    it("says when there is no wind signal", () => {
-        const snapshot = { ...get_weather_snapshot(), wind_signal: 0 };
+    it("says when there is no wind signal", async () => {
+        const snapshot = { ...sample_snapshot(), wind_signal: 0 };
         render(<Weather_widgets snapshot={snapshot} />);
 
         expect(screen.getByText("No wind signal")).toBeTruthy();

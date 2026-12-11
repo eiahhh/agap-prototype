@@ -1,7 +1,8 @@
 // Historical records: every finished class suspension notice, with filters and paging.
 
 import { is_advisory_level, type advisory, type advisory_level } from "./advisories";
-import { manila_date, weather_on, type daily_weather } from "./weather_history";
+import type { weather_lookup } from "@/lib/weather/store";
+import { manila_date, type daily_weather } from "./weather_history";
 
 export const record_outcomes = ["published", "cancelled", "updated"] as const;
 export type record_outcome = (typeof record_outcomes)[number];
@@ -29,7 +30,7 @@ export type history_record = {
     date: string; // Manila date of `at`
     outcome: "published" | "cancelled";
     updates: number;
-    weather: daily_weather;
+    weather: daily_weather | null; // null when no weather was recorded that day
 };
 
 const date_pattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -72,7 +73,7 @@ export function records_href(filter: record_filter): string {
 }
 
 // Published and cancelled notices (archived ones included), newest first.
-export function all_records(items: readonly advisory[], now: number = Date.now()): history_record[] {
+export function all_records(items: readonly advisory[], weather_for: weather_lookup): history_record[] {
     return items
         .filter((item) => item.status === "published" || item.status === "cancelled")
         .map((item) => {
@@ -83,7 +84,7 @@ export function all_records(items: readonly advisory[], now: number = Date.now()
                 date: manila_date(at),
                 outcome: item.status as "published" | "cancelled",
                 updates: item.revisions?.length ?? 0,
-                weather: weather_on(Math.min(at, now), now),
+                weather: weather_for(at),
             };
         })
         .sort((first, second) => second.at - first.at);

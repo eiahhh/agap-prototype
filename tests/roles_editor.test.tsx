@@ -13,17 +13,17 @@ function role_card(name: string) {
     return within(screen.getByRole("list", { name: "Roles" })).getByRole("heading", { name }).closest("li")!;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     save_mock.mockReset();
     render(<Roles_editor initial_matrix={default_permissions} user_counts={counts} />);
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("Roles_editor", () => {
-    it("lists each role with its users and permission count", () => {
+    it("lists each role with its users and permission count", async () => {
         expect(role_card("CDRRMO Personnel").textContent).toContain("2 users");
         expect(role_card("CDRRMO Personnel").textContent).toContain("5 of 10 permissions");
         expect(role_card("Super Administrator").textContent).toContain("1 user");
@@ -31,19 +31,19 @@ describe("Roles_editor", () => {
         expect(role_card("IT Staff").textContent).toContain("4 of 10 permissions");
     });
 
-    it("shows the matrix with the saved switches", () => {
+    it("shows the matrix with the saved switches", async () => {
         expect(screen.getByRole("switch", { name: "Prepare drafts for CDRRMO Personnel" }).getAttribute("aria-checked")).toBe("true");
         expect(screen.getByRole("switch", { name: "Prepare drafts for IT Staff" }).getAttribute("aria-checked")).toBe("false");
         expect(screen.getAllByRole("switch")).toHaveLength(30);
     });
 
-    it("locks user and role management on for the Super Admin", () => {
+    it("locks user and role management on for the Super Admin", async () => {
         const locked = screen.getByRole("switch", { name: "Manage roles and permissions for Super Administrator" });
         expect(locked.getAttribute("aria-checked")).toBe("true");
         expect((locked as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it("updates the draft, and Discard puts it back", () => {
+    it("updates the draft, and Discard puts it back", async () => {
         const save = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
         expect(save.disabled).toBe(true);
 

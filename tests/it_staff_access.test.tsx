@@ -13,7 +13,6 @@ vi.mock("next/navigation", () => ({ redirect: redirect_mock, useRouter: () => ({
 import { Role_view } from "@/components/dashboard/role_view";
 import { require_user } from "@/lib/auth/current_user";
 import type { user_role } from "@/lib/auth/demo_users";
-import { reset_permissions } from "@/lib/auth/permissions";
 import { allowed_roles_for } from "@/lib/auth/route_access";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 
@@ -26,16 +25,15 @@ async function sign_in_as(user_id: string, role: user_role) {
 
 // Same steps as the dashboard page: read the session, then pick the view for its role.
 async function render_dashboard() {
-    render(<Role_view user={await require_user()} />);
+    render(await Role_view({ user: await require_user() }));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
-    reset_permissions();
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -78,7 +76,7 @@ describe("IT Staff dashboard: only IT Staff can open it", () => {
         await expect(render_dashboard()).rejects.toThrow("NEXT_REDIRECT:/login");
     });
 
-    it("lets IT Staff open the activity log the Logs link points to", () => {
-        expect(allowed_roles_for("/dashboard/activity")).toContain("it_staff");
+    it("lets IT Staff open the activity log the Logs link points to", async () => {
+        expect(await allowed_roles_for("/dashboard/activity")).toContain("it_staff");
     });
 });

@@ -32,7 +32,7 @@ export default function edit_user_page({ params }: PageProps<"/dashboard/users/[
 async function User_editor({ params }: { params: Promise<{ id: string }> }) {
     const admin = await require_permission("users.manage");
     const { id } = await params;
-    const user = find_user_by_id(id);
+    const user = await find_user_by_id(id);
 
     if (!user) {
         return (

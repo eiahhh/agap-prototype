@@ -39,7 +39,7 @@ export default function maintenance_page() {
 async function Maintenance() {
     await require_permission("system.maintenance");
     await connection();
-    const { now, maintenance, backups, health: health_key } = get_maintenance_view();
+    const { now, maintenance, backups, health: health_key } = await get_maintenance_view();
     const health = health_badge[health_key];
 
     return (

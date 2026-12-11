@@ -36,8 +36,8 @@ export function permission_for(pathname: string): permission | null | undefined 
 }
 
 // Roles allowed on this path right now, or null when the path is public.
-export function allowed_roles_for(pathname: string): readonly user_role[] | null {
+export async function allowed_roles_for(pathname: string): Promise<readonly user_role[] | null> {
     const needed = permission_for(pathname);
     if (needed === undefined) return null;
-    return needed === null ? user_roles : roles_with(needed);
+    return needed === null ? user_roles : await roles_with(needed);
 }

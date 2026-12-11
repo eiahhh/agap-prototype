@@ -15,7 +15,7 @@ export async function save_notification_preferences_action(
     const wanted = new Set(form_data.getAll("notify").map(String));
     const all = form_data.getAll("kind").map(String);
 
-    set_muted_kinds(
+    await set_muted_kinds(
         user.id,
         all.filter((kind) => !wanted.has(kind)),
     );

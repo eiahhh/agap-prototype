@@ -20,13 +20,13 @@ function load_seal(): Promise<string> {
 // The pubmat PNG for one notice: ?size=post|story, and &download=1 to save it as a file.
 // The proxy already checks the route; this checks again because route handlers can be called directly.
 export async function GET(request: NextRequest, { params }: RouteContext<"/dashboard/announcements/[id]/pubmat">) {
-    const user = find_session_user(await get_session());
+    const user = await find_session_user(await get_session());
     if (!user) return new Response("Sign in to see pubmats.", { status: 401 });
-    if (!has_permission(user.role, "announcements.draft")) {
+    if (!await has_permission(user.role, "announcements.draft")) {
         return new Response("Your role isn't allowed to see pubmats.", { status: 403 });
     }
 
-    const item = find_advisory((await params).id);
+    const item = await find_advisory((await params).id);
     if (!item) return new Response("This announcement doesn't exist.", { status: 404 });
 
     const requested = request.nextUrl.searchParams.get("size");
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/dashb
 
     const is_download = request.nextUrl.searchParams.get("download") === "1";
     if (is_download) {
-        record_activity({
+        await record_activity({
             kind: "pubmat_downloaded",
             actor: user.name,
             actor_id: user.id,

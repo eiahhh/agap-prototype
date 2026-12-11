@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
-import { list_advisories, reset_advisories, type advisory } from "@/lib/cdrrmo/advisories";
+import { list_advisories, record_failed_channels, reset_advisories, type advisory } from "@/lib/cdrrmo/advisories";
 import { record_response, record_server_error, reset_system_health } from "@/lib/it/system_health";
 import {
     format_pct,
@@ -8,15 +8,14 @@ import {
     reset_service_checks,
     run_service_checks,
     summarize_checks,
-    type service_id,
-} from "@/lib/it/service_checks";
+    type service_id } from "@/lib/it/service_checks";
 
 const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
 const hour = 60 * minute;
 
-function published(): advisory[] {
-    return (list_advisories() as advisory[])
+async function published(): Promise<advisory[]> {
+    return (await list_advisories())
         .filter((item) => item.status === "published")
         .sort((a, b) => (b.last_sent_at ?? b.published_at ?? 0) - (a.last_sent_at ?? a.published_at ?? 0));
 }
@@ -25,9 +24,9 @@ async function status_of(id: service_id) {
     return (await run_service_checks(now)).find((check) => check.id === id)!;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     reset_system_health(now - 3 * hour);
-    reset_advisories(now);
+    await reset_advisories(now);
     reset_service_checks();
 });
 
@@ -64,7 +63,7 @@ describe("service checks", () => {
     });
 
     it("marks SMS down when the latest blast failed", async () => {
-        published()[0].failed_channels = ["sms"];
+        await record_failed_channels((await published())[0].id, ["sms"]);
 
         const sms = await status_of("sms");
         expect(sms.status).toBe("down");
@@ -72,9 +71,9 @@ describe("service checks", () => {
     });
 
     it("marks SMS degraded when an older blast failed", async () => {
-        const sends = published().filter((item) => (item.last_sent_at ?? item.published_at ?? 0) > now - 24 * hour);
+        const sends = (await published()).filter((item) => (item.last_sent_at ?? item.published_at ?? 0) > now - 24 * hour);
         expect(sends.length).toBeGreaterThan(1);
-        sends[1].failed_channels = ["sms"];
+        await record_failed_channels(sends[1].id, ["sms"]);
 
         const sms = await status_of("sms");
         expect(sms.status).toBe("degraded");
@@ -82,7 +81,7 @@ describe("service checks", () => {
     });
 
     it("ignores other channels failing", async () => {
-        published()[0].failed_channels = ["facebook"];
+        await record_failed_channels((await published())[0].id, ["facebook"]);
 
         expect((await status_of("sms")).status).toBe("operational");
     });
@@ -90,7 +89,7 @@ describe("service checks", () => {
 
 describe("monitoring overview", () => {
     it("counts healthy services and warnings", async () => {
-        published()[0].failed_channels = ["sms"];
+        await record_failed_channels((await published())[0].id, ["sms"]);
         record_server_error({ path: "/dashboard", message: "boom" }, now - minute);
 
         const overview = await get_monitoring_overview(now);
@@ -105,7 +104,7 @@ describe("monitoring overview", () => {
         await run_service_checks(now - 3 * minute);
         await run_service_checks(now - 2 * minute);
         await run_service_checks(now - minute);
-        published()[0].failed_channels = ["sms"];
+        await record_failed_channels((await published())[0].id, ["sms"]);
         const checks = await run_service_checks(now);
 
         const overview = summarize_checks(checks, now);

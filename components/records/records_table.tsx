@@ -63,15 +63,21 @@ export function Records_table({ records, link_notices = true }: { records: histo
                                 )}
                             </td>
                             <td className="px-1 py-3">
-                                <span
-                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${risk_badge_class[record.weather.risk]}`}
-                                >
-                                    {risk_labels[record.weather.risk]}
-                                </span>
-                                <span className="mt-1 block text-[10px] text-agap-muted">
-                                    Peak {record.weather.peak_rainfall_mm_per_hr} mm/hr ·{" "}
-                                    {rainfall_warning_labels[record.weather.rainfall_warning]}
-                                </span>
+                                {record.weather ? (
+                                    <>
+                                        <span
+                                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${risk_badge_class[record.weather.risk]}`}
+                                        >
+                                            {risk_labels[record.weather.risk]}
+                                        </span>
+                                        <span className="mt-1 block text-[10px] text-agap-muted">
+                                            Peak {record.weather.peak_rainfall_mm_per_hr} mm/hr ·{" "}
+                                            {rainfall_warning_labels[record.weather.rainfall_warning]}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span className="text-[10px] text-agap-muted">No weather recorded</span>
+                                )}
                             </td>
                         </tr>
                     ))}

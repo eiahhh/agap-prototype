@@ -66,7 +66,7 @@ function Page_head({ locked_accounts = 0 }: { locked_accounts?: number }) {
 async function Security_logs({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
     await require_permission("system.logs");
     const filter = parse_security_log_filter(await search_params);
-    const { now, stats, matching } = get_security_logs_view(filter);
+    const { now, stats, matching } = await get_security_logs_view(filter);
     const { rows, page, pages } = paginate(matching, filter.page, security_logs_per_page);
 
     return (

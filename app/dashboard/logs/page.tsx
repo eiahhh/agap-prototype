@@ -41,7 +41,7 @@ export default function user_logs_page({ searchParams }: PageProps<"/dashboard/l
 async function User_logs({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
     await require_permission("system.logs");
     const filter = parse_user_log_filter(await search_params);
-    const { now, stats, people, matching } = get_user_logs_view(filter);
+    const { now, stats, people, matching } = await get_user_logs_view(filter);
     const { rows, page, pages } = paginate(matching, filter.page, user_logs_per_page);
     const query = user_logs_query({ ...filter, page: 1 });
 

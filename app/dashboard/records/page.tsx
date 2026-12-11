@@ -23,7 +23,8 @@ import {
     type record_filter,
 } from "@/lib/cdrrmo/records";
 import { chart_range, published_per_day, summarize_records } from "@/lib/cdrrmo/records_summary";
-import { get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { weather_lookup_for_records } from "@/lib/weather/store";
+import { request_time } from "@/lib/clock";
 
 export const metadata: Metadata = {
     title: "AGAP | Historical Records",
@@ -47,7 +48,7 @@ async function Records({ search_params }: { search_params: Promise<Record<string
     // The Super Admin gets the read-only archive from the Figma "SA - HISTORICAL RECORDS" frames.
     if (user.role === "super_admin") return <Admin_archive params={await search_params} />;
     // Notice pages need the drafting permission, so other viewers see titles without links.
-    const link_notices = has_permission(user.role, "announcements.draft");
+    const link_notices = await has_permission(user.role, "announcements.draft");
     const params = await search_params;
     if (params.view === "activity") {
         return (
@@ -60,9 +61,8 @@ async function Records({ search_params }: { search_params: Promise<Record<string
     }
 
     const filter = parse_record_filter(params);
-    // The weather reading time doubles as the page clock, like the dashboard.
-    const now = get_weather_snapshot().observed_at;
-    const matching = filter_records(all_records(list_advisories(), now), filter);
+    const now = request_time();
+    const matching = filter_records(all_records(await list_advisories(), await weather_lookup_for_records(now)), filter);
     const { rows, page, pages } = paginate(matching, filter.page);
     const chart = chart_range(filter.from, filter.to, now);
     const is_filtered = Boolean(filter.from || filter.to || filter.level || filter.outcome || filter.q);
@@ -237,7 +237,7 @@ function activity_href(action: string | null, page: number): string {
     return `/dashboard/records?${params}`;
 }
 
-function Activity({
+async function Activity({
     params,
     link_notices,
 }: {
@@ -245,7 +245,7 @@ function Activity({
     link_notices: boolean;
 }) {
     const action = parse_activity_action(params.action);
-    const all = activity_log(list_advisories());
+    const all = await activity_log(await list_advisories());
     const matching = action ? all.filter((entry) => entry.action === action) : all;
     const { rows, page, pages } = paginate(matching, parse_record_filter(params).page);
     const link_class =
@@ -327,9 +327,9 @@ function Records_head() {
     );
 }
 
-function Admin_archive({ params }: { params: Record<string, string | string[] | undefined> }) {
+async function Admin_archive({ params }: { params: Record<string, string | string[] | undefined> }) {
     const filter = parse_archive_filter(params);
-    const matching = filter_archive(rows_for_tab(filter.tab, list_advisories()), filter);
+    const matching = filter_archive(await rows_for_tab(filter.tab, await list_advisories()), filter);
     const { rows, page, pages } = paginate(matching, filter.page, archive_per_page);
     return (
         <Archive_view

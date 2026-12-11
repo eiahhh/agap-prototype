@@ -12,15 +12,13 @@ vi.mock("next/navigation", () => ({ redirect: redirect_mock }));
 
 import { login, logout } from "@/app/login/actions";
 import { session_cookie_name, verify_session } from "@/lib/auth/session_token";
-import { reset_lockouts } from "@/lib/auth/lockout";
 import { make_form_data } from "./helpers/mock_next";
 
 const day_ms = 24 * 60 * 60 * 1000;
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
-    reset_lockouts();
 });
 
 function expect_not_signed_in() {
@@ -34,8 +32,7 @@ describe("login: field validation", () => {
 
         expect(state.field_errors).toEqual({
             email: "Enter your email address.",
-            password: "Enter your password.",
-        });
+            password: "Enter your password." });
         expect_not_signed_in();
     });
 

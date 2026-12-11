@@ -6,11 +6,11 @@ import { group_by_day, notification_page_href, parse_notification_filter } from 
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // Thu Nov 26, 10:00 AM in Manila
 
-beforeEach(() => {
-    reset_notifications(now);
+beforeEach(async () => {
+    await reset_notifications(now);
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
@@ -36,21 +36,21 @@ describe("notification filters from the URL", () => {
 });
 
 describe("group_by_day", () => {
-    it("groups by Manila date as Today, Yesterday, then the date", () => {
-        const days = group_by_day(list_notifications("u_cdrrmo"), now);
+    it("groups by Manila date as Today, Yesterday, then the date", async () => {
+        const days = group_by_day(await list_notifications("u_cdrrmo"), now);
 
         expect(days.map((day) => day.label)).toEqual(["Today", "Yesterday", "Tuesday, Nov 24", "Sunday, Nov 22"]);
-        expect(days.flatMap((day) => day.items)).toHaveLength(list_notifications("u_cdrrmo").length);
+        expect(days.flatMap((day) => day.items)).toHaveLength((await list_notifications("u_cdrrmo")).length);
     });
 
-    it("returns nothing for an empty list", () => {
+    it("returns nothing for an empty list", async () => {
         expect(group_by_day([], now)).toEqual([]);
     });
 });
 
 describe("Notification_list", () => {
-    it("shows unread markers, links and read toggles", () => {
-        render(<Notification_list days={group_by_day(list_notifications("u_cdrrmo"), now)} empty_label="None" />);
+    it("shows unread markers, links and read toggles", async () => {
+        render(<Notification_list days={group_by_day(await list_notifications("u_cdrrmo"), now)} empty_label="None" />);
 
         const today = screen.getByRole("region", { name: "Today" });
         const rows = within(today).getAllByRole("listitem");
@@ -67,16 +67,16 @@ describe("Notification_list", () => {
         expect(within(read_row).queryByRole("link")).toBeNull();
     });
 
-    it("shows Clear on inbox rows and Restore on cleared ones", () => {
-        const [first] = list_notifications("u_cdrrmo");
-        dismiss_notification(first.id, "u_cdrrmo", now);
-        render(<Notification_list days={group_by_day(list_notifications("u_cdrrmo", { dismissed: true }), now)} empty_label="None" />);
+    it("shows Clear on inbox rows and Restore on cleared ones", async () => {
+        const [first] = await list_notifications("u_cdrrmo");
+        await dismiss_notification(first.id, "u_cdrrmo", now);
+        render(<Notification_list days={group_by_day(await list_notifications("u_cdrrmo", { dismissed: true }), now)} empty_label="None" />);
 
         expect(screen.getByRole("button", { name: `Restore “${first.title}”` })).toBeTruthy();
         expect(screen.queryByRole("button", { name: /^Mark/ })).toBeNull();
     });
 
-    it("shows the empty message", () => {
+    it("shows the empty message", async () => {
         render(<Notification_list days={[]} empty_label="You're all caught up." />);
 
         expect(screen.getByText("You're all caught up.")).toBeTruthy();

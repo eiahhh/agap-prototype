@@ -41,11 +41,12 @@ export function records_to_csv(records: history_record[]): string {
         record.outcome === "published" ? "Published" : "Cancelled",
         record.updates,
         record.advisory.archived_at === undefined ? "No" : "Yes",
-        risk_labels[record.weather.risk],
-        record.weather.peak_rainfall_mm_per_hr,
-        rainfall_warning_labels[record.weather.rainfall_warning],
+        // Blank when no weather was recorded that day.
+        record.weather ? risk_labels[record.weather.risk] : "",
+        record.weather ? record.weather.peak_rainfall_mm_per_hr : "",
+        record.weather ? rainfall_warning_labels[record.weather.rainfall_warning] : "",
         record.advisory.message,
     ]);
-    // CRLF line endings and a byte order mark so Excel opens it as UTF-8 (ñ in Dasmariñas, curly quotes).
+    // CRLF line endings and a byte order mark so Excel opens it as UTF-8 (ñ, curly quotes).
     return "﻿" + [header, ...rows].map((row) => row.map(csv_cell).join(",")).join("\r\n") + "\r\n";
 }

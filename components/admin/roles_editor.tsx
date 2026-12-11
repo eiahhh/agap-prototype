@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { save_permissions_action } from "@/app/dashboard/roles/actions";
-import { role_labels, user_roles, type user_role } from "@/lib/auth/demo_users";
+import { role_labels, user_roles, type user_role } from "@/lib/auth/roles";
 import {
     all_permissions,
     is_locked,
     permission_groups,
     type permission,
     type permission_matrix,
-} from "@/lib/auth/permissions";
+} from "@/lib/auth/permission_catalog";
 import {
     admin_card_class,
     admin_outline_button_class,

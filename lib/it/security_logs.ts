@@ -4,7 +4,7 @@
 
 import { list_all_activity, type system_activity_entry, type system_activity_kind } from "@/lib/admin/system_activity";
 import { unknown_ip } from "@/lib/auth/client_ip";
-import { find_user_by_email, find_user_by_id } from "@/lib/auth/demo_users";
+import { list_users, type demo_user } from "@/lib/auth/demo_users";
 import { count_locked_accounts, lockout_attempts, lockout_window_ms } from "@/lib/auth/lockout";
 import { manila_date } from "@/lib/cdrrmo/weather_history";
 import { security_severities, type security_log_filter, type security_severity } from "./security_log_filter";
@@ -50,8 +50,8 @@ export function mask_ip(raw: string): string {
     return "Unknown";
 }
 
-function account_of(entry: system_activity_entry): string {
-    const account = entry.actor_id ? find_user_by_id(entry.actor_id) : find_user_by_email(entry.actor);
+function account_of(entry: system_activity_entry, by_id: ReadonlyMap<string, demo_user>, by_email: ReadonlyMap<string, demo_user>): string {
+    const account = entry.actor_id ? by_id.get(entry.actor_id) : by_email.get(entry.actor.trim().toLowerCase());
     return account?.email ?? entry.actor.toLowerCase();
 }
 
@@ -75,12 +75,15 @@ function flag_repeats(entries: (security_log_entry & { raw_ip: string })[]) {
 }
 
 // Every security event, newest first.
-export function list_security_logs(): security_log_entry[] {
-    const entries = list_all_activity().flatMap((entry) => {
+export async function list_security_logs(): Promise<security_log_entry[]> {
+    const [activity, users] = await Promise.all([list_all_activity(), list_users()]);
+    const by_id = new Map(users.map((user) => [user.id, user]));
+    const by_email = new Map(users.map((user) => [user.email, user]));
+    const entries = activity.flatMap((entry) => {
         const shape = events[entry.kind];
         if (!shape) return [];
         const raw_ip = entry.ip ?? unknown_ip;
-        return [{ id: entry.id, at: entry.at, kind: entry.kind, ...shape, account: account_of(entry), ip: mask_ip(raw_ip), raw_ip, repeated_by: { account: false, ip: false } }];
+        return [{ id: entry.id, at: entry.at, kind: entry.kind, ...shape, account: account_of(entry, by_id, by_email), ip: mask_ip(raw_ip), raw_ip, repeated_by: { account: false, ip: false } }];
     });
     flag_repeats(entries);
     return entries
@@ -137,7 +140,7 @@ export type security_log_stats = {
 };
 
 // The four cards from the Figma frame, for the last 24 hours. Locked accounts counts locks in force now.
-export function security_log_stats(entries: security_log_entry[], now = Date.now()): security_log_stats {
+export async function security_log_stats(entries: security_log_entry[], now = Date.now()): Promise<security_log_stats> {
     const recent = entries.filter((entry) => entry.at > now - 24 * 3_600_000 && entry.at <= now);
     const failures = recent.filter((entry) => failed_kinds.includes(entry.kind));
     const per_account = Map.groupBy(failures, (entry) => entry.account);
@@ -145,7 +148,7 @@ export function security_log_stats(entries: security_log_entry[], now = Date.now
         failed_sign_ins: failures.length,
         most_from_one_account: Math.max(0, ...[...per_account.values()].map((group) => group.length)),
         blocked_attempts: recent.filter((entry) => entry.result === "Blocked" || entry.result === "Account locked").length,
-        locked_accounts: count_locked_accounts(now),
+        locked_accounts: await count_locked_accounts(now),
         successful_sign_ins: recent.filter((entry) => entry.kind === "signed_in").length,
     };
 }
@@ -153,7 +156,7 @@ export function security_log_stats(entries: security_log_entry[], now = Date.now
 export type security_logs_view = { now: number; stats: security_log_stats; matching: security_log_entry[] };
 
 // Everything the page shows, read at one moment.
-export function get_security_logs_view(filter: security_log_filter, now = Date.now()): security_logs_view {
-    const entries = list_security_logs();
-    return { now, stats: security_log_stats(entries, now), matching: filter_security_logs(entries, filter) };
+export async function get_security_logs_view(filter: security_log_filter, now = Date.now()): Promise<security_logs_view> {
+    const entries = await list_security_logs();
+    return { now, stats: await security_log_stats(entries, now), matching: filter_security_logs(entries, filter) };
 }

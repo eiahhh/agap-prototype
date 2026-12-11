@@ -3,19 +3,27 @@ import { has_permission } from "@/lib/auth/permissions";
 import { Inbox_notifications } from "@/components/cdrrmo/inbox_notifications";
 import { Pending_advisories } from "@/components/cdrrmo/pending_advisories";
 import { Recent_announcements } from "@/components/cdrrmo/recent_announcements";
-import { Weather_widgets } from "@/components/cdrrmo/weather_widgets";
+import { Weather_unavailable, Weather_widgets } from "@/components/cdrrmo/weather_widgets";
 import type { demo_user } from "@/lib/auth/demo_users";
 import { list_advisories, list_pending_advisories } from "@/lib/cdrrmo/advisories";
 import { track_recent_announcements } from "@/lib/cdrrmo/announcement_tracker";
 import { count_inbox_unread, list_inbox_notifications } from "@/lib/cdrrmo/notification_preferences";
 import { review_queue } from "@/lib/cdrrmo/review_queue";
-import { get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { get_live_weather } from "@/lib/weather/store";
 import { View_shell } from "./view_shell";
+import { request_time } from "@/lib/clock";
 
-export function Cdrrmo_view({ user }: { user: demo_user }) {
-    const snapshot = get_weather_snapshot();
+export async function Cdrrmo_view({ user }: { user: demo_user }) {
     // One clock for the whole render, so every widget agrees on what "now" is.
-    const now = snapshot.observed_at;
+    const now = request_time();
+    const [{ live, status }, advisories, pending, can_publish, inbox, unread_count] = await Promise.all([
+        get_live_weather(now),
+        list_advisories(),
+        list_pending_advisories(),
+        has_permission(user.role, "announcements.publish"),
+        list_inbox_notifications(user.id, 6),
+        count_inbox_unread(user.id),
+    ]);
 
     return (
         <View_shell
@@ -24,21 +32,25 @@ export function Cdrrmo_view({ user }: { user: demo_user }) {
             description="Monitor weather, manage class suspension advisories, and follow up on notifications."
         >
             <Auto_refresh />
-            <Weather_widgets snapshot={snapshot} details_href="/dashboard/weather" />
+            {live ? (
+                <Weather_widgets snapshot={live.snapshot} stale={live.stale} details_href="/dashboard/weather" />
+            ) : (
+                <Weather_unavailable last_error={status.last_error} />
+            )}
 
             <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-3">
                 <div className="min-w-0 lg:col-span-2">
                     <Pending_advisories
-                        advisories={list_pending_advisories()}
-                        to_review_count={review_queue(list_advisories(), "to_review", user.id).length}
-                        can_publish={has_permission(user.role, "announcements.publish")}
+                        advisories={pending}
+                        to_review_count={review_queue(advisories, "to_review", user.id).length}
+                        can_publish={can_publish}
                     />
-                    <Recent_announcements announcements={track_recent_announcements(list_advisories(), now)} />
+                    <Recent_announcements announcements={track_recent_announcements(advisories, now)} />
                 </div>
                 <aside className="min-w-0">
                     <Inbox_notifications
-                        notifications={list_inbox_notifications(user.id, 6)}
-                        unread_count={count_inbox_unread(user.id)}
+                        notifications={inbox}
+                        unread_count={unread_count}
                         now={now}
                     />
                 </aside>

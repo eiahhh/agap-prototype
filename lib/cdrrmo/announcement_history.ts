@@ -1,6 +1,6 @@
 // The timeline shown on an announcement's page.
 
-import { find_user_by_id } from "@/lib/auth/demo_users";
+import { find_users_by_ids } from "@/lib/auth/demo_users";
 import type { advisory } from "./advisories";
 
 const review_labels = {
@@ -13,8 +13,10 @@ const review_labels = {
 export type history_entry = { at: number; label: string; by?: string; detail?: string };
 
 // Newest first.
-export function announcement_history(item: advisory): history_entry[] {
-    const name = (user_id?: string) => (user_id ? (find_user_by_id(user_id)?.name ?? "Unknown user") : undefined);
+export async function announcement_history(item: advisory): Promise<history_entry[]> {
+    const ids = [...(item.review_log ?? []).map((event) => event.by), ...(item.revisions ?? []).map((revision) => revision.by), item.updated_by, item.archived_by];
+    const users = await find_users_by_ids(ids.filter((id): id is string => Boolean(id)));
+    const name = (user_id?: string) => (user_id ? (users.get(user_id)?.name ?? "Unknown user") : undefined);
     const entries: history_entry[] = [{ at: item.created_at, label: "Drafted" }];
     if (item.published_at !== undefined) entries.push({ at: item.published_at, label: "Published" });
     for (const event of item.review_log ?? []) {

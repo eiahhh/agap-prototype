@@ -15,18 +15,17 @@ vi.mock("next/cache", () => ({ refresh: refresh_mock }));
 import { NextRequest } from "next/server";
 import { GET as download_records } from "@/app/dashboard/records/export/route";
 import { save_permissions_action } from "@/app/dashboard/roles/actions";
-import { list_recent_activity, clear_system_activity } from "@/lib/admin/system_activity";
+import { list_recent_activity } from "@/lib/admin/system_activity";
 import { require_permission } from "@/lib/auth/current_user";
 import type { user_role } from "@/lib/auth/demo_users";
-import { default_permissions, get_permissions, has_permission, reset_permissions } from "@/lib/auth/permissions";
+import { default_permissions, get_permissions, has_permission } from "@/lib/auth/permissions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { proxy } from "@/proxy";
 
 const accounts = {
     cdrrmo: "u_cdrrmo",
     super_admin: "u_admin",
-    it_staff: "u_it",
-} as const;
+    it_staff: "u_it" } as const;
 
 async function sign_in_as(role: user_role) {
     const token = await sign_session({ user_id: accounts[role], role, expires_at: Date.now() + 60_000 });
@@ -46,12 +45,10 @@ function save(matrix: Record<string, readonly string[]>) {
     return save_permissions_action(JSON.stringify(matrix));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
     refresh_mock.mockClear();
-    reset_permissions();
-    clear_system_activity();
 });
 
 describe("save_permissions_action", () => {
@@ -61,8 +58,8 @@ describe("save_permissions_action", () => {
         const result = await save({ ...default_permissions, it_staff: [...default_permissions.it_staff, "records.export"] });
 
         expect(result.saved?.it_staff).toContain("records.export");
-        expect(has_permission("it_staff", "records.export")).toBe(true);
-        expect(list_recent_activity(1)[0]).toMatchObject({ kind: "permissions_updated", actor: "System Administrator" });
+        expect(await has_permission("it_staff", "records.export")).toBe(true);
+        expect((await list_recent_activity(1))[0]).toMatchObject({ kind: "permissions_updated", actor: "System Administrator" });
         expect(refresh_mock).toHaveBeenCalled();
     });
 
@@ -83,14 +80,14 @@ describe("save_permissions_action", () => {
         await sign_in_as("super_admin");
 
         expect(await save_permissions_action(body)).toEqual({ error: "The changes couldn't be read. Reload the page and try again." });
-        expect(get_permissions()).toEqual(default_permissions);
+        expect(await get_permissions()).toEqual(default_permissions);
     });
 
     it.each(["cdrrmo", "it_staff"] as const)("sends %s to /unauthorized without saving", async (role) => {
         await sign_in_as(role);
 
         await expect(save({ ...default_permissions, [role]: ["roles.manage"] })).rejects.toThrow("NEXT_REDIRECT:/unauthorized");
-        expect(get_permissions()).toEqual(default_permissions);
+        expect(await get_permissions()).toEqual(default_permissions);
     });
 
     it("lets another role save once it is given the roles permission", async () => {
@@ -136,8 +133,7 @@ describe("a saved permission change blocks or allows access", () => {
         await save({
             cdrrmo: default_permissions.cdrrmo.filter((key) => key !== "weather.view"),
             super_admin: default_permissions.super_admin.filter((key) => key !== "weather.view"),
-            it_staff: default_permissions.it_staff.filter((key) => key !== "weather.view"),
-        });
+            it_staff: default_permissions.it_staff.filter((key) => key !== "weather.view") });
 
         for (const role of ["cdrrmo", "super_admin", "it_staff"] as const) {
             expect(await visit("/dashboard/weather", role)).toBe("/unauthorized");

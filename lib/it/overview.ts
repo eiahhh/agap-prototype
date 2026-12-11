@@ -8,9 +8,9 @@ export type it_overview = {
     security: security_overview;
 };
 
-export function get_it_overview(now = Date.now()): it_overview {
+export async function get_it_overview(now = Date.now()): Promise<it_overview> {
     return {
         health: get_system_health(now),
-        security: get_security_overview(now),
+        security: await get_security_overview(now),
     };
 }

@@ -10,7 +10,7 @@ export const role_views: Record<user_role, (props: { user: demo_user }) => React
     it_staff: It_staff_view,
 };
 
-export function Role_view({ user }: { user: demo_user }) {
-    const View = role_views[user.role];
-    return <View user={user} />;
+// Each view reads the database, so it is awaited here rather than rendered as a nested component.
+export async function Role_view({ user }: { user: demo_user }) {
+    return role_views[user.role]({ user });
 }

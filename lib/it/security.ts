@@ -1,7 +1,7 @@
 // Security signals for IT Staff, read from the system activity log.
 
 import { list_all_activity, type system_activity_entry, type system_activity_kind } from "@/lib/admin/system_activity";
-import { find_user_by_email } from "@/lib/auth/demo_users";
+import { list_users } from "@/lib/auth/demo_users";
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -40,19 +40,21 @@ const watched_changes: Partial<Record<system_activity_kind, string>> = {
     password_reset: "Password reset by an administrator",
 };
 
-export function get_security_overview(now = Date.now(), limit = 6): security_overview {
-    const recent = list_all_activity().filter((entry) => entry.at > now - day && entry.at <= now);
+export async function get_security_overview(now = Date.now(), limit = 6): Promise<security_overview> {
+    const recent = (await list_all_activity()).filter((entry) => entry.at > now - day && entry.at <= now);
     // A lockout is the attempt that tripped the lock, so it counts as a failure too.
     const failures = recent.filter((entry) => entry.kind === "sign_in_failed" || entry.kind === "account_locked");
+    const emails = new Set((await list_users()).map((user) => user.email));
 
     return {
         now,
-        alerts: [...burst_alerts(failures), ...change_alerts(recent)].sort((a, b) => b.at - a.at).slice(0, limit),
-        failed_sign_ins: { total: failures.length, by_email: group_failures(failures).slice(0, limit) },
+        alerts: [...burst_alerts(failures, emails), ...change_alerts(recent)].sort((a, b) => b.at - a.at).slice(0, limit),
+        failed_sign_ins: { total: failures.length, by_email: group_failures(failures, emails).slice(0, limit) },
     };
 }
 
-function group_failures(failures: system_activity_entry[]): failed_sign_in_group[] {
+// `emails` are the addresses that have an account.
+function group_failures(failures: system_activity_entry[], emails: ReadonlySet<string>): failed_sign_in_group[] {
     const groups = new Map<string, failed_sign_in_group>();
     for (const entry of failures) {
         const email = entry.actor.toLowerCase();
@@ -68,7 +70,7 @@ function group_failures(failures: system_activity_entry[]): failed_sign_in_group
                 email,
                 attempts: 1,
                 last_attempt_at: entry.at,
-                has_account: find_user_by_email(email) !== null,
+                has_account: emails.has(email),
                 activity_id: entry.id,
             });
         }
@@ -77,7 +79,7 @@ function group_failures(failures: system_activity_entry[]): failed_sign_in_group
 }
 
 // One alert per email whose failures reach burst_attempts inside burst_window_ms, at the attempt that tipped it over.
-function burst_alerts(failures: system_activity_entry[]): security_alert[] {
+function burst_alerts(failures: system_activity_entry[], emails: ReadonlySet<string>): security_alert[] {
     const by_email = Map.groupBy(failures, (entry) => entry.actor.toLowerCase());
     const alerts: security_alert[] = [];
 
@@ -89,7 +91,7 @@ function burst_alerts(failures: system_activity_entry[]): security_alert[] {
 
             const in_burst = sorted.filter((entry) => entry.at >= window_start.at && entry.at <= window_start.at + burst_window_ms);
             const latest = in_burst.at(-1)!;
-            const has_account = find_user_by_email(email) !== null;
+            const has_account = emails.has(email);
             alerts.push({
                 id: `burst-${email}`,
                 at: latest.at,

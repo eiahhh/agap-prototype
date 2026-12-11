@@ -3,21 +3,22 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Records_summary } from "@/components/records/records_summary";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
 import { all_records } from "@/lib/cdrrmo/records";
+import { weather_lookup_for_records } from "@/lib/weather/store";
 import { chart_range, published_per_day, summarize_records } from "@/lib/cdrrmo/records_summary";
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // Thu Nov 26, 10:00 AM in Manila
 
-beforeEach(() => {
-    reset_advisories(now);
+beforeEach(async () => {
+    await reset_advisories(now);
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("summarize_records", () => {
-    it("counts outcomes, high-risk days and levels", () => {
-        const records = all_records(list_advisories(), now);
+    it("counts outcomes, high-risk days and levels", async () => {
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const summary = summarize_records(records);
 
         expect(summary.published + summary.cancelled).toBe(records.length);
@@ -27,14 +28,14 @@ describe("summarize_records", () => {
         expect(summary.updated).toBe(0);
     });
 
-    it("is all zero for no records", () => {
+    it("is all zero for no records", async () => {
         expect(summarize_records([])).toMatchObject({ published: 0, cancelled: 0, updated: 0, on_high_risk_days: 0 });
     });
 });
 
 describe("published_per_day", () => {
-    it("has an entry for every day, including quiet ones", () => {
-        const records = all_records(list_advisories(), now);
+    it("has an entry for every day, including quiet ones", async () => {
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const days = published_per_day(records, "2026-11-20", "2026-11-26");
 
         expect(days.map((day) => day.date)).toEqual([
@@ -51,19 +52,19 @@ describe("published_per_day", () => {
 });
 
 describe("chart_range", () => {
-    it("defaults to the 30 days ending today", () => {
+    it("defaults to the 30 days ending today", async () => {
         expect(chart_range(null, null, now)).toEqual({ from: "2026-10-28", to: "2026-11-26" });
     });
 
-    it("uses the filter dates, and swaps them if they're backwards", () => {
+    it("uses the filter dates, and swaps them if they're backwards", async () => {
         expect(chart_range("2026-11-01", null, now)).toEqual({ from: "2026-11-01", to: "2026-11-26" });
         expect(chart_range("2026-11-20", "2026-11-10", now)).toEqual({ from: "2026-11-10", to: "2026-11-20" });
     });
 });
 
 describe("Records_summary", () => {
-    it("shows the totals, a bar per day and each level", () => {
-        const records = all_records(list_advisories(), now);
+    it("shows the totals, a bar per day and each level", async () => {
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const summary = summarize_records(records);
         render(<Records_summary summary={summary} per_day={published_per_day(records, "2026-11-20", "2026-11-26")} />);
 

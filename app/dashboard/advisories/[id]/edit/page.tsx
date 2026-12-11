@@ -45,7 +45,7 @@ async function Advisory_editor({
     await require_permission("announcements.draft");
     const { id } = await params;
     const return_to = safe_return_path((await search_params).return_to);
-    const item = find_advisory(id);
+    const item = await find_advisory(id);
 
     const is_revision = item?.status === "published" && !is_archived(item);
     if (!item || (!is_pending(item) && !is_revision)) {

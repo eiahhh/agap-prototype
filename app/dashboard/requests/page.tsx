@@ -44,7 +44,7 @@ export default function account_requests_page() {
 // Reads the session, so it streams in behind the Suspense boundary.
 async function Pending_requests() {
     await require_permission("users.manage");
-    const requests = list_pending_account_requests();
+    const requests = await list_pending_account_requests();
 
     if (requests.length === 0) {
         return (

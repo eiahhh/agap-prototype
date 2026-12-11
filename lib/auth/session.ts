@@ -16,7 +16,7 @@ export async function create_session(
 ): Promise<number> {
     const lifetime_ms = is_remembered ? remembered_session_ms : browser_session_ms;
     const expires_at = Date.now() + lifetime_ms;
-    const session_id = open_session({ user_id, ...device, expires_at });
+    const session_id = await open_session({ user_id, ...device, expires_at });
     const token = await sign_session({ user_id, role, expires_at, session_id });
 
     (await cookies()).set(session_cookie_name, token, {
@@ -36,6 +36,6 @@ export async function get_session(): Promise<session_payload | null> {
 
 export async function delete_session() {
     const session = await get_session();
-    if (session?.session_id) close_session(session.session_id);
+    if (session?.session_id) await close_session(session.session_id);
     (await cookies()).delete(session_cookie_name);
 }

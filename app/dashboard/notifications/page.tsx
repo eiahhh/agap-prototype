@@ -8,7 +8,7 @@ import { require_permission } from "@/lib/auth/current_user";
 import { count_unread_notifications, list_notifications, notification_kind_labels, notification_kinds } from "@/lib/cdrrmo/notifications";
 import { muted_kinds } from "@/lib/cdrrmo/notification_preferences";
 import { group_by_day, notification_page_href, parse_notification_filter } from "@/lib/cdrrmo/notification_page";
-import { get_weather_snapshot } from "@/lib/cdrrmo/weather";
+import { request_time } from "@/lib/clock";
 
 export const metadata: Metadata = {
     title: "AGAP | Notifications",
@@ -48,16 +48,15 @@ export default function notifications_page({ searchParams }: PageProps<"/dashboa
 async function Notifications({ search_params }: { search_params: Promise<Record<string, string | string[] | undefined>> }) {
     const user = await require_permission("announcements.draft");
     const filter = parse_notification_filter(await search_params);
-    const unread_count = count_unread_notifications(user.id);
-    const muted = muted_kinds(user.id);
-    const items = list_notifications(user.id, {
+    const unread_count = await count_unread_notifications(user.id);
+    const muted = await muted_kinds(user.id);
+    const items = await list_notifications(user.id, {
         kind: filter.kind ?? undefined,
         unread_only: filter.unread_only,
         dismissed: filter.cleared,
     });
-    const has_read = !filter.cleared && list_notifications(user.id).some((item) => item.is_read);
-    // The weather reading time doubles as the page clock, like the dashboard.
-    const now = get_weather_snapshot().observed_at;
+    const has_read = !filter.cleared && (await list_notifications(user.id)).some((item) => item.is_read);
+    const now = request_time();
 
     return (
         <>

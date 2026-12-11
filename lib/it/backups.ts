@@ -1,16 +1,16 @@
-// PROTOTYPE ONLY: backups are copies kept in server memory, so they clear on restart along with
-// the data they copy. A real deployment would write database dumps to separate storage.
-//
-// A backup holds the portal's data: user accounts, role permissions and announcements. Sessions,
-// logs and maintenance state are left out, so restoring never rewinds the audit trail.
+// Backups, stored in the backups table: a copy of the portal's data (user accounts with their
+// password hashes, role permissions and announcements) as JSON. Sessions, logs and maintenance
+// state are left out, so restoring never rewinds the audit trail.
+// (Card 3 moves these to real database dumps in separate storage.)
 
-import { list_users, replace_users, type demo_user } from "@/lib/auth/demo_users";
+import { list_stored_users, replace_users, type stored_user } from "@/lib/auth/demo_users";
 import { get_permissions, save_permissions, type permission_matrix } from "@/lib/auth/permissions";
 import { list_advisories, replace_advisories, type advisory } from "@/lib/cdrrmo/advisories";
+import { db, to_ms, to_timestamp, type db_row } from "@/lib/db/client";
 
 export const backup_retention = 10; // newest backups kept; older ones are dropped
 
-type backup_data = { users: demo_user[]; permissions: permission_matrix; advisories: advisory[] };
+type backup_data = { users: stored_user[]; permissions: permission_matrix; advisories: advisory[] };
 
 export type backup = {
     id: string; // "b_1"
@@ -22,78 +22,73 @@ export type backup = {
     restored_at: number | null; // the last time it was restored
 };
 
-type backup_store = { backups: (backup & { data: backup_data })[]; next_id: number };
+const columns = "id, created_at, created_by, users, announcements, size_bytes, restored_at";
 
-// On globalThis like the other shared stores (see shared_stores.test.ts).
-const global_store = globalThis as typeof globalThis & { __agap_backups?: backup_store };
-
-function store(): backup_store {
-    global_store.__agap_backups ??= { backups: [], next_id: 1 };
-    return global_store.__agap_backups;
+function from_row(row: db_row): backup {
+    return {
+        id: String(row.id),
+        created_at: to_ms(row.created_at),
+        created_by: String(row.created_by),
+        users: Number(row.users),
+        announcements: Number(row.announcements),
+        size_bytes: Number(row.size_bytes),
+        restored_at: row.restored_at === null ? null : to_ms(row.restored_at),
+    };
 }
 
-function summary(entry: backup & { data: backup_data }): backup {
-    const { id, created_at, created_by, users, announcements, size_bytes, restored_at } = entry;
-    return { id, created_at, created_by, users, announcements, size_bytes, restored_at };
-}
-
-export function create_backup(created_by: string, now = Date.now()): backup {
-    const data: backup_data = {
-        users: structuredClone([...list_users()]),
-        permissions: get_permissions(),
-        advisories: structuredClone([...list_advisories()]),
-    };
-    const current = store();
-    const entry = {
-        id: `b_${current.next_id++}`,
-        created_at: now,
-        created_by,
-        users: data.users.length,
-        announcements: data.advisories.length,
-        size_bytes: new TextEncoder().encode(JSON.stringify(data)).length,
-        restored_at: null,
-        data,
-    };
-    current.backups.push(entry);
-    current.backups.splice(0, Math.max(0, current.backups.length - backup_retention));
-    return summary(entry);
+export async function create_backup(created_by: string, now = Date.now()): Promise<backup> {
+    const data: backup_data = { users: await list_stored_users(), permissions: await get_permissions(), advisories: await list_advisories() };
+    const json = JSON.stringify(data);
+    return db().transaction(async (tx) => {
+        // Numbered b_1, b_2… in the order they were taken.
+        const [{ next }] = await tx.query<{ next: number }>(
+            "select coalesce(max(substring(id from 3)::int), 0) + 1 as next from backups",
+        );
+        const [row] = await tx.query(
+            `insert into backups (id, created_at, created_by, users, announcements, size_bytes, data)
+             values ($1, $2, $3, $4, $5, $6, $7::jsonb) returning ${columns}`,
+            [`b_${next}`, to_timestamp(now), created_by, data.users.length, data.advisories.length, new TextEncoder().encode(json).length, json],
+        );
+        await tx.query("delete from backups where id not in (select id from backups order by created_at desc, substring(id from 3)::int desc limit $1)", [
+            backup_retention,
+        ]);
+        return from_row(row);
+    });
 }
 
 // Newest first.
-export function list_backups(): backup[] {
-    return [...store().backups].reverse().map(summary);
+export async function list_backups(): Promise<backup[]> {
+    return (await db().query(`select ${columns} from backups order by created_at desc, substring(id from 3)::int desc`)).map(from_row);
 }
 
-export function find_backup(id: string): backup | null {
-    const entry = store().backups.find((candidate) => candidate.id === id);
-    return entry ? summary(entry) : null;
+export async function find_backup(id: string): Promise<backup | null> {
+    const [row] = await db().query(`select ${columns} from backups where id = $1`, [id]);
+    return row ? from_row(row) : null;
 }
 
-// Puts the saved data back. Returns false when the backup no longer exists.
-export function restore_backup(id: string, now = Date.now()): boolean {
-    const entry = store().backups.find((candidate) => candidate.id === id);
-    if (!entry) return false;
-    replace_users(structuredClone(entry.data.users));
-    save_permissions(entry.data.permissions);
-    replace_advisories(entry.data.advisories);
-    entry.restored_at = now;
-    return true;
+// Puts the saved data back, all in one transaction. Returns false when the backup no longer exists.
+export async function restore_backup(id: string, now = Date.now()): Promise<boolean> {
+    return db().transaction(async (tx) => {
+        const [row] = await tx.query<{ data: unknown }>("select data from backups where id = $1 for update", [id]);
+        if (!row) return false;
+        const data = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as backup_data;
+        await replace_advisories(data.advisories, tx);
+        await replace_users(data.users, tx);
+        await save_permissions(data.permissions, tx);
+        await tx.query("update backups set restored_at = $2 where id = $1", [id, to_timestamp(now)]);
+        return true;
+    });
 }
 
 // "Healthy" when the newest backup is under a day old.
-export function backup_health(now = Date.now()): "healthy" | "overdue" | "none" {
-    const newest = store().backups.at(-1);
+export async function backup_health(now = Date.now()): Promise<"healthy" | "overdue" | "none"> {
+    const [newest] = await db().query("select created_at from backups order by created_at desc limit 1");
     if (!newest) return "none";
-    return now - newest.created_at < 24 * 60 * 60 * 1000 ? "healthy" : "overdue";
+    return now - to_ms(newest.created_at) < 24 * 60 * 60 * 1000 ? "healthy" : "overdue";
 }
 
 export function format_backup_size(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-// Test helper.
-export function reset_backups() {
-    global_store.__agap_backups = undefined;
 }

@@ -1,8 +1,8 @@
-// PROTOTYPE ONLY: password reset requests are kept in server memory and are lost on restart.
-// Replace with a real database table (shown in the IT Staff "Access requests" list) before production.
+// "Forgot password" requests, stored in the password_reset_requests table. A request waits until
+// an administrator resets the password (or the person resets it from an emailed link).
 
-import { randomUUID } from "node:crypto";
 import { record_activity } from "@/lib/admin/system_activity";
+import { db, to_ms, to_timestamp } from "@/lib/db/client";
 
 export type password_reset_request = {
     id: string;
@@ -12,39 +12,34 @@ export type password_reset_request = {
     created_at: number;
 };
 
-const password_reset_requests: password_reset_request[] = [];
-
 // Returns false when this email already has a pending request.
 // Callers should not reveal that to the visitor, so emails can't be probed.
-export function submit_password_reset_request(input: { email: string; employee_id: string }, ip?: string): boolean {
+export async function submit_password_reset_request(input: { email: string; employee_id: string }, ip?: string): Promise<boolean> {
     const email = input.email.trim().toLowerCase();
-    const is_pending = password_reset_requests.some((request) => request.email === email);
-    if (is_pending) return false;
+    const [existing] = await db().query("select 1 from password_reset_requests where email = $1", [email]);
+    if (existing) return false;
 
-    password_reset_requests.push({
-        id: randomUUID(),
+    await db().query("insert into password_reset_requests (email, employee_id, created_at) values ($1, $2, $3)", [
         email,
-        employee_id: input.employee_id.trim().toUpperCase(),
-        status: "pending",
-        created_at: Date.now(),
-    });
-    record_activity({ kind: "password_reset_requested", actor: email, ip });
+        input.employee_id.trim().toUpperCase(),
+        to_timestamp(Date.now()),
+    ]);
+    await record_activity({ kind: "password_reset_requested", actor: email, ip });
     return true;
 }
 
-export function list_password_reset_requests(): readonly password_reset_request[] {
-    return password_reset_requests;
+export async function list_password_reset_requests(): Promise<password_reset_request[]> {
+    const rows = await db().query("select id, email, employee_id, created_at from password_reset_requests order by created_at, id");
+    return rows.map((row) => ({
+        id: String(row.id),
+        email: String(row.email),
+        employee_id: String(row.employee_id),
+        status: "pending",
+        created_at: to_ms(row.created_at),
+    }));
 }
 
-// Called once an admin has reset the password, so the request no longer counts as waiting.
-export function resolve_password_reset_requests(email: string) {
-    const normalized_email = email.trim().toLowerCase();
-    for (let index = password_reset_requests.length - 1; index >= 0; index -= 1) {
-        if (password_reset_requests[index].email === normalized_email) password_reset_requests.splice(index, 1);
-    }
-}
-
-// Test helper.
-export function clear_password_reset_requests() {
-    password_reset_requests.length = 0;
+// Called once the password has been reset, so the request no longer counts as waiting.
+export async function resolve_password_reset_requests(email: string) {
+    await db().query("delete from password_reset_requests where email = $1", [email.trim().toLowerCase()]);
 }

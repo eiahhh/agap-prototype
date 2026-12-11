@@ -14,7 +14,7 @@ vi.mock("next/cache", () => ({ refresh: refresh_mock }));
 
 import { create_user_action, update_user_action } from "@/app/dashboard/users/actions";
 import { validate_edit_user_form, validate_new_user_form } from "@/lib/admin/user_form";
-import { find_user_by_email, find_user_by_id, list_users, reset_users, type user_role } from "@/lib/auth/demo_users";
+import { change_user_status, find_user_by_credentials, find_user_by_email, find_user_by_id, list_users, type user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { make_form_data } from "./helpers/mock_next";
 
@@ -26,43 +26,37 @@ async function sign_in_as(user_id: string, role: user_role) {
 const valid_new_user = {
     name: "  Ana   Reyes ",
     email: " Ana.Reyes@CDRRMO.gov.ph ",
-    role: "it_staff",
-};
+    role: "it_staff" };
 
 const it_details = { name: "IT Staff", email: "it@cdrrmo.gov.ph", role: "it_staff", employee_id: "CDRRMO-0004" };
 
-beforeEach(() => {
+beforeEach(async () => {
     cookie_jar.store.clear();
     redirect_mock.mockClear();
     refresh_mock.mockClear();
-    reset_users();
 });
 
 describe("user form validation", () => {
-    it("tidies up valid input", () => {
+    it("tidies up valid input", async () => {
         expect(validate_new_user_form(make_form_data(valid_new_user))).toEqual({
-            input: { name: "Ana Reyes", email: "ana.reyes@cdrrmo.gov.ph", role: "it_staff", employee_id: "" },
-        });
+            input: { name: "Ana Reyes", email: "ana.reyes@cdrrmo.gov.ph", role: "it_staff", employee_id: "" } });
     });
 
-    it("explains every problem at once", () => {
+    it("explains every problem at once", async () => {
         expect(validate_edit_user_form(make_form_data({ name: "A", email: "not-an-email", role: "owner", employee_id: "123" }))).toMatchObject({
             field_errors: {
                 name: "Enter the full name.",
                 email: "Enter a valid email address.",
                 role: "Select a valid role.",
-                employee_id: "Use the format CDRRMO-0000.",
-            },
-        });
+                employee_id: "Use the format CDRRMO-0000." } });
     });
 
-    it("asks for missing fields", () => {
+    it("asks for missing fields", async () => {
         expect(validate_new_user_form(make_form_data({}))).toMatchObject({
-            field_errors: { name: "Enter the full name.", email: "Enter an email address.", role: "Select a role." },
-        });
+            field_errors: { name: "Enter the full name.", email: "Enter an email address.", role: "Select a role." } });
     });
 
-    it("treats the employee ID as optional and uppercases it", () => {
+    it("treats the employee ID as optional and uppercases it", async () => {
         expect(validate_edit_user_form(make_form_data({ ...it_details, employee_id: "" }))).toEqual({ input: { ...it_details, employee_id: "" } });
         expect(validate_edit_user_form(make_form_data({ ...it_details, employee_id: "cdrrmo-0004" }))).toEqual({ input: it_details });
     });
@@ -77,8 +71,10 @@ describe("create_user_action", () => {
         const state = await create_user_action({}, make_form_data(valid_new_user));
 
         expect(state.created).toMatchObject({ name: "Ana Reyes", email: "ana.reyes@cdrrmo.gov.ph" });
-        expect(find_user_by_email("ana.reyes@cdrrmo.gov.ph")).toMatchObject({ role: "it_staff", status: "pending" });
-        expect(state.created!.temporary_password).toBe(find_user_by_email("ana.reyes@cdrrmo.gov.ph")!.password);
+        expect(await find_user_by_email("ana.reyes@cdrrmo.gov.ph")).toMatchObject({ role: "it_staff", status: "pending" });
+        // The temporary password is the one stored (as a hash) on the new account.
+        await change_user_status((await find_user_by_email("ana.reyes@cdrrmo.gov.ph"))!, "active");
+        expect(await find_user_by_credentials("ana.reyes@cdrrmo.gov.ph", state.created!.temporary_password)).not.toBeNull();
         expect(refresh_mock).toHaveBeenCalled();
     });
 
@@ -86,7 +82,7 @@ describe("create_user_action", () => {
         const state = await create_user_action({}, make_form_data({ ...valid_new_user, email: "" }));
 
         expect(state.field_errors?.email).toBe("Enter an email address.");
-        expect(list_users()).toHaveLength(4);
+        expect(await list_users()).toHaveLength(4);
     });
 
     it("refuses an email that is already in use", async () => {
@@ -94,7 +90,7 @@ describe("create_user_action", () => {
 
         expect(state.field_errors?.email).toBe("Another account already uses this email.");
         expect(state.values).toEqual({ name: "Ana Reyes", email: "it@cdrrmo.gov.ph", role: "it_staff", employee_id: "" });
-        expect(list_users()).toHaveLength(4);
+        expect(await list_users()).toHaveLength(4);
     });
 });
 
@@ -107,7 +103,7 @@ describe("update_user_action", () => {
         const state = await update_user_action("u_it", {}, make_form_data({ ...it_details, name: "IT Lead", role: "cdrrmo" }));
 
         expect(state.is_saved).toBe(true);
-        expect(find_user_by_id("u_it")).toMatchObject({ name: "IT Lead", role: "cdrrmo" });
+        expect(await find_user_by_id("u_it")).toMatchObject({ name: "IT Lead", role: "cdrrmo" });
     });
 
     it("shows a taken email next to the email field", async () => {
@@ -116,7 +112,7 @@ describe("update_user_action", () => {
     });
 
     it("shows a blocked role change next to the role field", async () => {
-        const admin = find_user_by_id("u_admin")!;
+        const admin = (await find_user_by_id("u_admin"))!;
         const state = await update_user_action(
             "u_admin",
             {},
@@ -124,7 +120,7 @@ describe("update_user_action", () => {
         );
 
         expect(state.field_errors?.role).toBe("You can't deactivate your own account or change your own role.");
-        expect(find_user_by_id("u_admin")!.role).toBe("super_admin");
+        expect((await find_user_by_id("u_admin"))!.role).toBe("super_admin");
     });
 
     it("reports an account that no longer exists", async () => {
@@ -144,8 +140,8 @@ describe("user form actions: role checks", () => {
         await expect(update_user_action("u_it", {}, make_form_data({ ...it_details, name: "Changed" }))).rejects.toThrow(
             "NEXT_REDIRECT:/unauthorized",
         );
-        expect(list_users()).toHaveLength(4);
-        expect(find_user_by_id("u_it")!.name).toBe("IT Staff");
+        expect(await list_users()).toHaveLength(4);
+        expect((await find_user_by_id("u_it"))!.name).toBe("IT Staff");
     });
 
     it("sends signed-out visitors to /login", async () => {

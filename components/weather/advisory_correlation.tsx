@@ -32,9 +32,10 @@ const check_class: Record<correlation_check, string> = {
     low_risk: "text-orange-800",
     withdrawn: "text-agap-muted",
     pending: "text-sky-800",
+    no_record: "text-agap-muted",
 };
 
-const check_icon: Record<correlation_check, string> = { matched: "✓", low_risk: "!", withdrawn: "–", pending: "…" };
+const check_icon: Record<correlation_check, string> = { matched: "✓", low_risk: "!", withdrawn: "–", pending: "…", no_record: "?" };
 
 const recommendation_copy: Record<advisory_recommendation, { heading: string; body: string; tone: string }> = {
     issue: {
@@ -63,7 +64,7 @@ export function Advisory_correlation({
     can_draft = true,
 }: {
     can_draft?: boolean;
-    risk: risk_level;
+    risk: risk_level | null; // null when there are no readings
     recommendation: advisory_recommendation;
     active_titles: string[];
     correlated: correlated_advisory[];
@@ -81,9 +82,13 @@ export function Advisory_correlation({
                 <div className="min-w-0">
                     <p className="text-[11px] text-agap-muted">
                         Current risk{" "}
-                        <span className={`ml-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${risk_badge_class[risk]}`}>
-                            {risk_labels[risk]}
-                        </span>
+                        {risk ? (
+                            <span className={`ml-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${risk_badge_class[risk]}`}>
+                                {risk_labels[risk]}
+                            </span>
+                        ) : (
+                            <span className="ml-1 font-semibold text-agap-ink">Unknown, no readings</span>
+                        )}
                     </p>
                     <p className="mt-2 text-sm font-medium text-agap-ink">{copy.heading}</p>
                     <p className="text-xs text-agap-muted">{copy.body}</p>
@@ -130,13 +135,19 @@ export function Advisory_correlation({
                                                 </span>
                                             </th>
                                             <td className="px-1 py-2.5">
-                                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${risk_badge_class[weather.risk]}`}>
-                                                    {risk_labels[weather.risk]}
-                                                </span>
-                                                <span className="mt-1 block text-[10px] text-agap-muted">
-                                                    Peak {weather.peak_rainfall_mm_per_hr} mm/hr ·{" "}
-                                                    {rainfall_warning_labels[weather.rainfall_warning]}
-                                                </span>
+                                                {weather ? (
+                                                    <>
+                                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${risk_badge_class[weather.risk]}`}>
+                                                            {risk_labels[weather.risk]}
+                                                        </span>
+                                                        <span className="mt-1 block text-[10px] text-agap-muted">
+                                                            Peak {weather.peak_rainfall_mm_per_hr} mm/hr ·{" "}
+                                                            {rainfall_warning_labels[weather.rainfall_warning]}
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-[10px] text-agap-muted">No weather recorded</span>
+                                                )}
                                             </td>
                                             <td className={`px-1 py-2.5 text-[11px] font-semibold ${check_class[check]}`}>
                                                 <span aria-hidden className="mr-1">{check_icon[check]}</span>

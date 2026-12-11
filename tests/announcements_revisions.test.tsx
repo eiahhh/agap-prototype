@@ -28,60 +28,59 @@ const content = {
     title: "Suspension of classes, updated",
     level: "all",
     coverage: "Citywide and Burol Main",
-    message: "Classes at all levels are suspended. Burol Main is now included.",
-} as const;
+    message: "Classes at all levels are suspended. Burol Main is now included." } as const;
 
 async function sign_in_as(user_id: string, role: user_role) {
     const token = await sign_session({ user_id, role, expires_at: Date.now() + 60_000 });
     cookie_jar.store.set(session_cookie_name, { value: token });
 }
 
-function first_with(status: advisory["status"]): advisory {
-    return list_advisories().find((item) => item.status === status)!;
+async function first_with(status: advisory["status"]): Promise<advisory> {
+    return (await list_advisories()).find((item) => item.status === status && item.archived_at === undefined)!;
 }
 
-beforeEach(() => {
-    reset_advisories(now);
-    reset_notifications(now);
+beforeEach(async () => {
+    await reset_advisories(now);
+    await reset_notifications(now);
     cookie_jar.store.clear();
     redirect_mock.mockClear();
 });
 
 describe("revise_advisory", () => {
-    it("updates a published notice, keeps the old wording and re-sends it", () => {
-        const item = first_with("published");
+    it("updates a published notice, keeps the old wording and re-sends it", async () => {
+        const item = await first_with("published");
         const old_title = item.title;
 
-        expect(revise_advisory(item.id, content, "Added Burol Main", "u_cdrrmo", now)).toBe(true);
+        expect(await revise_advisory(item.id, content, "Added Burol Main", "u_cdrrmo", now)).toBe(true);
 
-        expect(find_advisory(item.id)).toMatchObject({ ...content, status: "published", last_sent_at: now, updated_by: "u_cdrrmo" });
-        expect(find_advisory(item.id)!.revisions).toEqual([
+        expect(await find_advisory(item.id)).toMatchObject({ ...content, status: "published", last_sent_at: now, updated_by: "u_cdrrmo" });
+        expect((await find_advisory(item.id))!.revisions).toEqual([
             { at: now, by: "u_cdrrmo", note: "Added Burol Main", previous: expect.objectContaining({ title: old_title }) },
         ]);
     });
 
-    it("restarts delivery and clears failed channels", () => {
-        const failed = list_advisories().find((item) => item.failed_channels?.length)!;
-        revise_advisory(failed.id, content, "Re-sent after Facebook failed", "u_cdrrmo", now);
+    it("restarts delivery and clears failed channels", async () => {
+        const failed = (await list_advisories()).find((item) => item.failed_channels?.length)!;
+        await revise_advisory(failed.id, content, "Re-sent after Facebook failed", "u_cdrrmo", now);
 
-        const states = channel_deliveries(find_advisory(failed.id)!, now + minute).map((delivery) => delivery.state);
+        const states = channel_deliveries((await find_advisory(failed.id))!, now + minute).map((delivery) => delivery.state);
         expect(states).not.toContain("failed");
         expect(states).toContain("sending");
     });
 
-    it.each(["draft", "scheduled", "cancelled"] as const)("refuses to revise a %s notice", (status) => {
-        expect(revise_advisory(first_with(status).id, content, "note", "u_cdrrmo", now)).toBe(false);
+    it.each(["draft", "scheduled", "cancelled"] as const)("refuses to revise a %s notice", async (status) => {
+        expect(await revise_advisory((await first_with(status)).id, content, "note", "u_cdrrmo", now)).toBe(false);
     });
 });
 
 describe("validate_revision_form", () => {
-    it("requires a note and ignores any schedule", () => {
+    it("requires a note and ignores any schedule", async () => {
         const result = validate_revision_form(make_form_data({ ...content, scheduled_for: "2020-01-01T00:00", revision_note: "  Added   Burol Main " }));
 
         expect(result).toEqual({ content, note: "Added Burol Main" });
     });
 
-    it("reports a missing note along with other errors", () => {
+    it("reports a missing note along with other errors", async () => {
         const result = validate_revision_form(make_form_data({ ...content, title: "", revision_note: "" }));
 
         expect(result).toMatchObject({ field_errors: { title: expect.any(String), revision_note: expect.any(String) } });
@@ -91,21 +90,21 @@ describe("validate_revision_form", () => {
 describe("revise_advisory_action", () => {
     it("saves the update, notifies the inbox and returns to the notice", async () => {
         await sign_in_as("u_cdrrmo", "cdrrmo");
-        const item = first_with("published");
+        const item = await first_with("published");
         const return_to = `/dashboard/announcements/${item.id}`;
 
         await expect(
             revise_advisory_action(item.id, {}, make_form_data({ ...content, revision_note: "Added Burol Main", return_to })),
         ).rejects.toThrow(`NEXT_REDIRECT:${return_to}`);
 
-        expect(find_advisory(item.id)!.title).toBe(content.title);
-        expect(list_notifications("u_cdrrmo").filter((item) => item.title === "Announcement updated")).toHaveLength(1);
+        expect((await find_advisory(item.id))!.title).toBe(content.title);
+        expect((await list_notifications("u_cdrrmo")).filter((item) => item.title === "Announcement updated")).toHaveLength(1);
     });
 
     it("explains when the notice can't be updated", async () => {
         await sign_in_as("u_cdrrmo", "cdrrmo");
 
-        const state = await revise_advisory_action(first_with("cancelled").id, {}, make_form_data({ ...content, revision_note: "note here" }));
+        const state = await revise_advisory_action((await first_with("cancelled")).id, {}, make_form_data({ ...content, revision_note: "note here" }));
 
         expect(state.form_error).toMatch(/Only published notices/);
     });
@@ -115,27 +114,27 @@ describe("revise_advisory_action", () => {
         ["u_it", "it_staff"],
     ] as const)("sends %s to /unauthorized", async (user_id, role) => {
         await sign_in_as(user_id, role);
-        const item = first_with("published");
+        const item = await first_with("published");
 
         await expect(revise_advisory_action(item.id, {}, make_form_data({ ...content, revision_note: "note here" }))).rejects.toThrow(
             "NEXT_REDIRECT:/unauthorized",
         );
-        expect(find_advisory(item.id)!.revisions).toBeUndefined();
+        expect((await find_advisory(item.id))!.revisions).toBeUndefined();
     });
 });
 
 describe("announcement_history", () => {
-    it("lists drafted, published and each update, newest first", () => {
-        const item = first_with("published");
-        revise_advisory(item.id, content, "Added Burol Main", "u_cdrrmo", now + minute);
+    it("lists drafted, published and each update, newest first", async () => {
+        const item = await first_with("published");
+        await revise_advisory(item.id, content, "Added Burol Main", "u_cdrrmo", now + minute);
 
-        const entries = announcement_history(find_advisory(item.id)!);
+        const entries = await announcement_history((await find_advisory(item.id))!);
 
         expect(entries.map((entry) => entry.label)).toEqual(["Updated and re-sent", "Published", "Drafted"]);
         expect(entries[0]).toMatchObject({ by: "CDRRMO Officer", detail: expect.stringContaining("Added Burol Main") });
     });
 
-    it("shows when a notice was cancelled", () => {
-        expect(announcement_history(first_with("cancelled")).map((entry) => entry.label)).toEqual(["Cancelled", "Drafted"]);
+    it("shows when a notice was cancelled", async () => {
+        expect((await announcement_history(await first_with("cancelled"))).map((entry) => entry.label)).toEqual(["Cancelled", "Drafted"]);
     });
 });

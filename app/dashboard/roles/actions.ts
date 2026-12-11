@@ -35,10 +35,10 @@ export async function save_permissions_action(matrix_json: string): Promise<save
         return { error: "The changes couldn't be read. Reload the page and try again." };
     }
 
-    const before = get_permissions();
-    const saved = save_permissions(matrix);
+    const before = await get_permissions();
+    const saved = await save_permissions(matrix);
     const changed = user_roles.filter((role) => before[role].join() !== saved[role].join());
-    record_activity({
+    await record_activity({
         kind: "permissions_updated",
         actor: user.name,
         actor_id: user.id,

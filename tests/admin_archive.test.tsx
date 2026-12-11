@@ -9,36 +9,38 @@ import {
     filter_archive,
     parse_archive_filter,
     weather_rows,
-    type archive_filter,
-} from "@/lib/admin/archive";
-import { clear_system_activity, list_all_activity, record_activity } from "@/lib/admin/system_activity";
+    type archive_filter } from "@/lib/admin/archive";
+import { list_all_activity, record_activity } from "@/lib/admin/system_activity";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
-import { get_weather_history } from "@/lib/cdrrmo/weather_history";
+import { get_weather_history } from "@/lib/weather/store";
+import { list_users } from "@/lib/auth/demo_users";
+
+async function users_by_id() {
+    return new Map((await list_users()).map((user) => [user.id, user]));
+}
 
 const now = Date.UTC(2026, 10, 26, 2, 0); // Thu Nov 26, 10:00 AM in Manila
 const no_filter: archive_filter = { tab: "announcements", q: "", from: null, page: 1 };
 
-beforeEach(() => {
-    reset_advisories(now);
-    clear_system_activity();
+beforeEach(async () => {
+    await reset_advisories(now);
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("parse_archive_filter and archive_href", () => {
-    it("reads valid values and ignores the rest", () => {
+    it("reads valid values and ignores the rest", async () => {
         expect(parse_archive_filter({ tab: "accounts", q: " ana ", from: "2026-11-01", page: "2" })).toEqual({
             tab: "accounts",
             q: "ana",
             from: "2026-11-01",
-            page: 2,
-        });
+            page: 2 });
         expect(parse_archive_filter({ tab: "secrets", from: "Nov 1", page: "0" })).toEqual(no_filter);
     });
 
-    it("round-trips through the URL, leaving out defaults", () => {
+    it("round-trips through the URL, leaving out defaults", async () => {
         expect(archive_href(no_filter)).toBe("/dashboard/records");
         const filter: archive_filter = { tab: "weather", q: "rain", from: "2026-11-01", page: 3 };
         const href = archive_href(filter);
@@ -50,10 +52,10 @@ describe("parse_archive_filter and archive_href", () => {
 });
 
 describe("announcement_rows", () => {
-    it("lists every notice newest first, with numbered IDs, the officer and a status", () => {
-        const rows = announcement_rows(list_advisories());
+    it("lists every notice newest first, with numbered IDs, the officer and a status", async () => {
+        const rows = announcement_rows(await list_advisories(), await users_by_id());
 
-        expect(rows).toHaveLength(list_advisories().length);
+        expect(rows).toHaveLength((await list_advisories()).length);
         expect(rows.map((row) => row.at)).toEqual([...rows.map((row) => row.at)].sort((a, b) => b - a));
         expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
         expect(rows.every((row) => /^AGP-\d{4}-\d{3}$/.test(row.id))).toBe(true);
@@ -64,24 +66,24 @@ describe("announcement_rows", () => {
 });
 
 describe("weather_rows", () => {
-    it("makes one recorded report per day, newest first", () => {
-        const rows = weather_rows(get_weather_history(7, now));
+    it("makes one recorded report per day, newest first", async () => {
+        const rows = weather_rows(await get_weather_history(7, now));
 
         expect(rows).toHaveLength(7);
         expect(rows[0].id).toBe("WX-20261126");
         expect(rows[0].title).toMatch(/^(No rain|Light rain|Moderate rain|Heavy rain|Intense rain) · Heat index \d+°C · [\d.]+ mm$/);
-        expect(rows.every((row) => row.recorded_by === "PAGASA sample feed" && row.status === "Recorded")).toBe(true);
+        expect(rows.every((row) => row.recorded_by === "Open-Meteo" && row.status === "Recorded")).toBe(true);
     });
 });
 
 describe("account_change_rows", () => {
-    it("keeps account and role changes, written as plain sentences", () => {
-        record_activity({ kind: "signed_in", actor: "IT Staff" }, now);
-        record_activity({ kind: "user_deactivated", actor: "System Administrator", detail: "Paolo Reyes" }, now + 1);
-        record_activity({ kind: "permissions_updated", actor: "System Administrator", detail: "IT Staff" }, now + 2);
-        record_activity({ kind: "user_reactivated", actor: "System Administrator", detail: "Mariel Santos" }, now + 3);
+    it("keeps account and role changes, written as plain sentences", async () => {
+        await record_activity({ kind: "signed_in", actor: "IT Staff" }, now);
+        await record_activity({ kind: "user_deactivated", actor: "System Administrator", detail: "Paolo Reyes" }, now + 1);
+        await record_activity({ kind: "permissions_updated", actor: "System Administrator", detail: "IT Staff" }, now + 2);
+        await record_activity({ kind: "user_reactivated", actor: "System Administrator", detail: "Mariel Santos" }, now + 3);
 
-        const rows = account_change_rows(list_all_activity());
+        const rows = account_change_rows(await list_all_activity());
 
         expect(rows.map((row) => [row.id, row.title])).toEqual([
             ["ACC-0004", "Mariel Santos activated"],
@@ -93,8 +95,8 @@ describe("account_change_rows", () => {
 });
 
 describe("filter_archive", () => {
-    it("searches title, ID, recorder and status, and keeps rows from the date on", () => {
-        const rows = announcement_rows(list_advisories());
+    it("searches title, ID, recorder and status, and keeps rows from the date on", async () => {
+        const rows = announcement_rows(await list_advisories(), await users_by_id());
         const first = rows[0];
 
         expect(filter_archive(rows, { ...no_filter, q: first.id.toLowerCase() })).toEqual([first]);
@@ -105,7 +107,7 @@ describe("filter_archive", () => {
 });
 
 describe("archive_to_csv", () => {
-    it("writes a header, one row per record, quoting where needed", () => {
+    it("writes a header, one row per record, quoting where needed", async () => {
         const csv = archive_to_csv([
             { id: "ACC-0001", title: 'Ana "AC" Cruz, invited', recorded_by: "System Administrator", at: now, status: "Completed", tone: "success" },
         ]);
@@ -118,14 +120,14 @@ describe("archive_to_csv", () => {
 });
 
 describe("Archive_view", () => {
-    function show(filter: archive_filter) {
-        const rows = announcement_rows(list_advisories());
+    async function show(filter: archive_filter) {
+        const rows = announcement_rows(await list_advisories(), await users_by_id());
         render(<Archive_view filter={filter} rows={rows.slice(0, 10)} total={rows.length} page={1} pages={2} export_href="/dashboard/records/archive" />);
         return rows;
     }
 
-    it("shows the three tabs, the table and the export link", () => {
-        const rows = show(no_filter);
+    it("shows the three tabs, the table and the export link", async () => {
+        const rows = await show(no_filter);
 
         const tabs = screen.getByRole("navigation", { name: "Record type" });
         expect(within(tabs).getByRole("link", { name: "Announcements" }).getAttribute("aria-current")).toBe("page");
@@ -137,7 +139,7 @@ describe("Archive_view", () => {
         expect(screen.getByText("Records are retained for audit and cannot be edited or deleted.")).toBeTruthy();
     });
 
-    it("offers to clear filters when nothing matches", () => {
+    it("offers to clear filters when nothing matches", async () => {
         render(<Archive_view filter={{ ...no_filter, q: "zzz" }} rows={[]} total={0} page={1} pages={1} export_href="/x" />);
 
         expect(screen.getByText("No records match these filters.")).toBeTruthy();

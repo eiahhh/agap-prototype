@@ -15,6 +15,7 @@ import type { user_role } from "@/lib/auth/demo_users";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { list_advisories, reset_advisories } from "@/lib/cdrrmo/advisories";
 import { all_records } from "@/lib/cdrrmo/records";
+import { weather_lookup_for_records } from "@/lib/weather/store";
 import { csv_cell, records_to_csv } from "@/lib/cdrrmo/records_csv";
 
 const now = Date.UTC(2026, 10, 26, 2, 0);
@@ -28,8 +29,8 @@ function download(query = "") {
     return GET(new NextRequest(new URL(`/dashboard/records/export${query}`, "http://localhost:3000")));
 }
 
-beforeEach(() => {
-    reset_advisories(now);
+beforeEach(async () => {
+    await reset_advisories(now);
     cookie_jar.store.clear();
 });
 
@@ -49,8 +50,8 @@ describe("csv_cell", () => {
 });
 
 describe("records_to_csv", () => {
-    it("has a header and one row per record, in Manila time", () => {
-        const records = all_records(list_advisories(), now);
+    it("has a header and one row per record, in Manila time", async () => {
+        const records = all_records(await list_advisories(), await weather_lookup_for_records(now));
         const lines = records_to_csv(records).replace(/^﻿/, "").trimEnd().split("\r\n");
 
         expect(lines[0]).toBe(
@@ -61,7 +62,7 @@ describe("records_to_csv", () => {
         expect(lines[1].startsWith("2026-11-26 09:52,")).toBe(true);
     });
 
-    it("starts with a byte order mark so Excel reads it as UTF-8", () => {
+    it("starts with a byte order mark so Excel reads it as UTF-8", async () => {
         expect(records_to_csv([]).charCodeAt(0)).toBe(0xfeff);
     });
 });

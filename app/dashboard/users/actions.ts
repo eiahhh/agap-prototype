@@ -22,7 +22,7 @@ export async function create_user_action(_previous_state: user_form_state, form_
     const result = validate_new_user_form(form_data);
     if ("field_errors" in result) return result;
 
-    const created = create_user_account(result.input, admin.id);
+    const created = await create_user_account(result.input, admin.id);
     if (!created.ok) {
         return { field_errors: { email: user_action_messages[created.error] }, values: result.input };
     }
@@ -40,7 +40,7 @@ export async function update_user_action(
     const result = validate_edit_user_form(form_data);
     if ("field_errors" in result) return result;
 
-    const updated = update_user_account(user_id, result.input, admin.id);
+    const updated = await update_user_account(user_id, result.input, admin.id);
     if (!updated.ok) {
         const message = user_action_messages[updated.error];
         if (updated.error === "email_taken") return { field_errors: { email: message }, values: result.input };
@@ -59,40 +59,40 @@ export type account_action_state = {
     temporary_password?: string; // shown once, right after a reset
 };
 
-function name_of(user_id: string): string {
-    return find_user_by_id(user_id)?.name ?? "The account";
+async function name_of(user_id: string): Promise<string> {
+    return (await find_user_by_id(user_id))?.name ?? "The account";
 }
 
 export async function deactivate_user_action(user_id: string): Promise<account_action_state> {
     const admin = await require_permission("users.manage");
-    const result = deactivate_user(user_id, admin.id);
+    const result = await deactivate_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
     refresh();
-    return { notice: `${name_of(user_id)} deactivated.` };
+    return { notice: `${await name_of(user_id)} deactivated.` };
 }
 
 export async function reactivate_user_action(user_id: string): Promise<account_action_state> {
     const admin = await require_permission("users.manage");
-    const result = reactivate_user(user_id, admin.id);
+    const result = await reactivate_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
     refresh();
-    return { notice: `${name_of(user_id)} activated.` };
+    return { notice: `${await name_of(user_id)} activated.` };
 }
 
 export async function approve_user_action(user_id: string): Promise<account_action_state> {
     const admin = await require_permission("users.manage");
-    const result = approve_user(user_id, admin.id);
+    const result = await approve_user(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
     refresh();
-    return { notice: `${name_of(user_id)} approved and activated.` };
+    return { notice: `${await name_of(user_id)} approved and activated.` };
 }
 
 export async function reset_password_action(user_id: string): Promise<account_action_state> {
     const admin = await require_permission("users.manage");
-    const result = reset_user_password(user_id, admin.id);
+    const result = await reset_user_password(user_id, admin.id);
     if (!result.ok) return { error: user_action_messages[result.error] };
 
     return { temporary_password: result.value };

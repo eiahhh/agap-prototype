@@ -8,10 +8,7 @@ vi.mock("@/app/dashboard/users/actions", () => ({
             name: String(form_data.get("name") ?? ""),
             email: String(form_data.get("email") ?? ""),
             role: String(form_data.get("role") ?? ""),
-            employee_id: "",
-        },
-    })),
-}));
+            employee_id: "" } })) }));
 
 import { Add_user_dialog } from "@/components/admin/add_user_dialog";
 

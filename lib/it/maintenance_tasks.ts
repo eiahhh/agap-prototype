@@ -23,36 +23,36 @@ export const maintenance_error_messages: Record<maintenance_error, string> = {
 
 export type maintenance_result = { ok: true; notice: string } | { ok: false; error: maintenance_error };
 
-function actor_name(actor_id: string): string {
-    return find_user_by_id(actor_id)?.name ?? "IT Staff";
+async function actor_name(actor_id: string): Promise<string> {
+    return (await find_user_by_id(actor_id))?.name ?? "IT Staff";
 }
 
 // Turns maintenance mode on or off, or updates the message while it stays on.
-export function change_maintenance(is_on: boolean, message: string, actor_id: string, now = Date.now()): maintenance_result {
+export async function change_maintenance(is_on: boolean, message: string, actor_id: string, now = Date.now()): Promise<maintenance_result> {
     const text = message.trim();
     if (text.length > maintenance_message_max) return { ok: false, error: "message_too_long" };
-    const current = get_maintenance();
-    const actor = actor_name(actor_id);
+    const current = await get_maintenance();
+    const actor = await actor_name(actor_id);
 
     if (current.is_on === is_on) {
         if (!is_on || text === current.message) return { ok: false, error: "no_change" };
-        set_maintenance(true, text, actor, now);
-        record_activity({ kind: "maintenance_message_updated", actor, actor_id, detail: get_maintenance().message }, now);
+        await set_maintenance(true, text, actor, now);
+        await record_activity({ kind: "maintenance_message_updated", actor, actor_id, detail: (await get_maintenance()).message }, now);
         return { ok: true, notice: "Maintenance message updated" };
     }
 
-    set_maintenance(is_on, is_on ? text : current.message, actor, now);
-    record_activity(
-        { kind: is_on ? "maintenance_started" : "maintenance_ended", actor, actor_id, detail: is_on ? get_maintenance().message : undefined },
+    await set_maintenance(is_on, is_on ? text : current.message, actor, now);
+    await record_activity(
+        { kind: is_on ? "maintenance_started" : "maintenance_ended", actor, actor_id, detail: is_on ? (await get_maintenance()).message : undefined },
         now,
     );
     return { ok: true, notice: is_on ? "Maintenance mode is on. Only IT Staff can use the portal." : "Maintenance mode is off. The portal is live." };
 }
 
-export function run_backup(actor_id: string, now = Date.now()): maintenance_result {
-    const actor = actor_name(actor_id);
-    const backup = create_backup(actor, now);
-    record_activity(
+export async function run_backup(actor_id: string, now = Date.now()): Promise<maintenance_result> {
+    const actor = await actor_name(actor_id);
+    const backup = await create_backup(actor, now);
+    await record_activity(
         { kind: "backup_created", actor, actor_id, detail: `${backup.id} · ${backup.users} accounts · ${backup.announcements} announcements · ${format_backup_size(backup.size_bytes)}` },
         now,
     );
@@ -60,17 +60,17 @@ export function run_backup(actor_id: string, now = Date.now()): maintenance_resu
 }
 
 // Only while maintenance mode is on: a restore rewinds accounts and announcements under people's feet.
-export function restore_from_backup(backup_id: string, actor_id: string, now = Date.now()): maintenance_result {
-    const backup = find_backup(backup_id);
+export async function restore_from_backup(backup_id: string, actor_id: string, now = Date.now()): Promise<maintenance_result> {
+    const backup = await find_backup(backup_id);
     if (!backup) return { ok: false, error: "not_found" };
-    if (!get_maintenance().is_on) return { ok: false, error: "needs_maintenance_mode" };
-    restore_backup(backup_id, now);
-    const actor = actor_name(actor_id);
-    record_activity({ kind: "backup_restored", actor, actor_id, detail: `${backup.id} · from ${format_backup_time(backup.created_at)}` }, now);
+    if (!(await get_maintenance()).is_on) return { ok: false, error: "needs_maintenance_mode" };
+    if (!(await restore_backup(backup_id, now))) return { ok: false, error: "not_found" };
+    const actor = await actor_name(actor_id);
+    await record_activity({ kind: "backup_restored", actor, actor_id, detail: `${backup.id} · from ${format_backup_time(backup.created_at)}` }, now);
     return { ok: true, notice: `Restored the backup from ${format_backup_time(backup.created_at)}` };
 }
 
 // Everything the Maintenance page shows, read at one moment.
-export function get_maintenance_view(now = Date.now()) {
-    return { now, maintenance: get_maintenance(), backups: list_backups(), health: backup_health(now) };
+export async function get_maintenance_view(now = Date.now()) {
+    return { now, maintenance: await get_maintenance(), backups: await list_backups(), health: await backup_health(now) };
 }

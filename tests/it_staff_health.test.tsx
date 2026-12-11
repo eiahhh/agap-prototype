@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Health_cards } from "@/components/it/health_cards";
-import { clear_system_activity, record_activity } from "@/lib/admin/system_activity";
+import { record_activity } from "@/lib/admin/system_activity";
 import { get_it_overview } from "@/lib/it/overview";
 import {
     format_duration,
     get_system_health,
     record_response,
     record_server_error,
-    reset_system_health,
-} from "@/lib/it/system_health";
+    reset_system_health } from "@/lib/it/system_health";
 
 const now = Date.UTC(2026, 11, 4, 2, 0);
 const minute = 60_000;
@@ -20,21 +19,20 @@ function card_value(label: string): string {
     return term.nextElementSibling!.textContent!;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     reset_system_health(now - (2 * hour + 15 * minute));
-    clear_system_activity();
 });
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
 });
 
 describe("system health: store", () => {
-    it("measures uptime from when the server started", () => {
+    it("measures uptime from when the server started", async () => {
         expect(get_system_health(now).uptime.uptime_ms).toBe(2 * hour + 15 * minute);
     });
 
-    it("counts server errors from the last 24 hours and flags ones from the last hour", () => {
+    it("counts server errors from the last 24 hours and flags ones from the last hour", async () => {
         record_server_error({ path: "/old", message: "boom" }, now - 25 * hour);
         record_server_error({ path: "/dashboard", message: "boom" }, now - 3 * hour);
 
@@ -50,7 +48,7 @@ describe("system health: store", () => {
         expect(health.errors.status).toBe("attention");
     });
 
-    it("averages response times from the last hour only", () => {
+    it("averages response times from the last hour only", async () => {
         record_response(5_000, now - 2 * hour);
         for (const ms of [100, 200, 300]) record_response(ms, now - minute);
 
@@ -61,7 +59,7 @@ describe("system health: store", () => {
         expect(response_time.status).toBe("ok");
     });
 
-    it("flags slow pages", () => {
+    it("flags slow pages", async () => {
         for (let i = 0; i < 19; i += 1) record_response(100, now - minute);
         record_response(2_500, now - minute);
         record_response(2_500, now - minute);
@@ -69,7 +67,7 @@ describe("system health: store", () => {
         expect(get_system_health(now).response_time.status).toBe("attention");
     });
 
-    it("has no response time before any page loads", () => {
+    it("has no response time before any page loads", async () => {
         const { response_time } = get_system_health(now);
         expect(response_time.average_ms).toBeNull();
         expect(response_time.p95_ms).toBeNull();
@@ -86,12 +84,12 @@ describe("system health: store", () => {
 });
 
 describe("system health: cards", () => {
-    it("shows uptime, errors and response time", () => {
+    it("shows uptime, errors and response time", async () => {
         record_server_error({ path: "/dashboard/weather", message: "boom" }, now - 5 * minute);
         record_response(120, now - minute);
         record_response(180, now - minute);
 
-        render(<Health_cards overview={get_it_overview(now)} />);
+        render(<Health_cards overview={await get_it_overview(now)} />);
 
         expect(card_value("Uptime")).toBe("2h 15m");
         expect(card_value("Server errors")).toBe("1");
@@ -100,17 +98,17 @@ describe("system health: cards", () => {
         expect(screen.getByText("1 in the last hour")).toBeTruthy();
     });
 
-    it("counts failed sign-ins from the last 24 hours", () => {
-        record_activity({ kind: "sign_in_failed", actor: "it@cdrrmo.gov.ph" }, now - hour);
-        record_activity({ kind: "sign_in_failed", actor: "it@cdrrmo.gov.ph" }, now - 25 * hour);
+    it("counts failed sign-ins from the last 24 hours", async () => {
+        await record_activity({ kind: "sign_in_failed", actor: "it@cdrrmo.gov.ph" }, now - hour);
+        await record_activity({ kind: "sign_in_failed", actor: "it@cdrrmo.gov.ph" }, now - 25 * hour);
 
-        render(<Health_cards overview={get_it_overview(now)} />);
+        render(<Health_cards overview={await get_it_overview(now)} />);
 
         expect(card_value("Failed sign-ins")).toBe("1");
     });
 
-    it("shows a quiet server as healthy", () => {
-        render(<Health_cards overview={get_it_overview(now)} />);
+    it("shows a quiet server as healthy", async () => {
+        render(<Health_cards overview={await get_it_overview(now)} />);
 
         expect(card_value("Server errors")).toBe("0");
         expect(card_value("Response time")).toBe("—");

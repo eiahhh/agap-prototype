@@ -24,10 +24,10 @@ export default function roles_page() {
 // Reads the session, so it streams in behind the Suspense boundary.
 async function Roles() {
     await require_permission("roles.manage");
-    const users = list_users();
+    const users = await list_users();
     const user_counts = Object.fromEntries(
         user_roles.map((role) => [role, users.filter((user) => user.role === role && user.status !== "deactivated").length]),
     ) as Record<user_role, number>;
 
-    return <Roles_editor initial_matrix={get_permissions()} user_counts={user_counts} />;
+    return <Roles_editor initial_matrix={await get_permissions()} user_counts={user_counts} />;
 }

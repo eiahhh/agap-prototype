@@ -1,8 +1,7 @@
-// PROTOTYPE ONLY: the CDRRMO inbox is kept in server memory and resets on restart.
-// Every CDRRMO officer sees the same notifications, but read state is tracked per officer.
-// Replace with a database table before production.
+// The CDRRMO inbox, stored in the notifications table. Every CDRRMO officer sees the same
+// notifications; read and cleared state is tracked per officer in notification_reads.
 
-import { randomUUID } from "node:crypto";
+import { db, to_ms, to_timestamp, type db_row } from "@/lib/db/client";
 
 export const notification_kinds = ["weather", "advisory", "delivery", "system"] as const;
 export type notification_kind = (typeof notification_kinds)[number];
@@ -29,8 +28,6 @@ export type inbox_notification = {
 // A notification as one officer sees it.
 export type notification_view = Omit<inbox_notification, "read_by" | "dismissed_by"> & { is_read: boolean; is_dismissed: boolean };
 
-const notifications: inbox_notification[] = [];
-
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
@@ -40,7 +37,7 @@ function read_by_all(at: number): Record<string, number> {
     return { u_cdrrmo: at, u_cdrrmo_head: at };
 }
 
-function seed(now: number) {
+export async function seed_notifications(now: number = Date.now()) {
     const samples: Array<Omit<inbox_notification, "id">> = [
         {
             kind: "weather",
@@ -104,20 +101,32 @@ function seed(now: number) {
             read_by: read_by_all(now - 4 * day + hour),
         },
     ];
-    for (const sample of samples) notifications.push({ ...sample, id: randomUUID() });
+    for (const sample of samples) await insert_notification({ ...sample, id: crypto.randomUUID() });
 }
 
-// Puts the sample notifications back. Used on first load and by tests.
-export function reset_notifications(now: number = Date.now()) {
-    notifications.length = 0;
-    seed(now);
+async function insert_notification(item: inbox_notification) {
+    await db().query("insert into notifications (id, kind, title, body, created_at, href, actor_id) values ($1, $2, $3, $4, $5, $6, $7)", [
+        item.id,
+        item.kind,
+        item.title,
+        item.body,
+        to_timestamp(item.created_at),
+        item.href ?? null,
+        item.actor_id ?? null,
+    ]);
+    for (const [user_id, at] of Object.entries(item.read_by)) {
+        await db().query(
+            `insert into notification_reads (notification_id, user_id, read_at) select $1, id, $3 from users where id = $2
+             on conflict (notification_id, user_id) do update set read_at = excluded.read_at`,
+            [item.id, user_id, to_timestamp(at)],
+        );
+    }
 }
 
-reset_notifications();
-
-function view(item: inbox_notification, user_id: string): notification_view {
-    const { read_by, dismissed_by, ...rest } = item;
-    return { ...rest, is_read: read_by[user_id] !== undefined, is_dismissed: dismissed_by?.[user_id] !== undefined };
+// Puts the sample notifications back. Used by tests.
+export async function reset_notifications(now: number = Date.now()) {
+    await db().query("delete from notifications");
+    await seed_notifications(now);
 }
 
 export type notification_filter = {
@@ -127,91 +136,114 @@ export type notification_filter = {
     limit?: number;
 };
 
-// Newest first, as the given officer sees them.
-export function list_notifications(user_id: string, filter: notification_filter = {}): notification_view[] {
-    const items = [...notifications]
-        .sort((first, second) => second.created_at - first.created_at)
-        .map((item) => view(item, user_id))
-        .filter(
-            (item) =>
-                item.is_dismissed === (filter.dismissed ?? false) &&
-                (filter.kind ? item.kind === filter.kind : true) &&
-                (filter.unread_only ? !item.is_read : true),
-        );
-    return filter.limit === undefined ? items : items.slice(0, filter.limit);
-}
-
-export function count_unread_notifications(user_id: string): number {
-    return notifications.filter((item) => item.read_by[user_id] === undefined && item.dismissed_by?.[user_id] === undefined).length;
-}
-
-export function add_notification(
-    input: Pick<inbox_notification, "kind" | "title" | "body"> & { href?: string; actor_id?: string },
-    now: number = Date.now(),
-): inbox_notification {
-    const item: inbox_notification = {
-        ...input,
-        id: randomUUID(),
-        created_at: now,
-        read_by: input.actor_id ? { [input.actor_id]: now } : {},
+function view(row: db_row): notification_view {
+    const item: notification_view = {
+        id: String(row.id),
+        kind: row.kind as notification_kind,
+        title: String(row.title),
+        body: String(row.body),
+        created_at: to_ms(row.created_at),
+        is_read: row.read_at !== null,
+        is_dismissed: row.dismissed_at !== null,
     };
-    notifications.push(item);
+    if (row.href !== null) item.href = String(row.href);
+    if (row.actor_id !== null) item.actor_id = String(row.actor_id);
     return item;
 }
 
+// Newest first, as the given officer sees them.
+export async function list_notifications(user_id: string, filter: notification_filter = {}): Promise<notification_view[]> {
+    const rows = await db().query(
+        `select n.id, n.kind, n.title, n.body, n.created_at, n.href, n.actor_id, r.read_at, r.dismissed_at
+         from notifications n
+         left join notification_reads r on r.notification_id = n.id and r.user_id = $1
+         where (r.dismissed_at is not null) = $2
+           and ($3::text is null or n.kind = $3)
+           and (not $4 or r.read_at is null)
+         order by n.created_at desc, n.id
+         limit $5`,
+        [user_id, filter.dismissed ?? false, filter.kind ?? null, filter.unread_only ?? false, filter.limit ?? null],
+    );
+    return rows.map(view);
+}
+
+export async function count_unread_notifications(user_id: string): Promise<number> {
+    const [row] = await db().query<{ count: number }>(
+        `select count(*)::int as count from notifications n
+         left join notification_reads r on r.notification_id = n.id and r.user_id = $1
+         where r.read_at is null and r.dismissed_at is null`,
+        [user_id],
+    );
+    return row.count;
+}
+
+export async function add_notification(
+    input: Pick<inbox_notification, "kind" | "title" | "body"> & { href?: string; actor_id?: string },
+    now: number = Date.now(),
+): Promise<inbox_notification> {
+    const item: inbox_notification = {
+        ...input,
+        id: crypto.randomUUID(),
+        created_at: now,
+        read_by: input.actor_id ? { [input.actor_id]: now } : {},
+    };
+    await insert_notification(item);
+    return item;
+}
+
+// Read state rows only exist for real accounts, so unknown users and notifications change nothing.
+async function set_read_state(id: string, user_id: string, set: string, where: string, now: number | null): Promise<boolean> {
+    await db().query(
+        `insert into notification_reads (notification_id, user_id)
+         select n.id, u.id from notifications n, users u where n.id = $1 and u.id = $2
+         on conflict do nothing`,
+        [id, user_id],
+    );
+    const updated = await db().query(
+        `update notification_reads set ${set} where notification_id = $1 and user_id = $2 and ${where} returning 1`,
+        [id, user_id, now === null ? null : to_timestamp(now)],
+    );
+    return updated.length > 0;
+}
+
 // Returns false when the id is unknown or the officer already read it.
-export function mark_notification_read(id: string, user_id: string, now: number = Date.now()): boolean {
-    const item = notifications.find((candidate) => candidate.id === id);
-    if (!item || item.read_by[user_id] !== undefined) return false;
-    item.read_by[user_id] = now;
-    return true;
+export function mark_notification_read(id: string, user_id: string, now: number = Date.now()): Promise<boolean> {
+    return set_read_state(id, user_id, "read_at = $3", "read_at is null", now);
 }
 
 // Returns false when the id is unknown or the officer hasn't read it.
-export function mark_notification_unread(id: string, user_id: string): boolean {
-    const item = notifications.find((candidate) => candidate.id === id);
-    if (!item || item.read_by[user_id] === undefined) return false;
-    delete item.read_by[user_id];
-    return true;
+export function mark_notification_unread(id: string, user_id: string): Promise<boolean> {
+    return set_read_state(id, user_id, "read_at = $3", "read_at is not null", null);
 }
 
 // Returns how many notifications were newly marked as read for this officer.
-export function mark_all_notifications_read(user_id: string, now: number = Date.now()): number {
-    let marked = 0;
-    for (const item of notifications) {
-        if (item.read_by[user_id] === undefined) {
-            item.read_by[user_id] = now;
-            marked += 1;
-        }
-    }
-    return marked;
+export async function mark_all_notifications_read(user_id: string, now: number = Date.now()): Promise<number> {
+    const rows = await db().query(
+        `insert into notification_reads (notification_id, user_id, read_at)
+         select n.id, u.id, $2 from notifications n, users u where u.id = $1
+         on conflict (notification_id, user_id) do update set read_at = excluded.read_at
+         where notification_reads.read_at is null
+         returning 1`,
+        [user_id, to_timestamp(now)],
+    );
+    return rows.length;
 }
 
 // Clears a notification from this officer's inbox. Clearing also marks it as read.
-export function dismiss_notification(id: string, user_id: string, now: number = Date.now()): boolean {
-    const item = notifications.find((candidate) => candidate.id === id);
-    if (!item || item.dismissed_by?.[user_id] !== undefined) return false;
-    item.dismissed_by = { ...item.dismissed_by, [user_id]: now };
-    item.read_by[user_id] ??= now;
-    return true;
+export function dismiss_notification(id: string, user_id: string, now: number = Date.now()): Promise<boolean> {
+    return set_read_state(id, user_id, "dismissed_at = $3, read_at = coalesce(read_at, $3)", "dismissed_at is null", now);
 }
 
 // Puts a cleared notification back in this officer's inbox.
-export function restore_notification(id: string, user_id: string): boolean {
-    const item = notifications.find((candidate) => candidate.id === id);
-    if (!item || item.dismissed_by?.[user_id] === undefined) return false;
-    delete item.dismissed_by[user_id];
-    return true;
+export function restore_notification(id: string, user_id: string): Promise<boolean> {
+    return set_read_state(id, user_id, "dismissed_at = $3", "dismissed_at is not null", null);
 }
 
 // Clears every notification this officer has already read. Returns how many were cleared.
-export function clear_read_notifications(user_id: string, now: number = Date.now()): number {
-    let cleared = 0;
-    for (const item of notifications) {
-        if (item.read_by[user_id] !== undefined && item.dismissed_by?.[user_id] === undefined) {
-            item.dismissed_by = { ...item.dismissed_by, [user_id]: now };
-            cleared += 1;
-        }
-    }
-    return cleared;
+export async function clear_read_notifications(user_id: string, now: number = Date.now()): Promise<number> {
+    const rows = await db().query(
+        "update notification_reads set dismissed_at = $2 where user_id = $1 and read_at is not null and dismissed_at is null returning 1",
+        [user_id, to_timestamp(now)],
+    );
+    return rows.length;
 }

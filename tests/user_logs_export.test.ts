@@ -11,12 +11,12 @@ vi.mock("next/headers", () => ({ cookies: async () => cookie_jar.api }));
 
 import { NextRequest } from "next/server";
 import { GET } from "@/app/dashboard/logs/export/route";
-import { clear_system_activity, list_all_activity, record_activity } from "@/lib/admin/system_activity";
+import { list_all_activity, record_activity } from "@/lib/admin/system_activity";
 import type { user_role } from "@/lib/auth/demo_users";
-import { reset_permissions, save_permissions, default_permissions } from "@/lib/auth/permissions";
+import { save_permissions, default_permissions } from "@/lib/auth/permissions";
 import { session_cookie_name, sign_session } from "@/lib/auth/session_token";
 import { paginate } from "@/lib/cdrrmo/records";
-import { clear_page_views, record_page_view } from "@/lib/it/page_views";
+import { record_page_view } from "@/lib/it/page_views";
 import { list_user_logs, user_logs_per_page, user_logs_to_csv } from "@/lib/it/user_logs";
 
 // 10:00 AM Manila on Dec 4.
@@ -35,19 +35,16 @@ function csv_lines(text: string): string[] {
     return text.replace(/^﻿/, "").trimEnd().split("\r\n");
 }
 
-beforeEach(() => {
-    clear_system_activity();
-    clear_page_views();
-    reset_permissions();
+beforeEach(async () => {
     cookie_jar.store.clear();
-    record_activity({ kind: "signed_in", actor: "IT Staff", actor_id: "u_it" }, now - 60_000);
-    record_page_view("u_it", "/dashboard/monitoring", now - 30_000);
-    record_activity({ kind: "sign_in_failed", actor: "ghost@example.com" }, now - 10_000);
+    await record_activity({ kind: "signed_in", actor: "IT Staff", actor_id: "u_it" }, now - 60_000);
+    await record_page_view("u_it", "/dashboard/monitoring", now - 30_000);
+    await record_activity({ kind: "sign_in_failed", actor: "ghost@example.com" }, now - 10_000);
 });
 
 describe("user logs: CSV", () => {
-    it("writes one row per entry with a header, in Manila time", () => {
-        const lines = csv_lines(user_logs_to_csv(list_user_logs()));
+    it("writes one row per entry with a header, in Manila time", async () => {
+        const lines = csv_lines(user_logs_to_csv(await list_user_logs()));
 
         expect(lines[0]).toBe("Time (Manila),Event,User,Email,Role,Details,Link");
         expect(lines[1]).toBe("2026-12-04 09:59:50,Failed sign-in,ghost@example.com,ghost@example.com,No account,No account with this email,/dashboard/activity/2");
@@ -57,7 +54,7 @@ describe("user logs: CSV", () => {
         expect(lines).toHaveLength(4);
     });
 
-    it("starts with a byte order mark so Excel reads it as UTF-8", () => {
+    it("starts with a byte order mark so Excel reads it as UTF-8", async () => {
         expect(user_logs_to_csv([]).startsWith("﻿")).toBe(true);
     });
 });
@@ -74,7 +71,7 @@ describe("user logs: export route", () => {
         const lines = csv_lines(await response.text());
         expect(lines).toHaveLength(2); // header + the one page visit, ignoring the page number
         expect(lines[1]).toContain("Page visit");
-        expect(list_all_activity().at(-1)).toMatchObject({ kind: "records_exported", actor_id: "u_it", detail: "User logs · 1 rows" });
+        expect((await list_all_activity()).at(-1)).toMatchObject({ kind: "records_exported", actor_id: "u_it", detail: "User logs · 1 rows" });
     });
 
     it("lets the Super Admin download too", async () => {
@@ -88,11 +85,11 @@ describe("user logs: export route", () => {
 
         const response = await download();
         expect(response.status).toBe(403);
-        expect(list_all_activity().some((entry) => entry.kind === "records_exported")).toBe(false);
+        expect((await list_all_activity()).some((entry) => entry.kind === "records_exported")).toBe(false);
     });
 
     it("refuses IT Staff once the logs permission is taken away", async () => {
-        save_permissions({ ...default_permissions, it_staff: ["weather.view", "system.health"] });
+        await save_permissions({ ...default_permissions, it_staff: ["weather.view", "system.health"] });
         await sign_in_as("u_it", "it_staff");
 
         expect((await download()).status).toBe(403);
@@ -104,9 +101,9 @@ describe("user logs: export route", () => {
 });
 
 describe("user logs: paging", () => {
-    it("shows 25 entries a page and keeps the last page in range", () => {
-        for (let i = 0; i < 60; i += 1) record_page_view("u_it", `/dashboard/page-${i}`, now + i);
-        const entries = list_user_logs();
+    it("shows 25 entries a page and keeps the last page in range", async () => {
+        for (let i = 0; i < 60; i += 1) await record_page_view("u_it", `/dashboard/page-${i}`, now + i);
+        const entries = await list_user_logs();
 
         expect(user_logs_per_page).toBe(25);
         expect(paginate(entries, 1, user_logs_per_page)).toMatchObject({ page: 1, pages: 3 });

@@ -6,10 +6,27 @@ Alert & Guidance Portal of CDRRMO Dasmariñas City. Prototype built with Next.js
 
 ```bash
 npm install
+npm run db:migrate   # creates the tables
+npm run db:seed      # adds the demo accounts and sample announcements (only what is missing), and fetches the weather
 npm run dev
 ```
 
-Open http://localhost:3000. Set `SESSION_SECRET` (at least 32 characters) in `.env.local` first.
+Open http://localhost:3000. Set these in `.env.local` first:
+
+- `SESSION_SECRET`: at least 32 characters.
+- `DATABASE_URL`: the Postgres connection string. On Supabase use **Connect → Session pooler** (the direct `db.<project>.supabase.co` host is IPv6 only and won't resolve on most networks).
+
+All data lives in Postgres: accounts, permissions, sessions, lockouts, announcements, notifications, logs, maintenance mode and backups. Passwords are stored only as salted scrypt hashes. Tests run against an in-process Postgres (PGlite) with the same migrations, so they need no database.
+
+## Live weather (Dasmariñas)
+
+Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) for six points across Dasmariñas: Zone I (Poblacion), Salitran II, Burol Main, Paliparan III, Sampaloc IV and Langkaan II.
+
+- Pages fetch new readings at most every 10 minutes (2 minutes after a failure). Each fetch is saved in `weather_readings` (kept 2 days) and updates one row per day in `weather_days`, the long-term history. A finished day is never rewritten.
+- The first fetch backfills the last 31 days from Open-Meteo, so the history starts out real. Days with no saved record are left out, not made up.
+- Rainfall warnings and wind signals are estimated from the readings with PAGASA's thresholds (7.5 / 15 / 30 mm per hour; 39 / 62 / 89 / 118 / 185 km/h). PAGASA has no public feed, so the page says to check PAGASA for official warnings.
+- If Open-Meteo fails, the last reading stays on screen, marked out of date after an hour. With no reading at all, the pages say the weather is unavailable. System Monitoring shows the weather service as degraded or down.
+- Tests use a fake Open-Meteo (`tests/helpers/weather_fixture.ts`) and never call the real one.
 
 ### Demo accounts
 
@@ -20,7 +37,7 @@ Open http://localhost:3000. Set `SESSION_SECRET` (at least 32 characters) in `.e
 | CDRRMO Personnel (Head) | `head@cdrrmo.gov.ph` | `Head@2026` |
 | IT Staff | `it@cdrrmo.gov.ph` | `ItStaff@2026` |
 
-Accounts live in server memory, so restarting the server resets them.
+These come from `npm run db:seed`.
 
 ## IT Staff Dashboard
 
@@ -47,7 +64,7 @@ Replaces the "coming soon" placeholder with a working dashboard for IT Staff, th
 - Tests cover every role, signed-out visitors, and a sign-in that claims the IT Staff role for someone else's account.
 
 **Notes**
-- Health data is kept in memory and resets when the server restarts.
+- Response times and server errors are kept in memory and reset when the server restarts.
 - The Figma frame puts navigation in a left sidebar. The app keeps its existing top navigation for now, so the IT links appear as a "Quick links" card instead.
 - Branch: `it-staff-dashboard`.
 
@@ -57,10 +74,10 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 
 **Services**
 - **Web server:** degraded after a server error in the last hour, or when the slowest pages take over 1 second.
-- **Database:** reads every store and times it.
+- **Database:** runs a query against Postgres and times it.
 - **SMS notification service:** down when the latest advisory's SMS blast failed, degraded when an older one in the last 24 hours failed.
 - **Authentication:** signs and verifies a session token and times it.
-- **Weather data service:** checks the feed is reporting and its readings are recent.
+- **Weather data service:** down when no readings were ever saved, degraded when the newest is over an hour old or the last fetch failed.
 - Each row shows status, latency and uptime since the server started.
 
 **Stats**
@@ -77,7 +94,7 @@ Live status of the services AGAP depends on, at `/dashboard/monitoring`. The lay
 - Needs the "View system health" permission: IT Staff and the Super Admin by default. A "Monitoring" link shows in the nav for those roles, and the IT Staff dashboard's "System Monitoring" quick link opens it.
 
 **Notes**
-- The database is the in-memory store and the SMS gateway is simulated by the delivery tracker, so those checks probe them. Check history resets when the server restarts.
+- The SMS gateway is simulated by the delivery tracker, so that check probes it. Check history resets when the server restarts.
 - Branch: `system-monitoring`.
 
 ## User Logs
@@ -101,7 +118,7 @@ Sign-ins, sign-outs, failed sign-ins and the pages each account opens, at `/dash
 - Needs the "View error and security logs" permission: IT Staff and the Super Admin by default. A "User logs" link shows in the nav for those roles. The CSV route checks the permission again.
 
 **Notes**
-- Logs are kept in memory and clear when the server restarts.
+- Logs are stored in the database and survive restarts.
 - IP addresses are shown on the Security Logs page instead, so this table leaves out the Figma frame's IP column.
 - Branch: `user-logs`.
 
@@ -130,7 +147,7 @@ Authentication and access events for IT Staff, at `/dashboard/security`. Built f
 
 **Notes**
 - The IP comes from the `x-forwarded-for` header set by the host's proxy.
-- Logs and lockouts are kept in memory and clear when the server restarts.
+- Logs and lockouts are stored in the database and survive restarts.
 - Branch: `security-logs`.
 
 ## User Access
@@ -157,7 +174,7 @@ Who is signed in where, and the actions to sign a session out or lock an account
 **Notes**
 - The Figma frame's Location column needs an IP location service the prototype doesn't have, so it shows the masked IP address instead, plus a Last active column.
 - The Accounts tab isn't in the frames. Without it, a locked account that isn't signed in couldn't be unlocked.
-- Sessions, locks and requests are kept in memory and clear when the server restarts, which signs everyone out.
+- Sessions, locks and requests are stored in the database, so a restart signs nobody out.
 - Branch: `user-access`.
 
 ## Maintenance
@@ -181,7 +198,7 @@ Maintenance mode, backups and restores for IT Staff at `/dashboard/maintenance`.
 
 **Notes**
 - The frames' Scheduled windows cards aren't on the task card, so the left column lists past backups instead, and the schedule reads "Manual": the prototype has no scheduled jobs.
-- Backups are kept in memory and clear when the server restarts, along with the data they copy.
+- Backups are stored in the database as JSON copies of accounts, permissions and announcements.
 - The Figma file has no maintenance screen frame, so it uses the layout of the 403 and 404 pages.
 - Branch: `maintenance`.
 
