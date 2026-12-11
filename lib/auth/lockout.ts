@@ -1,12 +1,12 @@
 // Locks an email out of signing in after too many failed attempts in a short time. The Figma
-// Security Logs frame locks on the third attempt. An administrator's password reset lifts the lock
+// Security Logs frame locked on the third attempt; raised to 30 so typos don't lock people out. An administrator's password reset lifts the lock
 // straight away; otherwise it lifts on its own after lockout_duration_ms.
 
 import { db, to_ms, to_timestamp, type db_runner } from "@/lib/db/client";
 
 const minute = 60_000;
 
-export const lockout_attempts = 3;
+export const lockout_attempts = 30;
 export const lockout_window_ms = 15 * minute;
 export const lockout_duration_ms = 15 * minute;
 

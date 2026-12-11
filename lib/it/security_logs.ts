@@ -5,7 +5,8 @@
 import { list_all_activity, type system_activity_entry, type system_activity_kind } from "@/lib/admin/system_activity";
 import { unknown_ip } from "@/lib/auth/client_ip";
 import { list_users, type demo_user } from "@/lib/auth/demo_users";
-import { count_locked_accounts, lockout_attempts, lockout_window_ms } from "@/lib/auth/lockout";
+import { count_locked_accounts } from "@/lib/auth/lockout";
+import { burst_attempts as lockout_attempts, burst_window_ms as lockout_window_ms } from "@/lib/it/security";
 import { manila_date } from "@/lib/cdrrmo/weather_history";
 import { security_severities, type security_log_filter, type security_severity } from "./security_log_filter";
 

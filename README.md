@@ -133,7 +133,7 @@ Authentication and access events for IT Staff, at `/dashboard/security`. Built f
 
 **What is logged**
 - Failed sign-ins, with the email that was typed and the IP address.
-- Lockouts: a third failed sign-in within 15 minutes locks the email for 15 minutes, and even the right password is refused while it lasts. A Super Admin's password reset lifts the lock straight away.
+- Lockouts: 30 failed sign-ins within 15 minutes lock the email for 15 minutes, and even the right password is refused while it lasts. A Super Admin's password reset lifts the lock straight away.
 - Unauthorized access: a signed-in user sent to `/unauthorized`, with the page they tried. Link prefetches don't count.
 - Successful sign-ins, password resets and reset requests, and role permission changes.
 
@@ -160,7 +160,7 @@ Authentication and access events for IT Staff, at `/dashboard/security`. Built f
 Who is signed in where, and the actions to sign a session out or lock an account, at `/dashboard/access`. Built from the AGAP Figma frames "IT - USER ACCESS" and "IT - UA (ACTIVE SESSIONS)".
 
 **Access requests**
-- An account locked after 3 failed sign-ins (see Security Logs) shows here as "Unlock account after repeated failed sign-ins".
+- An account locked after 30 failed sign-ins (see Security Logs) shows here as "Unlock account after repeated failed sign-ins".
 - Approve unlocks it straight away. Deny keeps it locked until someone unlocks it. A request whose 15-minute lock ran out shows as "Lock expired".
 - The header shows how many requests are pending.
 
